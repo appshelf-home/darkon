@@ -25,7 +25,7 @@ const APP_LICENSES = [
 // opens inside the app as a full screen - the app's head with the page's title and its back arrow over a same-origin frame of the page -
 // and back (the arrow, the phone's, Escape) returns to the layer it was opened from exactly as left. The link keeps its href and its own
 // tab for the in-Claude copy (no site of its own: inClaude) and a page not served over http(s); the action decides (site.page).
-const SITE_PAGES = { terms: 'תנאי שימוש ופרטיות', 'licenses.txt': 'טקסט הרישיונות המלא' }; // file -> the screen's title
+const SITE_PAGES = { terms: 'תנאי שימוש ופרטיות', 'licenses.txt': 'טקסט הרישיונות המלא', about: 'על מחתימים דרכון' }; // file -> the screen's title (brochure-page: the brochure /about, from settings; round15-fixes item 6: its full name, and ⋮'s last row)
 const SITE_PARTS = { 'terms#access': 'הצהרת נגישות' }; // task access-statement: a part of a page opened at its anchor -> the screen's title (the brochure links the same anchor)
 function siteLinkHTML(file, words, cls) { cls = cls == null ? 'link-btn' : cls; return `<a${cls ? ` class="${escH(cls)}"` : ''} href="${escH(termsUrl(file))}" target="_blank" rel="noopener" data-act="site.page" data-v="${escH(file)}">${words || escH(SITE_PARTS[file] || SITE_PAGES[file])}</a>`; } // file may carry its anchor ('terms#access'): termsUrl keeps it
 function termsLinkHTML(words, cls) { return siteLinkHTML('terms', words || 'תנאי שימוש ופרטיות', cls || 'link-btn'); }

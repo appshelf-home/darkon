@@ -1,0 +1,157 @@
+/* מחתימים דרכון · the brochure's look (task brochure-page; decisions 2026-11-20 · A new brochure, Q10): the app's design language - its tokens
+   (css/tokens.css, built into the page before this file, light and dark by the phone), its fonts and line icons - with the marketing
+   extension: headlines larger than the app allows, alternating section backgrounds, generous spacing, two columns on a wide screen (the shots
+   beside the text). Every colour is a token of the app (only the phone frame is black in both themes, as a phone is); sizes of text in rem, so the browser's text size counts; nothing wider than the
+   page from 320 px up ("a UI that cannot break"). The phone frame is drawn here, never baked into a shot. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--safe-top) + 4.5rem); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--ih-bar-h)); }
+body { margin: 0; background: var(--surface); color: var(--on-surface); font: 1rem/1.6 'Rubik', system-ui, sans-serif; overflow-wrap: anywhere; padding-top: var(--safe-top); }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+p { margin: 0; }
+a { color: var(--primary); }
+img { max-width: 100%; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ab-wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 max(var(--sp-4), env(safe-area-inset-left, 0px)); }
+.ab-narrow { max-width: 46rem; }
+.ab-skip { position: absolute; inset-inline-start: var(--sp-2); top: calc(var(--safe-top) + var(--sp-2)); z-index: 6000; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-chip);
+  background: var(--primary); color: var(--on-primary); transform: translateY(-200%); }
+.ab-skip:focus { transform: none; }
+main:focus { outline: none; }
+.ab-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read aloud, not seen */
+
+/* the top: the logo and the short menu to each reader's section */
+.ab-top { position: sticky; top: var(--safe-top); z-index: 50; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant); }
+.ab-top-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+.ab-brand { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--on-surface); text-decoration: none; font-weight: 700; font-size: 1.05rem; min-height: 2.75rem; }
+.ab-brand img { width: 2.25rem; height: 2.25rem; border-radius: var(--r-chip); flex: none; }
+/* round15-fixes item 4 (G159: "שאלות" stood alone on a row at 360): six links in even rows - one row of six where it fits beside the logo or
+   under it, else three by two, else two by three (the columns by the bar's own width, in rem, so the browser's text size counts); a
+   link's words wrap inside its cell, never one link alone on a row */
+.ab-top-in { container-type: inline-size; }
+.ab-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-1); width: 100%; }
+.ab-nav a { display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: normal; min-height: 2.25rem; padding: 0 var(--sp-1); border-radius: var(--r-chip);
+  color: var(--on-surface-variant); text-decoration: none; font-size: .85rem; line-height: 1.2; }
+.ab-nav a:hover { color: var(--primary); background: var(--surface-container-high); }
+.ab-brand { min-height: 2.25rem; }
+@container (min-width: 17.5rem) { .ab-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 40rem) { .ab-nav { grid-template-columns: repeat(6, auto); justify-content: space-between; } .ab-nav a { font-size: .9rem; padding: 0 var(--sp-2); } }
+@container (min-width: 62rem) { .ab-nav { width: auto; margin-inline-start: auto; } .ab-nav a { min-height: 2.75rem; } .ab-brand { min-height: 2.75rem; } }
+
+/* sections: alternating backgrounds, generous spacing */
+.ab-sec { padding: clamp(2.5rem, 7vw, 5rem) 0; }
+.ab-alt { background: var(--surface-container); }
+.ab-sec h2 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.6rem); color: var(--primary); margin-bottom: var(--sp-3); }
+.ab-kicker { color: var(--on-key); font-weight: 700; letter-spacing: .02em; margin-bottom: var(--sp-1); }
+.ab-lead { font-size: clamp(1.05rem, 1rem + .4vw, 1.25rem); color: var(--on-surface-variant); max-width: 40rem; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
+.ab-note { margin-top: clamp(1.5rem, 4vw, 2.5rem); padding: var(--sp-4) var(--sp-5); border-radius: var(--r-card); background: var(--secondary-container); color: var(--on-secondary-container);
+  font-size: 1.05rem; max-width: 48rem; }
+.ab-two { display: grid; grid-template-columns: 1fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+@media (min-width: 52rem) { .ab-two { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.ab-text { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.ab-text h3 { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem); }
+.ab-text p { font-size: 1.05rem; }
+
+/* the hero */
+.ab-hero { padding: clamp(2rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 3rem); background: linear-gradient(180deg, var(--hero-top), var(--surface)); }
+.ab-hero h1 { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ab-name { font-size: clamp(1.1rem, 1rem + .6vw, 1.4rem); color: var(--favorite); font-weight: 700; }
+.ab-line { font-size: clamp(2.1rem, 1.3rem + 4vw, 3.6rem); color: var(--primary); font-weight: 700; line-height: 1.15; }
+.ab-sub { font-size: clamp(1.05rem, 1rem + .5vw, 1.3rem); color: var(--on-surface-variant); max-width: 36rem; }
+.ab-facts { color: var(--on-surface-variant); font-size: .95rem; }
+.ab-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.ab-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: var(--sp-2) var(--sp-5); border-radius: var(--r-pill); border: 2px solid var(--primary);
+  background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; font-size: 1.05rem; text-decoration: none; cursor: pointer; text-align: center; max-width: 100%; }
+.ab-btn2 { background: transparent; color: var(--primary); }
+.ab-btn-inv { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); }
+.ab-passport { margin-top: clamp(1.5rem, 4vw, 2.5rem); padding: var(--sp-3) var(--sp-4); border-inline-start: 4px solid var(--favorite); background: var(--surface-container); border-radius: var(--r-chip);
+  font-size: 1.05rem; max-width: 40rem; }
+
+/* the shots in a phone frame drawn here */
+.ab-shot { margin: 0; display: flex; justify-content: center; min-width: 0; }
+/* round15-fixes item 8c (G166: the frame's rounded corners cut the shots' buttons): the screen keeps its rounded corners, and the shot sits
+   inside its safe area - a band above (the status bar) and below (the home bar) as tall as the corners, so no corner reaches the shot
+   (t1280 measures it); the shot itself is square-cornered and whole */
+.ab-phone { --ab-scr-r: 1.5rem; --ab-band: 1.3rem; width: min(17rem, 72vw); max-width: 100%; padding: .55rem; border-radius: calc(var(--ab-scr-r) + .55rem); background: #15171C; box-shadow: var(--elev-lift);
+  border: 1px solid var(--outline); }
+.ab-phone picture { display: block; width: 100%; padding: var(--ab-band) 0; border-radius: var(--ab-scr-r); background: var(--surface); overflow: hidden; }
+.ab-phone img { display: block; width: 100%; height: auto; border-radius: 0; }
+.ab-hero-shots { display: flex; justify-content: center; align-items: flex-end; gap: var(--sp-4); min-width: 0; }
+.ab-hero-shots .ab-shot-main .ab-phone { width: min(17.5rem, 62vw); }
+.ab-hero-shots .ab-shot-side .ab-phone { width: min(12.5rem, 30vw); }
+@media (max-width: 30rem) { .ab-hero-shots .ab-shot-side { display: none; } .ab-hero-shots .ab-shot-main .ab-phone { width: min(17.5rem, 78vw); } }
+
+/* how it works: three steps, each with its shot */
+.ab-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: clamp(2rem, 4vw, 3rem); }
+.ab-steps > li { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.ab-steps h3 { display: flex; align-items: center; gap: var(--sp-3); font-size: 1.35rem; }
+.ab-steps p { font-size: 1.05rem; color: var(--on-surface-variant); }
+.ab-steps .ab-shot { order: 3; margin-top: var(--sp-2); }
+.ab-steps .ab-phone { width: min(14rem, 66vw); }
+.ab-steps-text > li { padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface-container); }
+.ab-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--primary); color: var(--on-primary);
+  font-size: 1.05rem; font-weight: 700; }
+
+/* a chapter's lead feature, then its other features as cards (a strip on a phone, a grid on a wider screen) */
+.ab-feat { margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+.ab-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: clamp(1.5rem, 3vw, 2.25rem); }
+.ab-cards > li { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.ab-cards .ab-phone { width: min(13rem, 100%); }
+.ab-cards .ab-shot { margin-bottom: var(--sp-2); }
+.ab-cards h3 { font-size: 1.15rem; }
+.ab-cards p { color: var(--on-surface-variant); }
+@media (max-width: 40rem) {
+  .ab-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: var(--sp-4); padding-bottom: var(--sp-3); margin-inline: calc(-1 * var(--sp-4)); padding-inline: var(--sp-4);
+    overscroll-behavior-x: contain; }
+  .ab-cards > li { flex: 0 0 min(15rem, 76%); scroll-snap-align: center; }
+}
+
+/* why it is different */
+.ab-why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-4); }
+.ab-why > li { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface); min-width: 0; }
+.ab-why h3 { font-size: 1.2rem; }
+.ab-why p { color: var(--on-surface-variant); }
+.ab-ic { width: 2.25rem; height: 2.25rem; fill: none; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* getting started and the install instructions (drawn by the one source into #ih) */
+.ab-install { margin-top: clamp(2rem, 5vw, 3rem); max-width: 40rem; }
+.ab-install:focus { outline: none; }
+.ab-install-h { font-size: 1.5rem; color: var(--primary); margin-bottom: var(--sp-3); }
+.ab-card { background: var(--surface-container); border-radius: var(--r-sheet); padding: var(--sp-5); border: 1px solid var(--outline-variant); }
+.ab-card .ih-lead, .ab-card .ih-t { font-size: 1rem; }
+.ab-card .ih-h { font-size: 1.1rem; }
+.ab-card .ih-easy, .ab-card .ih-general { font-size: .92rem; }
+.ab-card .ih-go { min-height: 3rem; font-size: 1.05rem; }
+.ab-help { margin-top: var(--sp-3); display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); }
+.ab-help a, .ab-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+/* a received trip, the FAQ */
+.ab-list { margin: 0; padding-inline-start: 1.5rem; display: flex; flex-direction: column; gap: var(--sp-3); font-size: 1.1rem; }
+.ab-q { border-bottom: 1px solid var(--outline-variant); }
+.ab-q summary { cursor: pointer; min-height: 3.25rem; display: flex; align-items: center; font-size: 1.1rem; font-weight: 600; padding: var(--sp-2) 0; }
+.ab-q p { padding: 0 0 var(--sp-4); color: var(--on-surface-variant); font-size: 1.05rem; }
+.ab-q a { display: inline; }
+
+/* the closing */
+.ab-end { background: var(--primary); color: var(--on-primary); text-align: center; }
+.ab-end h2 { color: var(--on-primary); }
+.ab-end .ab-cta { justify-content: center; }
+.ab-end :focus-visible { outline-color: var(--on-primary); }
+
+/* the footer: sources and licences, the versions, the copyright */
+.ab-foot { padding: var(--sp-5) 0 calc(var(--sp-5) + env(safe-area-inset-bottom, 0px)); background: var(--surface-container-high); color: var(--on-surface-variant); font-size: .9rem; }
+.ab-foot .ab-wrap { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ab-src summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-weight: 600; color: var(--on-surface); }
+.ab-src > p, .ab-src ul { margin: 0 0 var(--sp-3); }
+.ab-src ul { padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: var(--sp-1); }
+.ab-src a { color: var(--primary); }
+.ab-ver, .ab-copy { color: var(--on-surface); }
+.ab-copy-note { font-size: .85rem; }
+
+/* the dialog after the install */
+.ab-after { border: none; border-radius: var(--r-sheet); padding: var(--sp-5); max-width: min(26rem, calc(100vw - 2rem)); background: var(--surface-container); color: var(--on-surface); }
+.ab-after::backdrop { background: var(--scrim); }
+.ab-after h2 { margin: 0 0 var(--sp-3); font-size: 1.25rem; text-align: center; }
+.ab-after form { display: flex; justify-content: center; margin-top: var(--sp-4); }

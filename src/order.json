@@ -52,6 +52,11 @@
     "side": "main"
    },
    {
+    "path": "css/install-help.css",
+    "about": "Install instructions (install-help): the look of the steps, drawn pictures, the bar inside another app's browser, the window after the install - one source with js/install-help.js, also built into the install page",
+    "side": "main"
+   },
+   {
     "path": "css/bars.css",
     "about": "Bars (look/bars.md): the top bar and its title chip, search, banners, the screens' head, the ＋ button",
     "side": "main"
@@ -101,6 +106,16 @@
    {
     "path": "js/app-basics.js",
     "about": "The app's names and storage keys (APP), the \"none chosen\" marker, the one filter state (FILTER)",
+    "side": "main"
+   },
+   {
+    "path": "generated/install-qr.js",
+    "about": "INSTALL_QR: the codes a computer shows to open the install page on the phone (live and test address) - written by tests/installqr.py",
+    "side": "main"
+   },
+   {
+    "path": "js/install-help.js",
+    "about": "INSTALL - the one source of installing: where the user is, each browser's steps, texts and drawn pictures, the bar and the window after the install; names nothing of the app (also built into install.html)",
     "side": "main"
    },
    {
@@ -201,7 +216,8 @@
    {
     "path": "content/whatsnew.js",
     "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest last - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
-    "side": "management"
+    "side": "management",
+    "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)"
    },
    {
     "path": "js/copyright-visibility.js",
@@ -834,7 +850,8 @@
   "generated/kit.js": "tests/kit.py",
   "generated/closed-lists.js": "tests/kit.py",
   "generated/text-fonts.css": "tests/textfonts.py",
-  "generated/closed-zones.js": "tests/kit.py"
+  "generated/closed-zones.js": "tests/kit.py",
+  "generated/install-qr.js": "tests/installqr.py"
  },
  "outside": [
   "sw.js",
@@ -850,6 +867,8 @@
   "countries-110m.json",
   "countries-50m.json",
   "fonts/*.woff2.b64",
-  "maplibre/*"
+  "maplibre/*",
+  "install.html",
+  "install-page.js"
  ]
 }

@@ -26,7 +26,7 @@ function introMaybe() {
 }
 // 10.15.0 (design-review F7): an intro whose target is below the fold waits (_introWait) and shows once it scrolls into view - the
 // document's one scroll listener (tipDismiss) tries again; a change of context drops the wait (the next draw asks again)
-let _introWait = null;
+let _introWait = sessionState('_introWait', () => null);
 function introShow(it, tab, ctx) { if (hintSeen('intro.' + it.id) || explainCtx() !== ctx) { _introWait = null; return; }
   if (explainHeld()) { _introWait = null; explainLater('intro', () => introShow(it, tab, ctx)); return; } // the gate holds: asked again when the menu or the snackbar went
   const seen = x => { const r = x.getBoundingClientRect(), a = explainArea(x); return r.height && Math.min(r.bottom, a.bot) - Math.max(r.top, a.top, 40) >= Math.min(r.height, 40) && r.top < window.innerHeight - 120; }; // enough of it shows inside the visible area (not under a head or a pinned bar)

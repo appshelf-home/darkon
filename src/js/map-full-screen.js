@@ -250,7 +250,7 @@ function openPlaceSheet(p) { // 5.2.0: every "details" opens the one item window
 // its 2D map is disposed); LIFE.gl counts it. The engine's code stays loaded for the session. The first open shows a one-time note on its cost.
 // Parts (diet-groups, 11.62.0): the engine, the style, the trip and open / close in js/map-3d.js (special-maps group); here the state M3, the offer and the menu's row. Before: here, in the full-screen map's part (a part of its own would join the parts' cycle); the menu's row (m3Row, from map.typeMenu in
 // js/map-types.js), exitFS / mapDispose / pinTap (the lifecycle and the tap), css/maps.css; spec/map-component.md.
-const M3 = { st: 'idle', ready: null, raw: null, map: null, id: null, l2: null, t0: 0, last: null, pend: null, again: null };
+const M3 = sessionState('M3', () => ({ st: 'idle', ready: null, raw: null, map: null, id: null, l2: null, t0: 0, last: null, pend: null, again: null }));
 function m3Can(id) { return id === 'mapView_screen' || /^mapView_day_/.test(id) || id === 'memMap'; } // the destination's map, a day's map, the memory map
 function m3Gl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function m3Why() { // why the switch is not offered now (a quiet word), or ''

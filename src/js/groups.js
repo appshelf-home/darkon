@@ -14,7 +14,7 @@ const GROUP_ACTS = {}; // written by build.py for the site ({ action: its group 
 const GROUP_QUIET_MS = 300; // Q7: a load this short shows nothing
 const GROUP_FAIL = 'החלק הזה עוד לא ירד לטלפון - צריך רשת פעם אחת';
 const GROUP_IN = new Set(), // the groups in: the last line of every group's file adds its own (build.py) - its parts ran to their end
-  GROUP_RUN = {}, GROUP_LATER = {};
+  GROUP_RUN = {}, GROUP_LATER = sessionState('GROUP_LATER', () => ({}));
 // diet-groups: what runs when a group comes in (the read-only guard wraps the group's functions - trip-states.js)
 const GROUP_ON_IN = [];
 function groupOnIn(fn) { GROUP_ON_IN.push(fn); }

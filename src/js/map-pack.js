@@ -41,7 +41,10 @@ const FMAP_STUB = ['groupHas', 'groupFn', 'needGroup', 'introShow', 'layerPush',
 // t830-steady (11.63.1): values a page takes as they are at the app's start, never as this session holds them. The services' state (SVC) carried
 // the queues, the providers' down and send times (the app's own clock, meaningless in a page)
 // and the keys waiting for the network - another trip's addresses, whose number grew the packed map past its cap (t830: 121,551 at short waits)
-const FMAP_FRESH = { SVC: () => svcStart() };
+// pack-fresh-state (decisions 2026-11-28 · Review of `pages-live-map`, Q1): every value of the session's state comes from its declaration's
+// maker (SESSION_STATE, app-basics.js: sessionState) - M3 (the 3D view's state), MAP_HEAL (a waiting heal's timer), TOUCH_ANY (the listeners
+// added while running), _inkCtx / _numInk (the numbers' ink) and the others listed in pages-for-people.md; the guard t1260 makes the pages
+// after a busy session and after a fresh one and finds the same values
 // what a page starts with (the host): the device's choices are the defaults, nothing is saved
 const FMAP_HOST = `var FMAP_PAGE=1,DESTS={},POINTS=[],FP={},FILTER={points:{},draft:{}},GEOCODE_CACHE={},TRIP_DAYS=[],LAYER_DEFS=[],TRIP_HIDDEN=new Set(),ARCHIVE_VIEW=null,activeTab='map',_SIMULATED_DATE=null,_tmFmtCache={},_sheetFromMap=null,_lastBuild=null;
 var DEV={hints:{}},STATE={settings:{prefs:{cluster:'full',selfLoc:'off'}},visited:new Set(),favorites:new Set(),trips:{},tripData:{}},MAPS={},_mapState={},LIVE_MAPS=new Set(),FS=null,FS_FILTER={},MEAS=null,userPos=null,_selfAt=0,_keepMapView=false,_dataGen=0,_inAct=0,ACT_ERRORS=[],ACTIONS={},WIN_STACK=[],MAP_AVAILABLE=true,DRAFT=null;
@@ -59,8 +62,10 @@ function fmapPack() {
     if (n[0] === '\u0000') { const f = ACTIONS[n.slice(1)]; if (f) { const t = fsrc(f); fns.set(n, `act(${JSON.stringify(n.slice(1))},${t});`); take(t); } continue; }
     if (Object.prototype.hasOwnProperty.call(G, n) && typeof G[n] === 'function') { if (G[n].__life) continue; /* 10.11.0: a browser function counted by LIFE is still the browser's */ const t = fsrc(G[n]); if (/\[native code\]/.test(t)) continue; fns.set(n, /^function|^async function/.test(t) ? t : `var ${n}=${t};`); take(t); continue; }
     if (n in G || FMAP_WORDS.has(n)) continue; // a browser global (window, document, JSON...) or a word of the language
-    const v = FMAP_FRESH[n] ? FMAP_FRESH[n]() : ev(n); if (v === undefined || typeof v === 'function' && /\[native code\]/.test(String(v))) continue;
-    const s = fmapSer(v); if (s == null) continue; vals.set(n, `var ${n}=${s};`); take(s); }
+    const v = SESSION_STATE[n] ? SESSION_STATE[n]() : ev(n); if (v === undefined || typeof v === 'function' && /\[native code\]/.test(String(v))) continue;
+    // pages-live-map (G128): a value fmapSer cannot write (a canvas context the app made - _inkCtx, numbered pins' ink - a DOM node, a Promise) is declared
+    // null, never left out: left out, the page's first read of it threw (a ReferenceError - the recommendations' numbered pins, once the app had drawn one)
+    const s = fmapSer(v); vals.set(n, `var ${n}=${s == null ? 'null' : s};`); if (s != null) take(s); }
   const stubs = [...stub].map(n => `function ${n}(){return false}`).join('');
   return FMAP_HOST + stubs + [...vals.values()].join('\n') + '\n' + [...fns.values()].join('\n');
 }
@@ -68,6 +73,7 @@ function fmapSer(v, d) { d = d || 0; if (d > 8) return 'null';
   if (v === null || ['number', 'boolean', 'string'].includes(typeof v)) return JSON.stringify(v);
   if (typeof v === 'function') { let t = Function.prototype.toString.call(v); if (/\[native code\]/.test(t)) return null; if (!/^(async\s+)?function\b|^\(|^(async\s+)?[\w$]+\s*=>|^async\s*\(/.test(t)) t = 'function ' + t; return '(' + t + ')'; }
   if (typeof TextDecoder !== 'undefined' && v instanceof TextDecoder) return 'new TextDecoder()'; // friend-page-map (G128): the tiles' reader (VT_TD) - a browser object is made anew in the page, never left out
+  if (v instanceof WeakMap) return 'new WeakMap()'; if (v instanceof WeakSet) return 'new WeakSet()'; // pack-fresh-state: a fresh one (_mapSelfMarkers) - its entries cannot be read, and a page starts with none
   if (v instanceof Set) return `new Set(${fmapSer([...v], d + 1)})`; if (v instanceof Map) return `new Map(${fmapSer([...v], d + 1)})`;
   if (Array.isArray(v)) return '[' + v.map(x => fmapSer(x, d + 1) || 'null').join(',') + ']';
   if (typeof v === 'object') { if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return null;

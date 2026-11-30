@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- מחתימים דרכון · the install page (/install; task install-help, 11.75.0; decisions 2026-11-28 · Clear install instructions, Q3-Q4).
+     A page of the site outside the app: only the install instructions, fitted to the device that opened it, with the install button where
+     the browser allows it. It loads none of the app's code and asks nothing of another site. It carries no text or step of its own: the
+     build (tests/build.py install_page) puts in, at its markers, the app's tokens and fonts with css/install-help.css, and the one source
+     generated/install-qr.js + js/install-help.js (tests/t1270.py fails on a copy here), and the pages' one wiring install-page.js at
+     the third marker, INSTALL-PAGE (brochure-page, 11.77.0: the brochure /about shares it). -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2E4A73">
+<meta name="author" content="מחתימים דרכון">
+<title>התקנת דרכון</title>
+<meta name="description" content="איך מתקינים את מחתימים דרכון בטלפון - הוראות קצרות לכל דפדפן.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="מחתימים דרכון">
+<meta property="og:title" content="התקנת דרכון">
+<meta property="og:description" content="איך מתקינים את מחתימים דרכון בטלפון - הוראות קצרות לכל דפדפן.">
+<meta property="og:image" content="https://darkon-eran.netlify.app/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:url" content="https://darkon-eran.netlify.app/install">
+<meta property="og:locale" content="he_IL">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<!--INSTALL-STYLE-->
+<style>
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+body { margin: 0; background: var(--surface); color: var(--on-surface); font: 1rem/1.5 'Rubik', system-ui, sans-serif; overflow-wrap: anywhere; padding-top: var(--safe-top); }
+html.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--ih-bar-h)); }
+.pg-head { background: var(--primary); color: var(--on-primary); padding: var(--sp-4) var(--sp-side); }
+.pg-head div { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: var(--sp-3); }
+.pg-head img { width: 2.75rem; height: 2.75rem; border-radius: var(--r-tile); flex: none; }
+.pg-head h1 { margin: 0; font-size: var(--fs-title-large); line-height: 1.3; }
+main { max-width: 640px; margin: 0 auto; padding: var(--sp-4) var(--sp-side) var(--sp-5); }
+.pg-card { background: var(--surface-container); border-radius: var(--r-sheet); padding: var(--sp-4); }
+.pg-after { border: none; border-radius: var(--r-sheet); padding: var(--sp-4); max-width: min(26rem, calc(100vw - 2rem)); background: var(--surface-container); color: var(--on-surface); }
+.pg-after::backdrop { background: var(--scrim); }
+.pg-after h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-title-medium); text-align: center; }
+.pg-after form { display: flex; justify-content: center; margin-top: var(--sp-3); }
+.pg-ok { min-height: var(--h-btn); padding: 0 var(--sp-5); border: none; border-radius: var(--r-pill); background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="ih-topbar" id="ihBar" role="region" hidden></div>
+<header class="pg-head"><div><img src="./icon-192.png" alt=""><h1>התקנת דרכון</h1></div></header>
+<main><div class="pg-card" id="ih"></div></main>
+<dialog class="pg-after" id="ihAfter" aria-labelledby="ihAfterT"><h2 id="ihAfterT"></h2><div id="ihAfterB"></div><form method="dialog"><button class="pg-ok" value="ok">סגירה</button></form></dialog>
+<!--INSTALL-SCRIPT-->
+<!--INSTALL-PAGE-->
+</body>
+</html>

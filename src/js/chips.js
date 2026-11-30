@@ -38,7 +38,7 @@ function selNone(set) { return set.has(NONE); }
 // as written; symbols of TEXT_MS become line icons). Markup is passed only as an explicit { html: '...' } - built HTML whose data parts
 // the caller already escaped (the window's own explanation, .sh-why). Never pass built HTML as a string, never escape before calling.
 function bubbleHTML(text) { return text && typeof text === 'object' ? icHTML(text.html) : icText(text); }
-let _bubbleT = 0, _bubbleRO = null;
+let _bubbleT = sessionState('_bubbleT', () => 0), _bubbleRO = sessionState('_bubbleRO', () => null);
 // hold = an object makes it an explanation: { link, ok } its buttons; { key, again } the one-time text it is (a hint's or an intro's
 // TIPS key) and how to ask for it again (the read rule, hintGone); { fade } ms after which it goes by itself (a one-time hint; a
 // touch on it holds the timer); { find } gives the anchor again after a redraw replaced it; { keep } gives the elements the bubble

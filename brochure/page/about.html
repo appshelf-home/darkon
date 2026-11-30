@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!-- מחתימים דרכון · the brochure: a landing page on the app's site (/about; task brochure-page, brochure 3.0.0 with app 11.77.0; decisions
+     2026-11-20 · A new brochure, Q2-Q12; 2026-11-23 · The brochure brought up to date, Q1; 2026-11-27 · The brochure's tasks brought up to
+     date, Q1-Q2; 2026-11-28 · Clear install instructions, Q3, Q9; the legal reviews' items in ../../work.md). spec: ../../spec/brochure.md.
+     A page of the site outside the app: it loads none of the app's code and asks nothing of another site. The build (tests/build.py
+     about_page) puts in, at the markers: the app's tokens and fonts with the install instructions' look (INSTALL-STYLE), the page's own look
+     about.css (ABOUT-STYLE), the one source of the install instructions (INSTALL-SCRIPT) and the site pages' one wiring (INSTALL-PAGE,
+     src/install-page.js), the photo credits (ABOUT-CREDITS, credits.html - written by make.py from ../showcase/CREDITS.md), the app's
+     version and the copyright years. The shots (about-img/, from img/) are the app itself over the showcase set, taken by make.py through
+     ../shots/shoot.py - a version that adds a leading feature takes them again and updates this page in the same update.
+     The copy: Hebrew, product tone, plural, no exclamation marks, no emoji, the assistant "AI"; copy.md holds the same text by block for the spec review.
+     round15-fixes (11.77.1; decisions 2026-11-30 · Phone round 15's follow-up): the head links the app's manifest, so Chrome can say whether
+     the app is installed (its related_applications - the page's own script asks) and offers its one-tap install here too; Samsung Internet
+     gets its own, as the app's page does (src/page.html, round13-fixes item 1). -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2E4A73">
+<meta name="author" content="מחתימים דרכון">
+<meta name="copyright" content="מחתימים דרכון · קוד פתוח ברישיון MIT © <!--COPY-YEARS-->">
+<meta name="brochure-version" content="3.0.0">
+<title>מחתימים דרכון - אפליקציה לטיולים, עם AI</title>
+<meta name="description" content="כותבים את הטיול עם AI, והאפליקציה שומרת אותו בטלפון ומשתמשת בו בדרך: התוכנית של היום, מפות גם בלי רשת, וזיכרון אחרי שחוזרים. חינם, בלי חשבון.">
+<link rel="canonical" href="https://darkon-eran.netlify.app/about">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="מחתימים דרכון">
+<meta property="og:title" content="מחתימים דרכון - הטיול שלכם, מתוכנן ומוכן לדרך">
+<meta property="og:description" content="כותבים את הטיול עם AI, והאפליקציה שומרת אותו בטלפון ומשתמשת בו בדרך. חינם, בלי חשבון, גם בלי רשת.">
+<meta property="og:image" content="https://darkon-eran.netlify.app/about-img/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="שני מסכים של דרכון: המסך של היום והתוכנית של היום">
+<meta property="og:url" content="https://darkon-eran.netlify.app/about">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="מחתימים דרכון - הטיול שלכם, מתוכנן ומוכן לדרך">
+<meta name="twitter:description" content="כותבים את הטיול עם AI, והאפליקציה שומרת אותו בטלפון ומשתמשת בו בדרך. חינם, בלי חשבון, גם בלי רשת.">
+<meta name="twitter:image" content="https://darkon-eran.netlify.app/about-img/preview.jpg">
+<link rel="manifest" href="./manifest.json">
+<script>if (/SamsungBrowser\//.test(navigator.userAgent)) document.querySelector('link[rel="manifest"]').href = './manifest-samsung.json';</script>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<!--INSTALL-STYLE-->
+<!--ABOUT-STYLE-->
+</head>
+<body>
+<a class="ab-skip" href="#main">דילוג לתוכן</a>
+<div class="ih-topbar" id="ihBar" role="region" hidden></div>
+<header class="ab-top">
+  <div class="ab-wrap ab-top-in">
+    <a class="ab-brand" href="#main"><img src="./icon-192.png" alt="" width="40" height="40"><span>מחתימים דרכון</span></a>
+    <nav class="ab-nav" aria-label="ניווט בדף">
+      <a href="#how">איך זה עובד</a>
+      <a href="#plan">מה יש בו</a>
+      <a href="#why">למה דרכון</a>
+      <a href="#start">מתחילים</a>
+      <a href="#received">קיבלתם טיול?</a>
+      <a href="#faq">שאלות</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="ab-hero" aria-labelledby="heroT">
+  <div class="ab-wrap ab-two">
+    <div class="ab-text">
+      <h1 id="heroT"><span class="ab-name">מחתימים דרכון</span><span class="ab-vh"> - </span><span class="ab-line">הטיול שלכם, מתוכנן ומוכן לדרך</span></h1>
+      <p class="ab-sub">ה-&#x2068;AI&#x2069; כותב את התוכן: יעדים, מקומות ותכנון הטיול והפעילויות. האפליקציה שומרת הכול בטלפון ומשתמשת בו בדרך - התוכנית של היום, מפות גם בלי רשת, וזיכרון אחרי שחוזרים.</p>
+      <div class="ab-cta"><a class="ab-btn" href="#install" data-ab="go">להתקנה</a><a class="ab-btn ab-btn2" href="#how">איך זה עובד</a></div>
+      <p class="ab-facts">חינם · בלי חשבון · עובד גם בלי רשת</p>
+    </div>
+    <div class="ab-shots ab-hero-shots">
+      <figure class="ab-shot ab-shot-main"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/today-dark.webp"><img src="./about-img/today-light.webp" width="540" height="1199" fetchpriority="high" alt="המסך הכללי של טיול ברומא ופירנצה ביום של הטיול: מה הבא, איפה ישנים הלילה והרכבת של מחר"></picture></div></figure>
+      <figure class="ab-shot ab-shot-side"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/passport-cover-dark.webp"><img src="./about-img/passport-cover-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="הכריכה של הדרכון שבתוך האפליקציה"></picture></div></figure>
+    </div>
+  </div>
+  <div class="ab-wrap">
+    <p class="ab-passport"><strong>הדרכון שלי.</strong> כל יעד של טיול שסגרתם מקבל חותמת בחוברת דרכון שבתוך האפליקציה.</p>
+  </div>
+</section>
+
+<section id="how" class="ab-sec ab-alt" aria-labelledby="howT">
+  <div class="ab-wrap">
+    <h2 id="howT">איך זה עובד</h2>
+    <p class="ab-lead">ה-&#x2068;AI&#x2069; יודע לכתוב טיול. האפליקציה שומרת אותו ומשתמשת בו כשאתם בדרך.</p>
+    <ol class="ab-steps">
+      <li>
+        <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/draft-dark.webp"><img src="./about-img/draft-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="טיוטה של יעד חדש, וינה, שהגיעה מה-AI ומחכה לאישור"></picture></div></figure>
+        <h3><span class="ab-n" aria-hidden="true">1</span>ה-&#x2068;AI&#x2069; כותב</h3>
+        <p>מבקשים מ-&#x2068;AI&#x2069; יעד או טיול שלם. הוא כותב את התוכן, והאפליקציה מקבלת אותו כטיוטה שאתם בודקים לפני שהיא נכנסת.</p>
+      </li>
+      <li>
+        <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/trips-dark.webp"><img src="./about-img/trips-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מסך הטיולים: טיול שבדרך עכשיו, טיולים שבקרוב, וזיכרונות"></picture></div></figure>
+        <h3><span class="ab-n" aria-hidden="true">2</span>האפליקציה שומרת</h3>
+        <p>הטיולים, היעדים והמקומות שמורים בטלפון, במסך טיולים אחד: מה שבדרך עכשיו, מה שבקרוב, והזיכרונות.</p>
+      </li>
+      <li>
+        <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/map-today-dark.webp"><img src="./about-img/map-today-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="המפה של יום בטיול: המקומות של היום לפי הסדר, והמסלול ביניהם"></picture></div></figure>
+        <h3><span class="ab-n" aria-hidden="true">3</span>יוצאים לדרך</h3>
+        <p>התוכנית של היום, המפה והמקומות פתוחים ביד אחת, גם כשאין רשת.</p>
+      </li>
+    </ol>
+    <p class="ab-note">ה-&#x2068;AI&#x2069; עושה את העבודה, ואתם מחליטים. מה שהוא כותב נכנס רק אחרי שאישרתם, ומה שקבעתם בעצמכם הוא לא משנה: כשהוא חושב שכדאי לתקן, הוא מציע ומסביר למה.</p>
+  </div>
+</section>
+
+<section id="plan" class="ab-sec" aria-labelledby="planT">
+  <div class="ab-wrap">
+    <p class="ab-kicker">פרק 1</p>
+    <h2 id="planT">תכנון</h2>
+    <p class="ab-lead">מהרעיון ועד תוכנית יום אחרי יום.</p>
+    <div class="ab-two ab-feat">
+      <div class="ab-text">
+        <h3>תכנון הטיול והפעילויות, סביב מה שקבוע</h3>
+        <p>ה-&#x2068;AI&#x2069; מציע תוכנית לכל יום, סביב הטיסות, ההזמנות והשעות שכבר קבעתם. מקבלים את כולה, חלק ממנה, או משאירים כמו שהיה.</p>
+        <p>יעד חדש, טיול של כמה יעדים או טיול מאורגן מהתוכנית שלו - מה שה-&#x2068;AI&#x2069; כותב נוחת בטיוטה, וכל מקום מקושר למקום שלו בגוגל מפות.</p>
+      </div>
+      <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/proposal-view-dark.webp"><img src="./about-img/proposal-view-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="הצעה לתכנון הימים בטוקיו וקיוטו: כל יום בנוי סביב מה שכבר קבוע בו"></picture></div></figure>
+    </div>
+    <ul class="ab-cards" tabindex="0" aria-label="עוד בתכנון">
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/day-times-dark.webp"><img src="./about-img/day-times-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="יום בתוכנית, ובין כל שני מקומות זמן ההליכה והמרחק"></picture></div></figure>
+        <h3>זמן ומרחק אמיתיים</h3><p>בין כל שני מקומות ביום: כמה זמן ברגל, בתחבורה ציבורית או ברכב.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/weather-dark.webp"><img src="./about-img/weather-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מזג האוויר ביעד לפי חודש, והמלצה מה ללבוש"></picture></div></figure>
+        <h3>מזג אוויר ומה ללבוש</h3><p>איך מזג האוויר ביעד בכל חודש, ומה כדאי לארוז.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/peru-plan-dark.webp"><img src="./about-img/peru-plan-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="טיול מאורגן לפרו: שורות הקבוצה, הטיסות והרכבת למאצ'ו פיצ'ו"></picture></div></figure>
+        <h3>טיול מאורגן מהתוכנית</h3><p>שולחים ל-&#x2068;AI&#x2069; את התוכנית של הטיול המאורגן, והאפליקציה מסדרת אותה: ימים, טיסות, מלונות ורכבות.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/ai-suggestions-dark.webp"><img src="./about-img/ai-suggestions-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="רשימת הצעות של ה-AI על מה שקבעתם, כל אחת עם סיבה ועם בחירה"></picture></div></figure>
+        <h3>ה-&#x2068;AI&#x2069; מציע, אתם מחליטים</h3><p>הצעה לתקן משהו שקבעתם מגיעה עם סיבה, ואתם בוחרים אם לקבל אותה.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="way" class="ab-sec ab-alt" aria-labelledby="wayT">
+  <div class="ab-wrap">
+    <p class="ab-kicker">פרק 2</p>
+    <h2 id="wayT">בדרך</h2>
+    <p class="ab-lead">כל מה שצריך ביום עצמו, בטלפון.</p>
+    <div class="ab-two ab-feat">
+      <div class="ab-text">
+        <h3>היום, עם התוכנית</h3>
+        <p>המסך של היום אומר מה הבא, איפה ישנים הלילה ומה מחכה מחר. ביקרתם במקום? מסמנים "היינו" ישר מהתוכנית.</p>
+        <p>כל המקומות על מפה אחת לפי שכבות, עם "מה יש כאן", מדידה ותבליט.</p>
+      </div>
+      <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/plan-today-dark.webp"><img src="./about-img/plan-today-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="התוכנית של היום, ובכל מקום כפתור לסמן שהייתם בו"></picture></div></figure>
+    </div>
+    <ul class="ab-cards" tabindex="0" aria-label="עוד בדרך">
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/map-layers-dark.webp"><img src="./about-img/map-layers-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מפה של כל המקומות בטיול, צבועים לפי שכבות"></picture></div></figure>
+        <h3>מפה של כל המקומות</h3><p>אוכל, אטרקציות, טבע ומלונות - כל שכבה בצבע שלה.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/map-3d-dark.webp"><img src="./about-img/map-3d-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="המפה בתלת־ממד, עם ההרים והבניינים"></picture></div></figure>
+        <h3>מפה בתלת־ממד</h3><p>ההרים והעיר כמו שהם, בנגיעה אחת.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/map-hebrew-dark.webp"><img src="./about-img/map-hebrew-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מפה ששמות המקומות שעליה כתובים בעברית"></picture></div></figure>
+        <h3>מפה בעברית</h3><p>שמות הרחובות והמקומות על המפה, בעברית.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/offline-dark.webp"><img src="./about-img/offline-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מפות להורדה: אזורי הטיול על מפה וברשימה"></picture></div></figure>
+        <h3>גם בלי רשת</h3><p>מורידים מראש את המפות של הטיול, ודרכון כולו עובד גם בלי רשת.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/drive-side-view-dark.webp"><img src="./about-img/drive-side-view-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מבט מהצד על נסיעה: גרף הגובה לאורך הדרך, העליות והירידות"></picture></div></figure>
+        <h3>מבט מהצד על הדרך</h3><p>העליות, הירידות והנקודה הגבוהה של כל מסלול.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/drive-along-dark.webp"><img src="./about-img/drive-along-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="רשימת מקומות מעניינים לאורך הנסיעה, עם תמונה ותיאור"></picture></div></figure>
+        <h3>לאורך הדרך</h3><p>מה יש לאורך הנסיעה, ומה כתוב עליו בוויקיפדיה.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/words-rome-dark.webp"><img src="./about-img/words-rome-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="מילון הישרדות באיטלקית: מילים חשובות, איך אומרים ואיך כותבים"></picture></div></figure>
+        <h3>מילון הישרדות</h3><p>עשר מילים חשובות בשפת היעד, איך אומרים ואיך כותבים. נגיעה מגדילה את המילה כדי להראות אותה.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="memory" class="ab-sec" aria-labelledby="memT">
+  <div class="ab-wrap">
+    <p class="ab-kicker">פרק 3</p>
+    <h2 id="memT">זיכרון</h2>
+    <p class="ab-lead">כשהטיול נגמר, הוא נשאר.</p>
+    <div class="ab-two ab-feat">
+      <div class="ab-text">
+        <h3>הטיול נסגר לזיכרון</h3>
+        <p>סגירה מודרכת בסוף הטיול הופכת אותו לזיכרון: כריכה, מספרים, רגעי שיא ותמונות. קובץ ציר הזמן של גוגל ממלא את "איפה היינו" במסלול האמיתי ובקילומטרים.</p>
+      </div>
+      <figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/memory-lisbon-dark.webp"><img src="./about-img/memory-lisbon-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="זיכרון של טיול לליסבון וסינטרה: הכריכה, המספרים ורגעי השיא"></picture></div></figure>
+    </div>
+    <ul class="ab-cards" tabindex="0" aria-label="עוד בזיכרון">
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/memory-map-dark.webp"><img src="./about-img/memory-map-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="המפה החיה של זיכרון, עם התמונות במקומות שבהם צולמו"></picture></div></figure>
+        <h3>המפה החיה של הזיכרון</h3><p>התמונות במקומן על המפה, והטיול מתנגן יום אחרי יום.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/where-we-were-dark.webp"><img src="./about-img/where-we-were-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="איפה היינו: המסלול האמיתי מציר הזמן של גוגל והקילומטרים של כל יום"></picture></div></figure>
+        <h3>איפה היינו</h3><p>המסלול האמיתי של כל יום, מציר הזמן של גוגל.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/trip-picture-dark.webp"><img src="./about-img/trip-picture-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="תמונת הטיול לליסבון בגרסה המאוירת שחזרה מה-AI: מפה בסגנון ישן עם המקומות, המספרים והרגעים"></picture></div></figure>
+        <h3>תמונת הטיול</h3><p>מפה של הטיול עם המספרים והרגעים, וה-&#x2068;AI&#x2069; מאייר אותה בסגנון שתבקשו.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/page-summary-dark.webp"><img src="./about-img/page-summary-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="דף סיכום של טיול לחברים, במראה של האפליקציה"></picture></div></figure>
+        <h3>דפים לחברים</h3><p>דף סיכום ודף המלצות, עם מפה חיה, שנשלחים בוואטסאפ.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/countries-globe-dark.webp"><img src="./about-img/countries-globe-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="גלובוס שהמדינות שביקרתם בהן צבועות עליו"></picture></div></figure>
+        <h3>מדינות שביקרנו</h3><p>המדינות של כל הטיולים, על מפת העולם או על גלובוס שמסתובב.</p></li>
+      <li><figure class="ab-shot"><div class="ab-phone"><picture><source media="(prefers-color-scheme: dark)" srcset="./about-img/passport-page-dark.webp"><img src="./about-img/passport-page-light.webp" width="540" height="1199" loading="lazy" decoding="async" alt="עמוד בדרכון שבתוך האפליקציה, עם חותמות של יעדים"></picture></div></figure>
+        <h3>הדרכון שלי</h3><p>חותמת לכל יעד, בחוברת שמדפדפים בה באצבע.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="why" class="ab-sec ab-alt" aria-labelledby="whyT">
+  <div class="ab-wrap">
+    <h2 id="whyT">מה שונה בדרכון</h2>
+    <ul class="ab-why">
+      <li><svg class="ab-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg><h3>הטיולים אצלכם</h3><p>הכול שמור בטלפון. אין חשבון, אין מנוי ואין הרשמה.</p></li>
+      <li><svg class="ab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><h3>עם כל &#x2068;AI&#x2069;</h3><p>דרכון עובד עם כל צ'אט &#x2068;AI&#x2069;, ונותן לו הוראות מוכנות.</p></li>
+      <li><svg class="ab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 14h6M10 17.5h4"/></svg><h3>טיול שלם בקובץ אחד</h3><p>שולחים למשפחה או לחברים קובץ אחד, והטיול נפתח אצלם.</p></li>
+      <li><svg class="ab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 6.2A6 6 0 0 1 17.4 10a4 4 0 0 1 3 5.6"/><path d="M18 19H7a4.5 4.5 0 0 1-1.6-8.7"/></svg><h3>עובד גם בלי רשת</h3><p>התוכנית, המקומות והמפות שהורדתם נשארים בטלפון, גם בחו"ל בלי חבילת גלישה.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="start" class="ab-sec" aria-labelledby="startT">
+  <div class="ab-wrap">
+    <h2 id="startT">מתחילים</h2>
+    <ol class="ab-steps ab-steps-text">
+      <li><h3><span class="ab-n" aria-hidden="true">1</span>מתקינים</h3><p>מהדפדפן בטלפון, בלי חנות אפליקציות. ההוראות למטה מתאימות לטלפון שלכם.</p></li>
+      <li><h3><span class="ab-n" aria-hidden="true">2</span>מכירים</h3><p>בפתיחה הראשונה סיור קצר מראה את המסכים, וכל מסך מסביר את עצמו בפעם הראשונה.</p></li>
+      <li><h3><span class="ab-n" aria-hidden="true">3</span>יעד ראשון עם &#x2068;AI&#x2069;</h3><p>במסך הטיולים בוחרים "＋ יעד חדש", מעתיקים ל-&#x2068;AI&#x2069; את הבקשה שדרכון מכין, ומחזירים לדרכון את הקובץ שה-&#x2068;AI&#x2069; כותב.</p></li>
+    </ol>
+    <div id="install" class="ab-install" tabindex="-1">
+      <h3 class="ab-install-h">התקנה</h3>
+      <div class="ab-card" id="ih"></div>
+      <p class="ab-help"><a href="./install">לא מצליחים להתקין?</a><a href="./" id="abOpen" hidden></a></p>
+    </div>
+  </div>
+</section>
+
+<section id="received" class="ab-sec ab-alt" aria-labelledby="recT">
+  <div class="ab-wrap ab-narrow">
+    <h2 id="recT">קיבלתם טיול מוכן?</h2>
+    <p class="ab-lead">מישהו הכין לכם טיול - המשפחה, חברים או מארגן הטיול. לא צריך לבנות כלום.</p>
+    <ol class="ab-list">
+      <li>מתקינים את דרכון.</li>
+      <li>פותחים בו את הקובץ שקיבלתם: שיתוף מהקובץ אל דרכון, או "ייבוא קובץ" במסך הטיולים.</li>
+      <li>הטיול מוכן לדרך: התוכנית, המפות והמקומות, גם בלי רשת.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="faq" class="ab-sec" aria-labelledby="faqT">
+  <div class="ab-wrap ab-narrow">
+    <h2 id="faqT">שאלות</h2>
+    <details class="ab-q"><summary>כמה זה עולה?</summary><p>דרכון חינם, בלי מנוי.</p></details>
+    <details class="ab-q"><summary>איפה הטיולים שלי שמורים?</summary><p>הטיולים שמורים רק בטלפון; לשירותים חיצוניים נשלחים שמות מקומות ומיקומים. הפרטים ב<a href="./terms">תנאי השימוש והפרטיות</a>.</p></details>
+    <details class="ab-q"><summary>עם איזה &#x2068;AI&#x2069; זה עובד?</summary><p>עם כל &#x2068;AI&#x2069; שאפשר לשלוח לו קובץ ולקבל ממנו קובץ. דרכון נבדק עם Claude, ולכן זו ההמלצה.</p></details>
+    <details class="ab-q"><summary>על אילו מכשירים זה עובד?</summary><p>על טלפון אנדרואיד, על אייפון ועל מחשב - מהדפדפן, בלי חנות אפליקציות. בטלפון מתקינים את דרכון כאפליקציה: ההוראות למכשיר שלכם נמצאות למעלה, ולכל דפדפן ב<a href="./install">דף ההתקנה</a>. במחשב משתמשים בו ישר בדפדפן.</p></details>
+    <details class="ab-q"><summary>זה עובד בלי רשת?</summary><p>כן. אחרי ההתקנה דרכון כולו עובד בלי רשת, ואת המפות של הטיול מורידים מראש.</p></details>
+  </div>
+</section>
+
+<section class="ab-sec ab-end" aria-labelledby="endT">
+  <div class="ab-wrap ab-narrow">
+    <h2 id="endT">מוכנים לטיול הבא?</h2>
+    <div class="ab-cta"><a class="ab-btn ab-btn-inv" href="#install" data-ab="go">להתקנה</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="ab-foot">
+  <div class="ab-wrap">
+    <details class="ab-src" id="sources">
+      <summary>מקורות ורישיונות</summary>
+      <p>המסכים בדף הם האפליקציה עצמה, על טיולים שהומצאו לדוגמה במקומות אמיתיים. מה שמופיע בהם:</p>
+<!--ABOUT-CREDITS-->
+      <p>הספריות, הגופנים והאייקונים שבאפליקציה, והרישיונות שלהם: <a href="./licenses.txt">טקסט הרישיונות המלא</a>.</p>
+      <p>תוכן שכותבים &#x2068;AI&#x2069; ושירותים חיצוניים עלול לטעות. <a href="./terms">תנאי שימוש ופרטיות</a>.</p>
+      <p>השמות שמוזכרים בדף (Google, Claude, ChatGPT, ויקיפדיה, OpenStreetMap ואחרים) שייכים לבעליהם, ודרכון לא קשור אליהם.</p>
+    </details>
+    <p class="ab-links"><a href="./terms">תנאי שימוש ופרטיות</a><span aria-hidden="true"> · </span><a href="./terms#access">הצהרת נגישות</a><span aria-hidden="true"> · </span><a href="./install">דף ההתקנה</a></p>
+    <p class="ab-ver">גרסת הדף 3.0.0 · מתאימה לאפליקציה <bdi dir="ltr"><!--APP-VERSION--></bdi></p>
+    <p class="ab-copy">מחתימים דרכון · <a href="https://github.com/appshelf-home/darkon">קוד פתוח ברישיון MIT</a>&nbsp;<bdi dir="ltr">© <!--COPY-YEARS--></bdi></p>
+    <p class="ab-copy-note">זכויות היוצרים של מחתימים דרכון חלות על האפליקציה בלבד. התמונות, המפות והטקסטים של אחרים שייכים לבעליהם, לפי הרישיונות שלמעלה.</p>
+  </div>
+</footer>
+
+<dialog class="ab-after" id="ihAfter" aria-labelledby="ihAfterT"><h2 id="ihAfterT"></h2><div id="ihAfterB"></div><form method="dialog"><button class="ab-btn" value="ok">סגירה</button></form></dialog>
+<!--INSTALL-SCRIPT-->
+<!--INSTALL-PAGE-->
+<script>
+(function () { // the page's own buttons: "להתקנה" is the browser's one-tap install where it kept one, "לפתיחת האפליקציה" when installed, else the install section
+  // round15-fixes item 7 (G162; decisions 2026-11-30 · Phone round 15's follow-up, Q4): in a browser's tab the page asks the browser whether
+  // the app is installed where it can (navigator.getInstalledRelatedApps - the manifest's related_applications names the app itself); where
+  // it cannot, the install section says "כבר התקנתם?" (the one source, INSTALL.T.already)
+  var det = IHPAGE.det, btns = document.querySelectorAll('[data-ab="go"]'), has = det.id === 'installed';
+  if (det.id === 'framed') { // opened inside the app (⋮ or settings › "על מחתימים דרכון") or inside Claude: nothing to install here
+    for (var j = 0; j < btns.length; j++) btns[j].hidden = true;
+    document.getElementById('install').hidden = true;
+  }
+  if (det.os === 'desktop') { var o = document.getElementById('abOpen'); o.textContent = INSTALL.T.openApp; o.hidden = false; } // a computer: the app in this browser too (Q11), the source's words
+  function sync() {
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (has) { b.textContent = 'לפתיחת האפליקציה'; b.setAttribute('href', './'); }
+      else { b.textContent = 'להתקנה'; b.setAttribute('href', '#install'); }
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ab="go"]'); if (!b || has) return;
+    e.preventDefault(); var t = document.getElementById('install');
+    if (IHPAGE.oneTap()) IHPAGE.go(); // Chrome kept its install: its own window, one tap (Q11); what it answers is drawn in the install section
+    t.scrollIntoView({ block: 'start' }); t.focus({ preventScroll: true });
+  });
+  IHPAGE.onDraw = sync; sync();
+  if (!has && det.id !== 'framed' && typeof navigator.getInstalledRelatedApps === 'function')
+    navigator.getInstalledRelatedApps().then(function (a) { if (a && a.length) { has = true; sync(); } }, function () {});
+})();
+</script>
+</body>
+</html>

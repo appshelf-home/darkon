@@ -6,3 +6,5 @@
   Cache-Control: no-cache
 /manifest.json
   Cache-Control: no-cache
+/manifest-samsung.json
+  Cache-Control: no-cache

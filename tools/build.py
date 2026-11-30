@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), '..
 import split  # 10.15.1 (split-source): the join of the source's parts
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', 'shared', 'site'))
 import testmarks  # test-address: the test address's manifest and icons
+import samsungmanifest  # round13-fixes (G151): the manifest Samsung gets (beside this file); lab-test-only: the install lab removed
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', 'shared', 'build'))
 import compress  # build-deterministic (decisions 2026-11-25 · A build gives the same bytes in every environment): every compression and
 # archive through one pinned implementation of classic deflate (pako, compress.PAKO_VERSION), never the zlib behind this Python
@@ -402,6 +403,90 @@ def launch_colours(s, srcdir):
     return tok
 
 
+# ---- install-help (11.75.0; decisions 2026-11-28 · Clear install instructions, Q3): the install page (/install) is install.html with the
+# one source put in at its markers - the app's tokens and text fonts with the instructions' look, and the instructions' script (the
+# QR codes and INSTALL) - minified as the app's are. The page carries no copy of a text or a step (tests/t1270.py); the app joins the same
+# parts. brochure-page (11.77.0): the brochure (/about) takes them through the same lists, and both pages take the site pages' one wiring
+# (INSTALL_PAGE, outside the join) at a third marker.
+INSTALL_STYLE = ['css/tokens.css', 'generated/text-fonts.css', 'css/install-help.css']
+INSTALL_SCRIPT = ['generated/install-qr.js', 'js/install-help.js']
+INSTALL_PAGE = 'install-page.js'
+SITE_MARKERS = ('<!--INSTALL-STYLE-->', '<!--INSTALL-SCRIPT-->', '<!--INSTALL-PAGE-->')
+
+
+def site_page(srcdir, page, minify=True, what='install.html'):
+    """-> a site page's text: its INSTALL_STYLE, INSTALL_SCRIPT and INSTALL_PAGE markers replaced by those parts (minified)"""
+    for m in SITE_MARKERS: assert page.count(m) == 1, f'{what}: the marker {m} once'
+    rd = lambda ps: '\n'.join(open(os.path.join(srcdir, p), encoding='utf-8').read() for p in ps)
+    css, js, wire = rd(INSTALL_STYLE), rd(INSTALL_SCRIPT), rd([INSTALL_PAGE])
+    if minify: css, js, wire = esbuild(css, 'css'), esbuild(js, 'js'), esbuild(wire, 'js')
+    assert not re.search(r'</s(cript|tyle)', js + css + wire, re.I), f'{what}: a closing tag inside its style or script'
+    return page.replace(SITE_MARKERS[0], '<style>' + css + '</style>').replace(SITE_MARKERS[1], '<script>' + js + '</script>').replace(SITE_MARKERS[2], '<script>' + wire + '</script>')
+
+
+def install_page(srcdir, minify=True):
+    """-> the install page's text: install.html with the one source and the wiring in place of its markers"""
+    return site_page(srcdir, open(os.path.join(srcdir, 'install.html'), encoding='utf-8').read(), minify)
+
+
+# ---- brochure-page (11.77.0; decisions 2026-11-20 · A new brochure, Q3-Q12): the brochure is a page of the site, /about - about.html, its
+# source in darkon/brochure/page (beside the app's src/; in the public tree brochure/page beside src/, app.json publicPaths), built here
+# with the site so the test address and the live site carry it with the app. The page gets the install markers (site_page), its own look
+# (about.css, minified), the photo credits (credits.html, written by brochure/page/make.py from the showcase set's CREDITS.md), the app's
+# version and the copyright years; its shots (img/, written by make.py from brochure/shots) go to about-img/ as they are.
+ABOUT_IMG = 'about-img'
+
+
+def about_dir(srcdir):
+    d = os.path.normpath(os.path.join(srcdir, '..', 'brochure', 'page'))
+    return d if os.path.isfile(os.path.join(d, 'about.html')) else None
+
+
+def copy_years(s):
+    """the copyright years as the app computes them (copyright-visibility.js copyYears): COPY_FIRST_YEAR, a range up to APP_DATE's year once later"""
+    a = int(re.search(r'COPY_FIRST_YEAR = (\d{4})', s).group(1)); m = re.search(r"const APP_DATE = '[^']*?(\d{4})'", s)
+    b = int(m.group(1)) if m else a
+    return f'{a}–{b}' if b > a else str(a)
+
+
+def about_page(srcdir, s, version, minify=True):
+    """-> the brochure's text: about.html with every marker filled; s is the joined app (its version, date and first year)"""
+    d = about_dir(srcdir)
+    page = open(os.path.join(d, 'about.html'), encoding='utf-8').read()
+    css = open(os.path.join(d, 'about.css'), encoding='utf-8').read()
+    if minify: css = esbuild(css, 'css')
+    credits = open(os.path.join(d, 'credits.html'), encoding='utf-8').read().rstrip('\n')
+    for m in ('<!--ABOUT-STYLE-->', '<!--ABOUT-CREDITS-->'): assert page.count(m) == 1, f'about.html: the marker {m} once'
+    assert '<!--APP-VERSION-->' in page and '<!--COPY-YEARS-->' in page, 'about.html: the version and the years have their markers'
+    assert not re.search(r'</style', css, re.I), 'about.css: a closing tag inside its style'
+    page = site_page(srcdir, page, minify, 'about.html').replace('<!--ABOUT-STYLE-->', '<style>' + css + '</style>').replace('<!--ABOUT-CREDITS-->', credits)
+    page = page.replace('<!--APP-VERSION-->', version).replace('<!--COPY-YEARS-->', copy_years(s))
+    used = sorted(set(re.findall(ABOUT_IMG + r'/([\w.-]+)', page)))
+    have = sorted(os.listdir(os.path.join(d, 'img')))
+    assert used and set(used) <= set(have), f'about.html: shots missing in brochure/page/img: {sorted(set(used) - set(have))[:6]} (python3 darkon/brochure/page/make.py)'
+    assert set(have) <= set(used), f'brochure/page/img holds shots the page does not use: {sorted(set(have) - set(used))[:6]} (make.py removes them)'
+    return page, [(os.path.join(d, 'img', n), ABOUT_IMG + '/' + n) for n in have]
+
+
+def about_test(srcdir, page):
+    """the test address's brochure (site-test/, testmarks): every address of the live site - the preview's tags, the canonical link - on
+    the test address, so a link to the test page in WhatsApp shows the test site's own preview before the live release; the test host's
+    prefix is the one the install page's codes use (generated/install-qr.js testHost, written from app.json)"""
+    pre = re.search(r'"testHost":"([^"]+)"', open(os.path.join(srcdir, 'generated', 'install-qr.js'), encoding='utf-8').read()).group(1)
+    live = re.search(r'<meta property="og:url" content="https://([^/"]+)/', page).group(1)
+    return page.replace(f'https://{live}/', f'https://{pre}{live}/')
+
+
+def related_test(srcdir, text):
+    """round15-fixes item 7 (G162): the test address's manifest names the test copy itself in related_applications (the brochure asks the
+    browser whether this app is installed - navigator.getInstalledRelatedApps), on the test host as about_test does"""
+    pre = re.search(r'"testHost":"([^"]+)"', open(os.path.join(srcdir, 'generated', 'install-qr.js'), encoding='utf-8').read()).group(1)
+    m = json.loads(text)
+    for a in m.get('related_applications', []):
+        if a.get('platform') == 'webapp': a['url'] = re.sub(r'^https://', 'https://' + pre, a['url'])
+    return json.dumps(m, ensure_ascii=False, indent=2) + '\n'
+
+
 class FixedZip:
     """review-fixes-11471 (6; decisions 2026-11-23 · Review of the `test-dedupe` and `one-way` summaries, Q4): a ZIP's entries carry the time
     they were written (writestr) or the file's own time (write), so two builds of the same commit gave the same page and map in different
@@ -445,7 +530,7 @@ def main():
         z = FixedZip()  # review-fixes-11471 (6): every entry with one fixed time; build-deterministic: one pinned deflate
         names = sorted(os.listdir(srcdir))
         if parts:  # only what the site serves: the page (built from the parts) and the files outside the join
-            names = sorted(['index.html'] + [n for n in names if n in ('sw.js', 'manifest.json', '_headers', 'terms.html', 'licenses.txt', 'countries-110m.json', 'countries-50m.json') or n.endswith('.png.b64')])  # 11.39.0 (legal-page): the terms page and the licences
+            names = sorted(['index.html'] + [n for n in names if n in ('sw.js', 'manifest.json', '_headers', 'terms.html', 'licenses.txt', 'countries-110m.json', 'countries-50m.json', 'install.html') or n.endswith('.png.b64')])  # 11.39.0 (legal-page): the terms page and the licences; install-help: the install page (install-page.js is put into it, never served alone)
         for name in names:
             p = os.path.join(srcdir, name)
             if name.endswith('.png.b64'):  # the icons are kept as base64 in the source
@@ -455,11 +540,21 @@ def main():
                     z.writestr('index.html', built.encode())
                 elif name == 'sw.js':
                     z.writestr('sw.js', sw.encode())
+                elif name == 'install.html' and parts:
+                    z.writestr('install.html', install_page(srcdir).encode())  # install-help: the one source put in
                 else:
                     z.write(p, name)
+        ad = about_dir(srcdir) if parts else None
+        if ad:  # brochure-page: the brochure, /about, and its shots
+            apage, aimgs = about_page(srcdir, s, version)
+            z.writestr('about.html', apage.encode())
+            for p, n in aimgs: z.write(p, n)
+            z.writestr('site-test/about.html', about_test(srcdir, apage).encode())  # the test address's copy: its preview from its own site
         fodir = os.path.join(srcdir, 'fonts')  # legal-server (11.41.0): the text fonts (tests/textfonts.py), kept as base64 like the icons
         for fn in (sorted(os.listdir(fodir)) if parts and os.path.isdir(fodir) else []):
             if fn.endswith('.woff2.b64'): z.writestr('fonts/' + fn[:-4], base64.b64decode(open(os.path.join(fodir, fn)).read()))
+        if parts:  # round13-fixes item 1 (G151; samsungmanifest.py): the manifest Samsung Internet gets (lab-test-only: no install lab)
+            z.writestr('manifest-samsung.json', samsungmanifest.samsung_manifest(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read()))
         for fn in mlfiles: z.write(os.path.join(mldir, fn), 'maplibre/' + fn)
         for n, body, _m in gfiles: z.writestr(n, body)  # diet-mechanism: the groups loaded on demand, saved by the worker with the page  # map-3d: as npm ships them (the page checks their hashes)
         # 11.20.0 (place-search-upgrade): the server function (netlify/functions) and its netlify.toml - Netlify deploys them with the site
@@ -478,7 +573,10 @@ def main():
         if parts:
             icons = {n[:-4]: base64.b64decode(open(os.path.join(srcdir, n)).read()) for n in names if n.endswith('.png.b64')}
             for n, b in testmarks.marks(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read(), icons).items():
-                z.writestr('site-test/' + n, b)
+                z.writestr('site-test/' + n, related_test(srcdir, b.decode('utf-8')).encode('utf-8') if n == 'manifest.json' else b)
+            # round13-fixes: Samsung's manifest named as the test one; the iPhone's icon (items 1, 4) with the same strip
+            z.writestr('site-test/manifest-samsung.json', related_test(srcdir, testmarks.test_manifest(samsungmanifest.samsung_manifest(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read()))).encode('utf-8'))
+            if 'apple-touch-icon.png' in icons: z.writestr('site-test/apple-touch-icon.png', testmarks.mark_icon(icons['apple-touch-icon.png']))
         with open(out, 'wb') as f: f.write(z.bytes())
         if pmap: json.dump(pmap, open(os.path.join(os.path.dirname(os.path.abspath(out)), 'index.html.map'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))  # beside the ZIP, never in it
         for n, _b, gmap in gfiles: json.dump(gmap, open(os.path.join(os.path.dirname(os.path.abspath(out)), n + '.map'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))  # diet-mechanism: each group's map, the same way

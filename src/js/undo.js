@@ -24,7 +24,7 @@ function showToast(msg, o) { // 10.7.0: o = { act, v, label, ms } - the snackbar
   msg = plainMsg(msg);
   const qi = v => { try { return icHTML(q(v)); } catch (e) { return q(v); } }; // 10.15.0 (design-review F36): an inner symbol is the button's line icon (TEXT_MS), as in every text
   if (o && o.act) t.innerHTML = `<span${o.ic ? ' class="toast-t"' : ''}>${qi(msg)}</span>${o.ic ? msi(o.ic, { size: 20, cls: 'toast-ic' }) : ''} <button class="toast-undo-btn" data-act="${o.act}"${o.v != null ? ` data-v="${q(o.v)}"` : ''}>${o.label}</button>`; else t.innerHTML = qi(msg); // ✳ as Claude's mark, other symbols as line icons
-  t.classList.add('show'); t._undo = null;
+  toastPlace(t); t.classList.add('show'); t._undo = null;
   clearTimeout(showToast._t);
   showToast._t = setTimeout(toastHide, (o && o.ms) || 1600); showToast._end = performance.now() + ((o && o.ms) || 1600);
   if (!(o && o.act) && !_toastHeld) toastFree(); // a plain snackbar took an action snackbar's place: what waited for it may open
@@ -38,8 +38,21 @@ var _toastHeld = null;
 function toastHold() { const t = document.getElementById('toast'); _toastHeld = { nodes: [...t.childNodes], undo: t._undo, left: Math.max(1000, (showToast._end || 0) - performance.now()) }; return _toastHeld; }
 function toastResume(s) { if (_toastHeld !== s) return; _toastHeld = null; const t = document.getElementById('toast');
   if (t.classList.contains('show') && !/לחיצה נוספת על חזור/.test(t.textContent)) { toastFree(); return; } // a newer snackbar is showing: it stays
-  t.replaceChildren(...s.nodes); t._undo = s.undo; t.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(toastHide, s.left); showToast._end = performance.now() + s.left; }
+  t.replaceChildren(...s.nodes); t._undo = s.undo; toastPlace(t); t.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(toastHide, s.left); showToast._end = performance.now() + s.left; }
 function toastFree() { try { explainFree(true); } catch (e) {} } // may run before the explanations are defined (an early error's snackbar)
+// toast-swipe (decisions 2026-11-28 · Pop-up messages and the map type's undo, Q1): a sideways swipe - right or left - on any snackbar
+// dismisses it. TOUCH 'swipe' with move: the message follows the finger and fades as it goes (--tsw, its opacity); let go past
+// TOUCH.dismissAt it slides off and closes through toastHide, the one close (its timer, a held snackbar and the explanation gate as when
+// it fades by itself); short of it, it returns with the time it had left. Dismissing never undoes - the action stays in ⋮ and the log.
+// A tap on its action is a tap (no move); a vertical move is the browser's.
+function toastPlace(t) { t._sw = null; t.style.removeProperty('--tsw'); t.style.removeProperty('opacity'); } // a snackbar shown starts in its place
+gestureOn('swipe', '#toast.show', { at: TOUCH.dismissAt, can: () => true,
+  move: (el, dir, f) => { if (!el._sw) { el._sw = { left: Math.max(1000, (showToast._end || 0) - performance.now()) }; clearTimeout(showToast._t); } // the finger holds it: its timer waits
+    el.style.setProperty('--tsw', `${(dir * f * el.offsetWidth).toFixed(1)}px`); el.style.opacity = (1 - f).toFixed(3); },
+  end: (el, dir, go) => { const s = el._sw; el._sw = null;
+    if (go) { el.style.setProperty('--tsw', `${dir * el.offsetWidth}px`); el.style.opacity = '0'; toastHide(); return; } // slides off; the next snackbar starts in its place (toastPlace)
+    el.style.removeProperty('--tsw'); el.style.removeProperty('opacity');
+    if (s && el.classList.contains('show')) { clearTimeout(showToast._t); showToast._t = setTimeout(toastHide, s.left); showToast._end = performance.now() + s.left; } } });
 // ================= UNDO HISTORY (task undo-history; decisions/2026-11-07-undo-history.md Q1-Q7; standard ui-layers-actions-undo) =================
 // The change log is the history. Every action that shows an undo toast (and only those) writes one log row (one toast = one row)
 // whose previous state - of everything the action changed - is kept on this device (UNDO_DB, keyed by the row's id `u`; the
@@ -53,12 +66,17 @@ function toastFree() { try { explainFree(true); } catch (e) {} } // may run befo
 // backup (no `u`), or when it is at or before a change the app made on its own (a barrier, `b`). Rows that are not a change
 // (logEvent(text, true)) are outside the chain and passed over. Guards: t880, t1030, d12/m15.py, crawl_undo.py.
 const UNDO_DAYS = 3, UNDO_CAP = 20 * 1024 * 1024, UNDO_REF_MIN = 1500;
-const UNDO_DEV = ['baseMap', 'mapLight', 'esriKey', 'esriKeyOk', 'esriKeyAt', 'kitDismiss']; // device choices that have an undo toast
+const UNDO_DEV = ['esriKey', 'esriKeyOk', 'esriKeyAt', 'kitDismiss']; // device choices that have an undo toast
+// toast-swipe (decisions 2026-11-28 · Pop-up messages and the map type's undo, Q2-Q3): view choices - the map type, the dark map, the
+// theme, the text size, the general name lead - change only how things look on this phone, seen at once and reversed by the same
+// control: no undo toast, no row, and no slot of the history. hTake leaves them out (so the next data change's row holds none of them)
+// and hApply passes them over (an old row that holds one leaves the choice as it is now). The Esri key and one place's swap keep theirs.
+const H_VIEW = new Set([['v', 'baseMap'], ['v', 'mapLight'], ['s', 'theme'], ['s', 'settings', 'textSize'], ['s', 'settings', 'nameLead']].map(p => JSON.stringify(p)));
 const H_ROOTS = { // json slots: the root, how deep it is split into slots, and (s, v) which keys of it count
   t: { get: () => STATE.trips, depth: 1 },
   d: { get: () => STATE.tripData, depth: 2 },
   e: { get: () => STATE.edits, depth: 2 },
-  s: { get: () => STATE, keys: ['settings', 'theme', 'chipOrder', 'activeTrip', 'countries'], depth: 2 }, // countries-visited: a country marked by hand
+  s: { get: () => STATE, keys: ['settings', 'chipOrder', 'activeTrip', 'countries'], depth: 2 }, // toast-swipe: the theme is a view choice (H_VIEW) // countries-visited: a country marked by hand
   D: { get: () => DESTS, skip: d => !d || d.builtin || d.ghost, depth: 1 },
   r: { get: () => DRAFT, set: v => { DRAFT = v; }, depth: 1, own: true },
   v: { get: () => DEV, keys: UNDO_DEV, depth: 1 },
@@ -80,6 +98,7 @@ function hTake() {
   Object.entries(H_ROOTS).forEach(([r, R]) => { const o = R.get(); if (o == null) return; if (R.own) j.set(hKey([r]), '{}');
     (R.keys || Object.keys(o)).forEach(k => { if (o[k] === undefined || (R.skip && R.skip(o[k]))) return; hFlat(j, [r, k], o[k], R.depth - 1); }); });
   (STATE.trash || []).forEach(x => j.set(hKey(['x', String(x.kind || 'place'), String(x.id)]), JSON.stringify(x)));
+  H_VIEW.forEach(k => j.delete(k)); // toast-swipe: view choices are in no row
   return { j, m: new Map(MEMO), z: new Map(DEST_DB.mem) };
 }
 function hRebase() { if (typeof DRAFT === 'undefined') return; H_BASE = hTake(); } // after a change the app made on its own, and at startup
@@ -170,7 +189,7 @@ function hNow(key) { const p = JSON.parse(key), r = p[0];
   let o = H_ROOTS[r].get(); for (const k of p.slice(1)) { if (o == null) return undefined; o = o[k]; } return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
 // writes one row's previous state back (the references are read first, from the state before it)
 function hApply(s) {
-  const val = {}; Object.entries(s).forEach(([k, p]) => { let v;
+  const val = {}; Object.entries(s).forEach(([k, p]) => { let v; if (H_VIEW.has(k)) return; // toast-swipe: an old row's view choice stays as it is now
     if (p.n) v = undefined; else if (p.r) { v = hNow(p.r); for (const f of p.p || []) v = v == null ? undefined : v[f]; } else v = k.startsWith('["m"') || k.startsWith('["z"') ? p.v : JSON.parse(p.v);
     val[k] = v; });
   const keys = Object.keys(val).map(k => [k, JSON.parse(k)]);
@@ -238,7 +257,7 @@ function showUndoToast(msg, o) {
   if (H_MUTE) return; const id = hCommit(msg);
   const t = document.getElementById('toast');
   t.innerHTML = `<span>${icText(msg)}</span>${id ? ` <button class="toast-undo-btn" data-act="toast.undo" data-v="${id}">ביטול</button>` : ''}`; // 10.15.0 (F36): inner symbols as line icons
-  t.classList.add('show'); t._undo = id;
+  toastPlace(t); t.classList.add('show'); t._undo = id;
   clearTimeout(showToast._t);
   showToast._t = setTimeout(toastHide, o.ms || 5000); showToast._end = performance.now() + (o.ms || 5000); if (!id) toastFree();
   undoMenuSync();

@@ -51,7 +51,28 @@ function staleTry() { if (STALE.why !== 'window' || STALE.going) return;
   showUpdateBar('window'); if (!document.hidden) setTimeout(staleTry, 700); }
 sysOn(document, 'visibilitychange', () => { if (!document.hidden) staleTry(); });
 if (regReloadMark()) setTimeout(() => showToast('עודכן מחלון אחר'), 400);
-act('sw.refresh', () => { QUIET_SWAP = false; /* 11.30.0 (review of 11.29.1, Q2): a quiet swap that never took control cannot swallow this reload */ if (window._swWaiting) window._swWaiting.postMessage('skip'); else location.reload(); return 'quiet'; }); // 10.1.1: an old copy with no waiting update reloads // 7.2.0: through the action wiring
+// round12-fixes item 1 (G90): one tap of "רענון" always ends in the new version. Proven on the built app (t1272): the tap went to a worker
+// that no longer waited (a newer one installed while the bar stood, and _swWaiting kept the old one), or the new worker's activation was
+// held by the open worker's work in flight (a background refresh, a tile on a weak network: Chrome activates after skipWaiting only when the
+// old worker is idle), and the page waited for a controllerchange that never came. Now the button shows it is working, 'skip' goes to the
+// registration's waiting worker of now (and an installing one), the open worker is asked to drop its work in flight ('yield', sw.js), and
+// the page reloads by itself when no controllerchange came within SW_WAIT_MS. The urgent bar with nothing waiting reloads at once, as before.
+const SW_WAIT_MS = 5000, SW_TAP = { asked: false, reloading: false }; // the tap was made; the one reload under way
+function swReload() { if (SW_TAP.reloading) return; SW_TAP.reloading = true; location.reload(); }
+async function swRefresh(btn) {
+  const sw = navigator.serviceWorker, reg = await sw.getRegistration().catch(() => null);
+  const ws = [reg && reg.waiting, reg && reg.installing].filter(Boolean);
+  if (!ws.length && window._swWaiting && window._swWaiting.state !== 'redundant') ws.push(window._swWaiting);
+  if (!ws.length) { swReload(); return; }
+  if (btn) { btnBusy(btn, 'מרעננים…'); btn.disabled = true; }
+  ws.forEach(w => { try { w.postMessage('skip'); } catch (e) {} });
+  try { if (sw.controller) sw.controller.postMessage('yield'); } catch (e) {}
+  setTimeout(swReload, SW_WAIT_MS);
+}
+act('sw.refresh', c => { QUIET_SWAP = false; /* 11.30.0 (review of 11.29.1, Q2): a quiet swap that never took control cannot swallow this reload */
+  if (SW_TAP.asked) return 'quiet'; SW_TAP.asked = true;
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { swReload(); return 'quiet'; } // 10.1.1: an old copy with no worker reloads
+  swRefresh(c.el).catch(swReload); return 'quiet'; }); // 7.2.0: through the action wiring
 let QUIET_SWAP = false; // 11.29.1: the next controllerchange is a quiet swap to a worker of the page's own version - no reload
 (function registerSW() {
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost') || location.hostname.includes('claude')) return;
@@ -62,7 +83,7 @@ let QUIET_SWAP = false; // 11.29.1: the next controllerchange is a quiet swap to
     try { const ch = new MessageChannel(); ch.port1.onmessage = e => { clearTimeout(t); res(e.data); }; w.postMessage('version', [ch.port2]); } catch (e) { clearTimeout(t); res(null); } });
   navigator.serviceWorker.register('sw.js').then(reg => {
     const offer = w => { if (!w || !navigator.serviceWorker.controller || asked.has(w)) return;
-      if (document.getElementById('updateBar')) return; asked.add(w);
+      if (document.getElementById('updateBar')) { window._swWaiting = w; return; } asked.add(w); // G90: the newest waiting worker, also while the bar stands
       askVersion(w).then(v => {
         if (v === APP_VERSION) { QUIET_SWAP = true; w.postMessage('skip'); return; }
         if (document.getElementById('updateBar')) return; window._swWaiting = w; showUpdateBar(); });
@@ -71,8 +92,8 @@ let QUIET_SWAP = false; // 11.29.1: the next controllerchange is a quiet swap to
     sysOn(reg, 'updatefound', () => { const w = reg.installing; if (w) sysOn(w, 'statechange', () => { if (w.state === 'installed') offer(w); }); });
     setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
   }).catch(() => {});
-  let reloading = false; const hadController = !!navigator.serviceWorker.controller; // 4.2.0: no reload on the very first install
-  sysOn(navigator.serviceWorker, 'controllerchange', () => { if (QUIET_SWAP) { QUIET_SWAP = false; return; } if (reloading || !hadController) return; reloading = true; location.reload(); });
+  const hadController = !!navigator.serviceWorker.controller; // 4.2.0: no reload on the very first install - unless "רענון" was tapped (G90)
+  sysOn(navigator.serviceWorker, 'controllerchange', () => { if (QUIET_SWAP) { QUIET_SWAP = false; return; } if (!hadController && !SW_TAP.asked) return; swReload(); });
 })();
 // diet-mechanism (decisions 2026-11-23 · A diet for the main script, Q4): an opening decided by what is stored waits for its group before the
 // first screen is drawn (Android's launch screen stays meanwhile) - in this version a start from a shared file (its draft, round or
@@ -102,17 +123,18 @@ act('nav.section', c => {
 (function () { // bottom nav hides on scroll down, returns on scroll up - and whenever the page cannot scroll or is at its top (nav-short-page, G135)
   let lastY = window.scrollY; const nav = document.getElementById('bottomNav'), main = document.getElementById('main');
   const navHide = h => { nav.classList.toggle('hide', h); document.body.classList.toggle('nav-hidden', h); };
+  { const fab = document.getElementById('addFab'); if (fab) sysOn(fab, 'transitionend', floatClear); } // round15-fixes item 8e: ＋ came to rest after the bar moved
   // the one rule: hidden only below the page's first 120 px, so a page that cannot scroll (a fold, a filter or a delete made it shorter than the screen) or at its top shows the bar - checked on every scroll and whenever the page's height changes
   const navFit = () => { if (nav.classList.contains('hide') && !document.documentElement.classList.contains('sheet-open') && window.scrollY <= 120) navHide(false); };
-  sysOn(window, 'scroll', () => { const y = window.scrollY; navFit(); if (Math.abs(y - lastY) < 6) return; if (Date.now() - _revealAt < 900) { lastY = y; return; } /* 10.6.0: a scroll by reveal() is not the person's - the navigation stays */ navHide(y > lastY && y > 120); lastY = y; }, { passive: true });
-  if (window.ResizeObserver && main) new ResizeObserver(() => { navFit(); lastY = window.scrollY; }).observe(main); // the page's height changed: a page shorter than the screen fires no scroll up
+  sysOn(window, 'scroll', () => { const y = window.scrollY; navFit(); floatClear(); if (Math.abs(y - lastY) < 6) return; if (Date.now() - _revealAt < 900) { lastY = y; return; } /* 10.6.0: a scroll by reveal() is not the person's - the navigation stays */ navHide(y > lastY && y > 120); lastY = y; }, { passive: true });
+  if (window.ResizeObserver && main) new ResizeObserver(() => { navFit(); floatClear(); lastY = window.scrollY; }).observe(main); // the page's height changed: a page shorter than the screen fires no scroll up
 })();
 act('theme.next', () => {
   const order = ['auto','light','dark'];
   const cur = order.indexOf(STATE.theme || 'auto');
   STATE.theme = order[(cur+1) % order.length];
   persist(); applyTheme(); mapThemeChanged(); // hebrew-map: the maps drawn in the app's colours follow
-  showUndoToast(document.getElementById('themeToggle').textContent);
+  showToast(plainMsg(document.getElementById('themeToggle').textContent)); // toast-swipe (Q3): a view choice - a plain line naming the mode (automatic looks like one of the two), no undo, no row
 });
 applyTheme();
 

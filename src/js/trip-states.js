@@ -24,9 +24,7 @@ function tripStateLine(t, inCard) {
   const d = daysBetween(t.end, iso); return `הסתיים ${d === 1 ? 'אתמול' : `לפני ${d} ימים`}${SEP}מחכה לסגירה`;
 }
 // ---- switching the active trip without touching archived ones ----
-function setActiveTripQuiet(id) {
-  stashActive(); STATE.activeTrip = id || null; loadPersonal(STATE.activeTrip); applyActiveTrip(); FP.regions = defaultRegions(); syncFlightsToPlan(); updateHeader();
-}
+function setActiveTripQuiet(id) { tripMakeOpen(id || null); updateHeader(); }
 // run fn with trip id as the active trip (points, layers and personal data of that trip), then come back
 // A8 (decisions 2026-11-13 review of 11.10.0): a closed trip is borrowed read-only - since 11.12.0 (item 9) by the write point itself:
 // stashActive never writes a closed trip (tripWritable), so neither the borrow nor anything inside it writes its data back
@@ -87,9 +85,12 @@ function reopenTrip(id) {
     const layer = (p.layer != null && (d.meta.layers || []).some(l => (d.idBase || 0) + l.id === p.layer)) ? p.layer - (d.idBase || 0) : (d.meta.layers[0] || {}).id;
     const q = { ...p, dest: d.id, layer }; delete q.layer_name; delete q.color; delete q.coord; delete q.tripOnly; if (!q.manualCoord && p.coord) q.manualCoord = p.coord;
     t.places = (t.places || []).concat(q); kept++; });
-  delete t.archived; persist(); // undo-history Q6: one row - the toast, with the trip's name
-  if (!STATE.activeTrip) setActiveTripQuiet(id);
-  goTab('trips');
+  // round12-fixes item 4 (decisions 2026-11-29 · After "פתיחה מחדש" the reopened trip becomes the open trip, Q1-Q3): from every door the
+  // reopened trip becomes the open trip - also when another one, even in progress, was open - and the app lands by the opening screen's
+  // rule (tripLanding, as a trip card's tap). One snackbar, one undo row: its "ביטול" brings the trip back to the memories and the
+  // previous trip open (the history restores activeTrip, as the undo of any trip switch); never a second "עברתם לטיול".
+  delete t.archived; if (STATE.activeTrip !== id) tripMakeOpen(id);
+  persist(); updateHeader(); infoSpotClear(); goTab(tripLanding()); // undo-history Q6: one row - the toast, with the trip's name
   showUndoToast(`הטיול נפתח מחדש: ${t.name}${kept ? ` (${kept} מקומות שכבר לא ביעד נשארו בטיול)` : ''}`);
 }
 // ---- read-only full view of an archived trip ----

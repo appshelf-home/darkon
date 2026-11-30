@@ -1,10 +1,11 @@
 {
  "generated/closed-lists.js": "ceb86eda2a2f54aeb05bbdcf724e9c6f5ee01a6ae148dbb107459f7f153b8a65",
  "generated/closed-zones.js": "ec509c3ddc5a6bc795c7efef83cbe756f9091d7b79ebc71a42863a1965edb3de",
+ "generated/install-qr.js": "23f8bb5583df75574bd509b6496b3d2eaca7740e803ee9b8b0319e5aa48c2182",
  "generated/kit-facts.js": "91c13781625ad3d3cbf184530f209cc058b231bfae07c9528e070556b4e78394",
  "generated/kit.js": "cb002d7916c21ec1cffb5e6f4fe170f3af0252b9fd6f817dd571f58a1ede45da",
  "generated/ms-font-page.js": "45b5ecddcf95bf86efea7e79ab7308f67dac50e0492a6fc584e9c4e78f8a6ce6",
- "generated/ms-font.css": "9177b241bbfd8bc3ca6209d8f9793d0e83ab1bca3358e653430c17038fe4b95f",
- "generated/ms-map.js": "1c63bb51476df894ef1acba7ea639256d60ad70a1e1046fa4fcb09d613829933",
+ "generated/ms-font.css": "842a3ea6ab92831a90858f44e649580ab52556280390b6276f651fc6ae69d433",
+ "generated/ms-map.js": "b623ac11eca14782cd9ba6155013310228ddf7426ad57551c1091a0cbafb9a7b",
  "generated/text-fonts.css": "edc26d3d3c0eb710ad926a1a15fa0375a6d90d0231491795671a67381e3d58c8"
 }

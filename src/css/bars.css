@@ -51,6 +51,8 @@ body.screen-on .upd-wrap { position: fixed; top: 0; left: 0; right: 0; z-index: 
 .pe-search { display: flex; gap: 6px; }
 /* 4.13.0: ＋ add a place, same corner on the points and the map */
 .add-fab { position: fixed; left: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 2040; width: 56px; height: 56px; border-radius: var(--r-card); border: none; padding: 0; background: var(--secondary-container); color: var(--on-secondary-container); line-height: 1; box-shadow: var(--elev-float); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: bottom var(--motion) var(--ease); }
+/* round15-fixes item 8e (G168): the floating buttons rise together above a live map's credit line where they would cover it (floatClear, --float-lift) */
+.add-fab, .scroll-top-btn { translate: 0 calc(-1 * var(--float-lift, 0px)); }
 .add-fab[hidden], body.map-card-open .add-fab, html.sheet-open .add-fab { display: none; }
 body.nav-hidden .add-fab { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 body.nav-hidden.has-add .scroll-top-btn { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
@@ -104,3 +106,11 @@ html.test-site { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--test-ban
   display: flex; align-items: center; justify-content: center; background: #E65100; color: #FFFFFF; font-size: var(--fs-label-small); font-weight: 600; line-height: 1;
   white-space: nowrap; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; }
 html.test-site .sheet.full { padding-top: calc(16px + var(--test-band-h)); } /* a full-height window starts at the very top: its head goes under the band */
+/* install-help (decisions 2026-11-28 · Clear install instructions, Q4): the bar inside another app's browser (.ih-topbar, css/install-help.css)
+   at the very top, as the test band - html.ih-on (render-menu.js installBarSync) moves every layer's top down by its height; on the test
+   address it stands under the band */
+html.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--ih-bar-h)); }
+html.test-site.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--test-band-h) + var(--ih-bar-h)); }
+html.test-site.ih-on .test-band { height: calc(var(--safe-top) - var(--ih-bar-h)); }
+html.ih-on .sheet.full { padding-top: calc(16px + var(--ih-bar-h)); }
+html.test-site.ih-on .sheet.full { padding-top: calc(16px + var(--test-band-h) + var(--ih-bar-h)); }

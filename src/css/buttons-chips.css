@@ -74,13 +74,14 @@ body.has-add .scroll-top-btn { bottom: calc(150px + env(safe-area-inset-bottom, 
 
 .btn-copy { background: transparent; border: 1px solid var(--outline); color: var(--on-surface-variant); }
 .toast {
-  position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); background: var(--inverse-surface); color: var(--inverse-on-surface);
-  padding: var(--sp-3) 14px; border-radius: var(--r-chip); font-size: var(--fs-body-small); line-height: 1.4; opacity: 0; transition: opacity var(--motion) var(--ease); z-index: 3100; pointer-events: none; white-space: normal;
+  position: fixed; bottom: 76px; left: 50%; transform: translateX(calc(-50% + var(--tsw, 0px))); background: var(--inverse-surface); color: var(--inverse-on-surface); /* toast-swipe: --tsw - the finger's sideways swipe (TOUCH) */
+  padding: var(--sp-3) 14px; border-radius: var(--r-chip); font-size: var(--fs-body-small); line-height: 1.4; opacity: 0; transition: opacity var(--motion) var(--ease), transform var(--motion) var(--ease); z-index: 3100; pointer-events: none; white-space: normal;
   width: min(calc(100% - 2 * var(--sp-side)), 560px); box-sizing: border-box; box-shadow: var(--elev-float); /* 10.1.0 (design-1): a Material snackbar - full width above the navigation */
   display: flex; align-items: center; gap: var(--sp-3);
 }
 .toast > span:first-child { flex: 1 1 auto; min-width: 0; }
 .toast.show { opacity: 1; pointer-events: auto; }
+.toast.g-moving { z-index: 3100; } /* toast-swipe: stays above an open layer while the finger moves it (TOUCH's g-moving lowers what it moves) */
 .toast-undo-btn {
   background: none; border: none; color: var(--inverse-primary); font-family: 'Rubik', system-ui, sans-serif; font-size: var(--fs-body-small); font-weight: 600; /* 4.46.4: gold on the light toast of dark mode was unreadable */
   cursor: pointer; padding: 6px var(--sp-2); margin-block: -6px; margin-inline-end: -6px; min-height: 32px; flex: 0 0 auto; white-space: nowrap; /* 10.1.0 (design-1): the snackbar's one action */

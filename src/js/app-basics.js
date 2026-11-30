@@ -7,6 +7,12 @@
 // The internal keys below stay as they were, so data saved on the phone keeps loading.
 const APP = { appTitle: 'מחתימים דרכון', appShort: 'דרכון', filePrefix: 'budapest', storeKey: 'budapest_trip_v1', geocodeKey: 'budapest_geocode_cache_v3', fileName: 'darkon', testHost: 'darkon-test--' }; // test-address: the test address's host starts with testHost (the site's branch deploy, <branch>--<site>)
 const PACK = APP;
+// pack-fresh-state (decisions 2026-11-28 · Review of `pages-live-map`, Q1): THE SESSION'S STATE, DECLARED IN ONE WAY - a top-level value that
+// holds what this run of the app is doing (a timer, a cache, an open panel, the 3D view, a gesture, the listeners added while running) is
+// declared through sessionState: its declaration is its one initial value, kept as a maker in SESSION_STATE. A page for people packs the app's
+// code (fmapPack) and takes every such value from its maker, never as this session holds it (pages-for-people.md "The session's state").
+const SESSION_STATE = {};
+function sessionState(name, make) { SESSION_STATE[name] = make; return make(); }
 // THE ONE ESCAPER (final-review-fixes, family A): data (a name, a note, anything from a file or typed by the user) goes into built HTML -
 // text or an attribute in double quotes - only through escH; every local `esc` is this function, and it has no other global name (one-way (15)).
 // The rule of the pair: a function that RETURNS plain text (a name, a label, a message for the snackbar) is escaped where it enters

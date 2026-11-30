@@ -122,6 +122,43 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
   // night chain steps 1-4 after 11.67.1, Q6) and no blue tap background (G145) bring back what was meant, unseen as a line
   // 11.74.2 (dup-both-names; z): one line - a place known by its other name too (decisions 2026-11-27 · Duplicates by either of a place's names), and G147's walk
   // 11.74.3 (chain-followups; z): the entry moves to it with no line - a name join only when near, the kit's check on the app's rule
+  // 11.74.4 (pages-live-map; z): 11.74.3 was released live (28.11.2026), so a new open entry above its own - one line: the recommendations'
+  // live map opens from a file on the phone as the summary's does (G128), and where no live map opens the picture keeps its line (G149)
+  // (decisions 2026-11-28 · Phone round 11's follow-up)
+  // 11.74.5 (pack-fresh-state; z): the open entry moves to it with no line - the page's map from what the app is, never from its state at
+  // that moment, and the line under the picture only after the live map's own wait: the line above stays true (decisions 2026-11-28 · Review of `pages-live-map`)
+  // 11.75.0 (install-help; kind y): the open entry moves to it with one line - install instructions for every browser with drawn steps, the
+  // bar "פתיחה בדפדפן" inside another app, the window after the install naming the app drawer, the install page to send (decisions
+  // 2026-11-28 · Clear install instructions, Q2-Q7)
+  // 11.76.0 (toast-swipe; kind y): the open entry moves to it with one line - a sideways swipe dismisses a pop-up message, and the view
+  // choices (map type, dark map, theme, text size, the places' name) leave the undo and the log (decisions 2026-11-28 · Pop-up messages and the map type's undo)
+  // 11.76.1 (round12-fixes; kind z): the open entry moves to it with two lines - "פתיחה מחדש" goes to the reopened trip (decisions 2026-11-29 ·
+  // After "פתיחה מחדש" the reopened trip becomes the open trip); "רענון" in one tap, Samsung's install steps and the one tap that installed nothing
+  // 11.76.2 (round12-fixes-2; kind z): the open entry moves to it; its line on the one tap says from which update it works (decisions
+  // 2026-11-29 · Review of `round12-fixes`, Q3) - the fix runs in the open page and its worker, so it shows from the update after it
+  // 11.76.3 (round12-fixes-3; kind z): the open entry moves to it, its lines unchanged - the worker's refusal after "רענון" gets an end and the
+  // saved page's background refresh a limit of 5 s (decisions 2026-11-29 · Review of `round12-fixes-2`, Q1-Q2): the same line's promise, kept
+  // 11.76.4 (round13-fixes; kind z): the open entry moves to it with one line - an accepted install that made no app says so, and the iPhone's
+  // steps, icon and status bar (decisions 2026-11-29 · Phone round 13's follow-up); Samsung's install itself is not promised until the lab and
+  // phone round 14 show it installs
+  // 11.76.5 (lab-test-only; kind z): the open entry moves to it with one line - phone round 14 showed Samsung Internet installs Darkon, so
+  // Samsung's steps lead to its menu's install, not to the home-screen shortcut (G156); the install lab's removal is unseen
+  // 11.77.0 (brochure-page; kind y): the open entry moves to it with one line - the brochure, a page of the site (/about) to send by link,
+  // and its link in settings; the worker's /about and the install page's shared wiring are unseen
+  // 11.77.1 (round15-fixes; kind z): the open entry moves to it with one line - the map's ＋ no longer hides the map's credits, settings' links
+  // two by two, the install instructions' "כבר התקנתם?" where the browser cannot tell; the brochure's line names ⋮'s new row and the page's
+  // full name (decisions 2026-11-30 · Phone round 15's follow-up, Q2-Q3: a line a later change made untrue is updated); the page's own fixes are unseen in the app
+  { version: '11.77.1', date: '30.11.2026', items: [
+    'דף ההמלצות לחברים: המפה החיה נפתחת עכשיו גם מקובץ בטלפון, כמו בסיכום הטיול. איפה שהיא לא נפתחת (למשל בוואטסאפ), תמונת המפה מוצגת עם הסבר.',
+    'התקנה קלה יותר: ב-⋮ ← "התקנה כאפליקציה" הוראות בציורים לדפדפן שלכם (כרום, ספארי, סמסונג ועוד) וכפתור לשליחתן למי שנתקע. קישור שנפתח בתוך וואטסאפ או אפליקציה אחרת מציע למעלה "פתיחה בדפדפן", ואחרי ההתקנה חלון אומר איפה האייקון - במסך הבית או במגירת האפליקציות.',
+    'הודעה שקופצת למטה אפשר להחליק הצידה כדי להעלים אותה, והביטול נשאר ב-⋮. שינוי סוג המפה, בהיר או כהה, גודל הטקסט ושם המקומות כבר לא מציגים "ביטול" ולא נרשמים ביומן - אותו כפתור מחזיר אותם.',
+    '"פתיחה מחדש" של זיכרון הופכת אותו לטיול הפתוח ועוברת אליו, גם כשטיול אחר היה פתוח. "ביטול" בהודעה מחזיר את הטיול לזיכרונות ואת הטיול הקודם.',
+    'מהעדכון הבא, נגיעה אחת ב"רענון" בפס "יש גרסה חדשה" מביאה את הגרסה החדשה, והכפתור מראה שהוא עובד. הוראות ההתקנה בסמסונג אינטרנט מתאימות למה שרואים בטלפון (⋮ בסרגל התחתון), והתקנה בנגיעה אחת שלא הושלמה אומרת זאת ומציגה את השלבים.',
+    'התקנה שאישרתם ולא הושלמה תוך כמה שניות אומרת זאת ומציגה את השלבים. באייפון ההוראות מתאימות לספארי החדש (≡ בשורת הכתובת ← "שיתוף"), ובהוספה חדשה למסך הבית מופיע האייקון של דרכון.',
+    'בסמסונג אינטרנט דרכון מותקן עכשיו כאפליקציה, וההוראות מובילות להתקנה שבתפריט ⋮ ולא לקיצור במסך הבית.',
+    'דף חדש מציג את דרכון למי שעוד לא מכיר: ⋮ ← "על מחתימים דרכון" (וגם בהגדרות). שולחים לחברים את הקישור, הוא נפתח בוואטסאפ עם תמונה, ומשם מתקינים.',
+    'במפה כפתור ה-＋ כבר לא מסתיר את שורת המקורות שבתחתית המפה, והקישורים שמתחת לגרסה בהגדרות מסודרים שניים בשורה. בהוראות ההתקנה, בדפדפן שלא יודע אם דרכון כבר מותקן, שורה אומרת מאיפה פותחים אותו.',
+  ] },
   { version: '11.74.3', date: '28.11.2026', items: [
     'דף ההמלצות לחברים וסיכום הטיול: המפה החיה מוצגת שוב, אפשר להחליף בה סוג מפה ולפתוח אותה במסך מלא.',
     'המלצות קודמות: כל מקום מראה כמה מטיילים אחרים היו בו ואיך דירגו - בלי שמות. כששולחים לחבר טיול שנסגר, אפשר לצרף גם את ההמלצות שלכם.',

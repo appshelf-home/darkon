@@ -24,6 +24,7 @@
   --l5: #D81B60; --l6: #1E88E5; --l7: #43A047;
   /* test-address: the top of the screen every layer starts below - the phone's safe area, plus the test band on the test address (bars.css) */
   --safe-top: env(safe-area-inset-top, 0px); --test-band-h: 1.375rem;
+  --ih-bar-h: 3.25rem; /* install-help: the bar inside another app's browser (css/install-help.css), in rem as the band */
   /* type roles, mapped to today's sizes (no text grows) */
   --fs-title-large: 1.15rem; --fs-title-medium: 1rem; --fs-title-small: .9rem; --fs-body: .85rem;
   --fs-body-small: .8rem; --fs-label: .78rem; --fs-label-small: .72rem; --fs-micro: .62rem;

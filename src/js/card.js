@@ -15,8 +15,8 @@ const actIc = n => msi(n, { size: 22 }), tagIc = n => msi(n, { size: 16 });
 // white - --tone-mix / --tone-ink); the theme's ink (--on-badge: white in light, #111318 in dark) stays when it reaches 4.5:1, else the
 // other side (#111318, or black when even that falls short; white). Both inks ride on the element as --num-ink-l / --num-ink-d, so a
 // theme change needs no redraw (cards.css picks one).
-const NUM_TONE = { l: [0.62, 0], d: [0.45, 255] }, _numInk = {};
-let _inkCtx = null;
+const NUM_TONE = { l: [0.62, 0], d: [0.45, 255] }, _numInk = sessionState('_numInk', () => ({}));
+let _inkCtx = sessionState('_inkCtx', () => null);
 function _rgbOf(c) { const x = _inkCtx || (_inkCtx = document.createElement('canvas').getContext('2d')); x.fillStyle = '#010203'; x.fillStyle = String(c); const v = x.fillStyle;
   if (v === '#010203' && String(c).trim().toLowerCase() !== '#010203') return null; // not a colour
   const m = v.match(/^#([0-9a-f]{6})$/i); if (m) return [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16));
@@ -123,7 +123,7 @@ function selfLocationIcon() {
     iconSize: [22,22], iconAnchor: [11,11],
   });
 }
-const _mapSelfMarkers = new WeakMap();
+const _mapSelfMarkers = sessionState('_mapSelfMarkers', () => new WeakMap());
 // 4.20.0: the blue dot is placed by itself when a map opens and then kept fresh every few minutes (⚙️ ← 🎛️ ← ◎);
 // the map moves to it only by ◎. "רק בלחיצה על ◎" asks for the location only when ◎ is pressed.
 let _selfAt = 0;

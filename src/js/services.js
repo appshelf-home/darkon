@@ -135,9 +135,9 @@ const SVC_EMPTY = { empty: true }; // a parse that found nothing returns this: a
 // the queue's own clock: monotonic (a waiting time, not a date), so a changed or frozen phone date never stalls it
 function svcT() { return performance.now(); }
 // t830-steady (11.63.1): the state as at the app's start, in one place - the session's own (SVC), and the one a page for people starts with
-// (fmapPack, FMAP_FRESH): a page never carries this session's queues, down times, timers or the keys waiting for the network
+// (fmapPack, sessionState): a page never carries this session's queues, down times, timers or the keys waiting for the network
 function svcStart() { const s = { p: {}, gaveUp: {}, wait: {} }; Object.keys(PROVIDERS).forEach(id => { s.p[id] = { q: [], active: 0, last: -Infinity, pauseUntil: 0, step: 0, blockedDay: '', timer: 0 }; }); return s; }
-const SVC = svcStart();
+const SVC = sessionState('SVC', svcStart);
 let _svcDiag = null, _svcDiagT = 0;
 function svcDiag() { if (!_svcDiag) { _svcDiag = regRead('svcDiag'); _svcDiag.n = _svcDiag.n || {}; _svcDiag.errs = _svcDiag.errs || []; _svcDiag.blocked = _svcDiag.blocked || {}; } return _svcDiag; }
 function svcDiagSave() { clearTimeout(_svcDiagT); _svcDiagT = setTimeout(() => { const d = svcDiag(); d.errs = d.errs.filter(e => Date.now() - e.at < 7 * DAY_MS).slice(-50); regWrite('svcDiag', d); }, 1500); }
@@ -332,7 +332,7 @@ function svcTileUrl(prov) { return PROVIDERS[prov].tiles; }
 // legal-credits (S10; decisions 2026-11-21 · Review of the legal-review report, Q13 item 3): the live map inside a file sent to friends draws
 // OpenFreeMap's vector tiles itself (fmapVecLayer). The page has none of the app's queues, so this is its one small loader, packed into it
 // by fmapPack: the row's TileJSON address, then each tile, at most the row's number at once, no query parameters, a tile kept for the visit
-const SVC_PAGE = { q: [], n: 0, tpl: null, got: new Map() };
+const SVC_PAGE = sessionState('SVC_PAGE', () => ({ q: [], n: 0, tpl: null, got: new Map() }));
 function svcPageGet(url) { return new Promise(res => { const go = () => { SVC_PAGE.n++;
     fetch(url, { credentials: 'omit' }).then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? new Uint8Array(b) : null, () => null).then(v => { SVC_PAGE.n--; res(v); const nx = SVC_PAGE.q.shift(); if (nx) nx(); }); };
   if (SVC_PAGE.n < PROVIDERS.openfreemap.conc) go(); else SVC_PAGE.q.push(go); }); }

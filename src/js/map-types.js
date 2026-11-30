@@ -37,7 +37,7 @@ svcOnBack(() => LIVE_MAPS.forEach(m => { try { if (m.getContainer().isConnected)
 // first the window of the map's providers ends - at most once in 10 s each (force: at once) - so the map comes back by itself with the signal
 function svcMapWake(force) { if (svcNetDown()) return; const now = svcT();
   ['screenTiles', 'heMap', 'relief'].flatMap(s => SERVICES[s].providers).forEach(p => { const P = SVC.p[p]; if (!P || !P.downUntil || (!force && now - (P.woke == null ? -Infinity : P.woke) < 10e3)) return; P.woke = now; P.downUntil = 0; }); }
-const MAP_HEAL = { t: 0 }; // the one waiting heal
+const MAP_HEAL = sessionState('MAP_HEAL', () => ({ t: 0 })); // the one waiting heal
 function mapTilesBad(l) { l._bad = true; if (!MAP_HEAL.t) MAP_HEAL.t = setTimeout(mapHeal, 15000); }
 function mapHeal() { clearTimeout(MAP_HEAL.t); MAP_HEAL.t = 0; if (svcNetDown()) return; // with no network the 'online' hook above draws them again
   const bad = []; LIVE_MAPS.forEach(m => { try { if (m.getContainer().isConnected && (m._baseLayers || []).some(l => l._bad)) bad.push(m); } catch (e) {} });
@@ -91,12 +91,11 @@ function checkEsriKey() {
     devSet({ esriKeyOk: ok, esriKeyAt: Date.now() }); hAbsorb([hKey(['v', 'esriKeyOk']), hKey(['v', 'esriKeyAt'])]); refreshBaseMaps(); show(); // undo-history: the check's result is the app's own finding, not a change - kept out of the next row
     if (!document.getElementById('esriKeyStatus')) showToast(ok ? '✓ מפתח Esri עובד - הלוויין עובר דרכו' : SY.warn + ' מפתח Esri לא עובד - הלוויין ממשיך דרך המפתח של האפליקציה'); return ok; }); // undo-history: in ⚙️ the status line says it - the key's undo toast stays
 }
-function setBaseMap(id, silent) {
+function setBaseMap(id) {
   if (baseMapId() === id) return; // undo-history: the map shown already is not a change (no empty row)
-  if ((id === 'he' || id === 'relief') && !groupHas('special-maps')) { groupWait('special-maps', () => setBaseMap(id, silent)); return; } // diet-groups: its group first (diet-room: the relief too)
+  if ((id === 'he' || id === 'relief') && !groupHas('special-maps')) { groupWait('special-maps', () => setBaseMap(id)); return; } // diet-groups: its group first (diet-room: the relief too)
   if (typeof FMAP_PAGE !== 'undefined') { DEV.baseMap = id; LIVE_MAPS.forEach(addBaseTiles); return; } // friend-page-map (G129): a page saves nothing (devSet, refreshBaseMaps answer nothing there) - the type goes straight to its map
-  devSet({ baseMap: id }); refreshBaseMaps();
-  if (!silent) showUndoToast(BASE_MAPS[id].label);
+  devSet({ baseMap: id }); refreshBaseMaps(); // toast-swipe (Q2): a view choice - no undo toast, no row (the map shows it at once)
 }
 function mapLightSync() { document.documentElement.toggleAttribute('data-maplight', !!DEV.mapLight); } // hebrew-map: settings › "מפה כהה במצב כהה" off
 function refreshBaseMaps() { mapLightSync(); svcMapWake(true); // round6-behaviour (G118): a type chosen asks its tiles now, not after a "not reached" window

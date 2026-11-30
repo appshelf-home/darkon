@@ -13,6 +13,7 @@ const TOUCH = {
   hold: 500,                       // ms - a long press
   swipeAt: .17, swipeMax: .26,     // of the row's width - completes past swipeAt, travels at most swipeMax (≈60 / 90 px on a 412 phone)
   turnAt: .5,                      // of the page's width - a page turned by the finger (a swipe with move) completes past half way (passport-look Q5)
+  dismissAt: .35,                  // of the snackbar's width - a sideways swipe dismisses it past this (a swipe with move and at; toast-swipe Q1)
   pullAt: 1 / 3,                   // of the window's height - a pull closes past it
   floatAt: .35, floatUp: .12,      // of the floating card's height - completes past floatAt (≈40 px), upward it moves at most floatUp (a hint)
   edgeTop: .2, edgeBottom: .1, edgeSpeed: 8, // of the scroll area's height - a drag near an edge scrolls, at most edgeSpeed px a frame
@@ -28,12 +29,12 @@ const TOUCH = {
 function buzz(kind) { try { if (navigator.vibrate) navigator.vibrate(TOUCH.buzz[kind]); } catch (e) {} }
 const GESTURES = [];               // { kind, sel, o } - declared next to each area's code
 function gestureOn(kind, sel, o) { GESTURES.push({ kind, sel, o: o || {} }); }
-const TOUCH_ANY = { down: new Set(), end: new Set() }; // a touch (or a click) starts / a touch ends anywhere: a tap outside, the first touch
+const TOUCH_ANY = sessionState('TOUCH_ANY', () => ({ down: new Set(), end: new Set() })); // a touch (or a click) starts / a touch ends anywhere: a tap outside, the first touch
 function touchAny(phase, fn, on) { TOUCH_ANY[phase][on === false ? 'delete' : 'add'](fn); }
 // a picture that moves and zooms: { k() current zoom, max, pan(dx, dy), zoom(k), reset(), settle(), dblIn - zoom of a double tap at 1,
 // down() - optional, the first finger down (countries-globe) }
 function picGesture(el, api) { el.classList.add('g-pic'); el._pic = api; }
-let G = null, P = null, _gSwallow = 0, _gTap = null;
+let G = null, P = sessionState('P', () => null), _gSwallow = 0, _gTap = null;
 function gFind(t, kind, src) { let best = null;
   for (const g of GESTURES) { if (g.kind !== kind || (g.o.touchOnly && src !== 'touch')) continue; const el = t && t.closest && t.closest(g.sel);
     if (el && (!best || best.el.contains(el)) && (!g.o.when || g.o.when(el, t))) best = { el, o: g.o }; }
@@ -61,7 +62,7 @@ function gMove(x, y, e) { const g = G; if (!g) return; g.x = x; g.y = y; const d
     else { G = null; return; } // scrolling - the browser's
   }
   if (e && e.cancelable) e.preventDefault(); // the gesture owns the finger from here (Q4)
-  if (g.k === 'swipe') { const s = g.c.swipe, turn = !!s.o.move, w = s.el.offsetWidth, m = turn ? w : w * TOUCH.swipeMax, v = g.dir > 0 ? Math.max(0, Math.min(m, dx)) : Math.max(-m, Math.min(0, dx)), past = Math.abs(v) > w * (turn ? TOUCH.turnAt : TOUCH.swipeAt);
+  if (g.k === 'swipe') { const s = g.c.swipe, turn = !!s.o.move, w = s.el.offsetWidth, m = turn ? w : w * TOUCH.swipeMax, v = g.dir > 0 ? Math.max(0, Math.min(m, dx)) : Math.max(-m, Math.min(0, dx)), past = Math.abs(v) > w * (turn ? (s.o.at || TOUCH.turnAt) : TOUCH.swipeAt);
     if (turn) s.o.move(s.el, g.dir, w ? Math.abs(v) / w : 0); // a page turned by the finger: the screen draws the turn (the passport book)
     else { s.el.style.transform = `translateX(${v}px)`; const k = s.o.stay && s.o.stay(s.el); if (k) k.style.transform = `translateX(${-v}px)`; } // the previewing control stays in view
     if (past !== !!g.past) { g.past = past; if (s.o.preview) s.o.preview(s.el, g.dir, past); if (past) buzz('light'); } }

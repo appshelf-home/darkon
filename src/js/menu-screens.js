@@ -5,7 +5,7 @@ function renderLogScreen() {
 function renderSettingsScreen() {
   // 10.13.0 (design-screens, gap 53, decisions 2026-11-07-design-gaps Q12, Q14): the top card in the hero's light blue - the app's name,
   // the version line and the copyright line, the small stamp at its end (the place of "about"); the rows grouped under accent headers
-  document.getElementById('main').innerHTML = `<div class="section-head"><h2>⚙️ הגדרות</h2></div><div class="set-head"><div class="set-head-t"><b>${APP.appTitle}</b><p class="set-ver">גרסה ${APP_VERSION}${SEP}עודכן ${APP_DATE}</p><p class="set-ver set-copy">${copyrightText().replace(/ (© [\d–]+)$/, (m, c) => `\u00A0<bdi dir="ltr">${c}</bdi>`).replace(COPY_WORDS, w => `<a href="${escH(COPY_REPO)}" target="_blank" rel="noopener">${w}</a>`)}</p><div class="brow set-links">${termsLinkHTML()}<button type="button" class="link-btn" data-act="set.sources">מקורות ורישיונות</button>${siteLinkHTML('terms#access')}</div></div>${logoHTML('s')}</div>` + settingsHTML(); // 10.3.0 (design-3): the version lives here and in ⋮ (no line at the bottom of screens); 11.39.0 (legal-page): the years tied to the word before them (the longer name wrapped "© 2026" alone); under the copyright line, the terms page and "מקורות ורישיונות"; task open-source: the line's words link the public repository (COPY_REPO); task access-statement: "הצהרת נגישות" beside them (the terms page at its anchor)
+  document.getElementById('main').innerHTML = `<div class="section-head"><h2>⚙️ הגדרות</h2></div><div class="set-head"><div class="set-head-t"><b>${APP.appTitle}</b><p class="set-ver">גרסה ${APP_VERSION}${SEP}עודכן ${APP_DATE}</p><p class="set-ver set-copy">${copyrightText().replace(/ (© [\d–]+)$/, (m, c) => `\u00A0<bdi dir="ltr">${c}</bdi>`).replace(COPY_WORDS, w => `<a href="${escH(COPY_REPO)}" target="_blank" rel="noopener">${w}</a>`)}</p><div class="brow set-links">${termsLinkHTML()}<button type="button" class="link-btn" data-act="set.sources">מקורות ורישיונות</button>${siteLinkHTML('terms#access')}${siteLinkHTML('about')}</div></div>${logoHTML('s')}</div>` + settingsHTML(); // 10.3.0 (design-3): the version lives here and in ⋮ (no line at the bottom of screens); 11.39.0 (legal-page): the years tied to the word before them (the longer name wrapped "© 2026" alone); under the copyright line, the terms page and "מקורות ורישיונות"; task open-source: the line's words link the public repository (COPY_REPO); task access-statement: "הצהרת נגישות" beside them (the terms page at its anchor)
   if (!DIAG.once) DIAG.dest = ''; else setTimeout(() => { const b = document.getElementById('diagBtn'); if (b) runAct(b); }, 0); DIAG.once = false;
   wireSettings();
 }
@@ -59,7 +59,7 @@ function textSizeRedraw() { const c = document.getElementById('tsChips'); if (!c
 act('set.textSize', c => { const raw = c.el.dataset.tsv, v = raw === 'phone' ? 'phone' : Number(raw); if (textSizeSet() === v) { textSizeSync(); return 'quiet'; } // the current choice again is not a change - only the phone's size brought up to date
   const s = { ...STATE.settings }; if (v === 'phone') delete s.textSize; else s.textSize = v;
   STATE.settings = s; persist(); applyTextSize(); textSizeRedraw(); // the chips, the sample and the row's value at once
-  showUndoToast('גודל טקסט: ' + (v === 'phone' ? 'כמו בטלפון (' + textSizeName(textFactor()) + ')' : textSizeName(v))); return 'quiet'; });
+  return 'quiet'; }); // toast-swipe (Q3): a view choice - no undo toast, no row
 function prefRowHTML(k, noLabel) { const p = prefs(), [, label, opts] = PREF_DEFS.find(x => x[0] === k);
   if (k === 'backup') return `<div class="view-toggle seg bk-seg" role="group">${opts.map(([v, t]) => `<button type="button" data-act="set.pref" data-pref="${k}" data-pval="${v}" data-active="${p[k] === v}" aria-pressed="${p[k] === v}" aria-label="${t}">${t.replace(/^אחרי /, '').replace(' תזכורת', '')}</button>`).join('')}</div>`; // short words in the segments (שבוע · שבועיים · חודש · בלי), the full one as its name // 10.3.0 (design-3): the reminder as a segmented button
   const sh = PREF_SHORT[k] || {};
@@ -119,8 +119,7 @@ function wireSettings() { try { offSettingsCtl(); } catch (e) {}
 }
 act('set.basemap', c => { setBaseMap(c.el.dataset.basemap); return 'redraw'; });
 // hebrew-map (Q7 (2)): in dark mode "מפה" is drawn dark (a filter on its tiles, css/maps.css); this phone can keep it light
-act('set.mapLight', c => { const dark = c.el.dataset.v === 'true'; if (!DEV.mapLight === dark) return 'quiet'; devSet({ mapLight: !dark }); refreshBaseMaps();
-  showUndoToast(dark ? 'המפה מתכהה במצב כהה' : 'המפה נשארת בהירה במצב כהה'); return 'redraw'; });
+act('set.mapLight', c => { const dark = c.el.dataset.v === 'true'; if (!DEV.mapLight === dark) return 'quiet'; devSet({ mapLight: !dark }); refreshBaseMaps(); return 'redraw'; }); // toast-swipe (Q2): a view choice - no undo toast, no row
 act('set.weather', c => { const b = c.el, k = b.dataset.wxset, raw = b.dataset.wxval, v = raw === 'true' ? true : raw === 'false' ? false : raw; // 4.17.0
   if (wxSet()[k] === v) return; STATE.settings = { ...STATE.settings, weather: { ...wxSet(), [k]: v } }; persist();
   showUndoToast('ההגדרה עודכנה'); });

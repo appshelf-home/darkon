@@ -16,7 +16,7 @@ function mapTool(box, o) { o = o || {}; mapSweep(typeof box === 'string' ? docum
 // its credit as crd ([provider, options], the base types' rows and the offline drawing's), and a layer with crNow() is credited only while it
 // answers true (the offline drawing: no network). Leaflet's own name is in "מקורות ורישיונות" (TERMS_LIBS), not on the map. The 3D view mounts
 // the same line on its own box (m3Open), a page for people gets it with the packed map component.
-const MAPCR = { host: null }; // the box whose panel is open - one at a time
+const MAPCR = sessionState('MAPCR', () => ({ host: null })); // the box whose panel is open - one at a time
 function mapCrOf(map) { const out = []; try { map.eachLayer(l => { const d = l.options && l.options.crd; if (d && !(l.crNow && !l.crNow())) out.push(d); }); } catch (e) {} return out; }
 // the panel stands beside the map's own buttons (◎, the type): a map's box is isolated, so inside it the panel would lie under them
 function mapCrMount(host, list) { if (!host.querySelector(':scope > .map-cr')) { const ln = document.createElement('button'), pn = document.createElement('div'), P = host.parentElement;

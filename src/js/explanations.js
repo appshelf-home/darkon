@@ -53,7 +53,7 @@ function explainLater(key, fn) { (explainLater.w || (explainLater.w = new Map())
 function explainFree(now) { const w = explainLater.w; if (!w || !w.size || (explainFree.t && !now)) return; clearTimeout(explainFree.t); // now: a hold just ended - the moment is counted from here
   explainFree.t = setTimeout(() => { explainFree.t = 0; if (explainHeld()) return; const rank = k => k === 'tour' ? 0 : k === 'intro' ? 1 : 2, L = [...w].sort((a, b) => rank(a[0]) - rank(b[0])); w.clear();
     L.forEach(([, f]) => { try { f(); } catch (e) {} }); }, HINT.free); } // a moment later: the tap that closed the menu may open a window or a screen (the context is checked then)
-let _hintGone = null;
+let _hintGone = sessionState('_hintGone', () => null);
 function hintGone(k, shown, ctx, again) { _hintGone = k ? { k, short: shown < HINT.read, ctx, again, at: performance.now() } : null; }
 function explainSync() { const b = document.getElementById('chipBubble'), ctx = explainCtx(), m = document.getElementById('menuDD'), menu = !!(m && !m.hidden);
   if (b && b.classList.contains('show')) { if (b._ctx != null && (b._ctx !== ctx || menu)) hideChipBubble(); else bubbleFollow(b); }
