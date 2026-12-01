@@ -158,6 +158,16 @@ function sortPointsBase(pts) {
     const rest = withDist(arr.filter(p => !STATE.favorites.has(p.id)));
     return [...favs, ...rest];
   }
+  // places-by-days (decisions 2026-11-30 · Sorting the places by days and hours, Q1-Q5, Q8): "לפי ימים" - the planned places first, each
+  // once at its first day of the trip, in that day's plan order (dayPlaces, the days filter's own reading of a day); then the rest as
+  // "מועדפים קודם". A day outside the trip (td.parked) is no day of TRIP_DAYS, so a place only there is among the rest
+  if (FP.sort === 'days') {
+    const first = new Map(); TRIP_DAYS.forEach(d => dayPlaces(d.key).ids.forEach(id => { if (!first.has(id)) first.set(id, first.size); }));
+    return arr.filter(p => first.has(p.id)).sort((a, b) => first.get(a.id) - first.get(b.id)).concat(favsFirst(arr.filter(p => !first.has(p.id))));
+  }
+  return favsFirst(arr);
+}
+function favsFirst(arr) { // "מועדפים קודם": favourites, then the rest, each by the alphabet
   const favs = arr.filter(p => STATE.favorites.has(p.id)).sort((a,b) => placeLabel(a).localeCompare(placeLabel(b),'he'));
   const rest = arr.filter(p => !STATE.favorites.has(p.id)).sort((a,b) => placeLabel(a).localeCompare(placeLabel(b),'he'));
   return [...favs, ...rest];

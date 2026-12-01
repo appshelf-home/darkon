@@ -157,7 +157,7 @@ function discImgGet(url) { if (DISC_BLOB_GO.has(url)) return DISC_BLOB_GO.get(ur
     fill(); setTimeout(fill, 300); })(); // and once more: a window that drew its markup a moment later
   DISC_BLOB_GO.set(url, go); return go; }
 // legal-server (finding 5): no author's name on the file - the file page instead of "יוצר לא ידוע"
-function discCrHTML(it) { const c = it.cr, esc = escH; return c ? `<span class="disc-pcr">תמונה: ${c.a ? `<bdi>${esc(c.a)}</bdi>` : `<a href="${esc(c.fp)}" target="_blank" rel="noopener">דף הקובץ</a>`}${SEP}${c.lu ? `<a href="${esc(c.lu)}" target="_blank" rel="noopener"><bdi>${esc(c.lic)}</bdi></a>` : `<bdi>${esc(c.lic)}</bdi>`}${SEP}<a href="${esc(c.fp)}" target="_blank" rel="noopener">Wikimedia Commons</a></span>` : ''; }
+function discCrHTML(it) { return it.cr ? wikiCrHTML(it.cr, 'תמונה') : ''; } // open-trip-picture: the one credit of a Wikipedia picture (disc-door.js)
 function discCreditsHTML(it) { return it.src === 'wiki' ? `<small class="cd-cred disc-cred" data-dcr>${svcCredit('wikimedia')}${it.cr ? SEP + discCrHTML(it) : ''}</small>` : ''; }
 function openDiscCard(hostId, it) {
   const st = DISC_MAPS[hostId], esc = escH;

@@ -123,8 +123,9 @@ function importTripNow(data, mode, afterInstall, tail, opt) {
       if (opt.asBase) { const bt = STATE.trips[nid], btd = STATE.tripData[nid]; delete STATE.trips[nid]; delete STATE.tripData[nid]; if (t.id) bt.id = t.id; /* archive-redraw item 6: the base keeps its own trip's id - its contribution's id derives from it (recBaseId), so the same base gives the same id, and its owner's phone knows it (recMine) */ opt.asBase(bt, btd, `${n ? ` (+${n} עריכות)` : ''}${tail ? ` (${tail})` : ''}${addJoinedText(nj)}`); return; }
       sgApply(opt.sg); // ai-fix-mine (items 4-5): each suggestion of the window on its place, with its mark (the same undo row)
       infoSpotClear(); // back-exit 2b: a file update stays on its screen, at its top, with the bar
-      if (nid === STATE.activeTrip) { loadPersonal(nid); applyActiveTrip(); syncFlightsToPlan(); persist(); updateHeader(); pageTop(); navShow(); } else { persist(); switchTrip(nid, true); }
+      if (nid === STATE.activeTrip) { loadPersonal(nid); applyActiveTrip(); syncFlightsToPlan(); persist(); updateHeader(); pageTop(); navShow(); } else { persist(); switchTrip(nid, true, opt.past ? pastLand(opt.past) : undefined); } // past-trips (Q3, Q7)
       if (pk('plan')) viaGroup('proposal', 'propAfterImport', data, nid, opt.propGone); // 11.5.0 (schedule-proposal): a proposal that came in the file waits in the plan (the same undo row)
       showUndoToast(`${mode === 'update' ? 'עודכן' : mode === 'replace' ? 'הוחלף' : 'נוסף'} טיול: ${STATE.trips[nid].name}${placesUpdatedText(snap, data)}${n ? ` (+${n} עריכות)` : ''}${tail ? ` (${tail})` : ''}${addJoinedText(nj)}${hotelsMovedText(hn)}`);
+      if (opt.past) pastAfter(opt.past, nid); // past-trips (Q3): "now" opens the closing
 }
 

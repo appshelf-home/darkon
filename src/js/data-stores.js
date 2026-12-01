@@ -50,7 +50,7 @@ const UNDO_DB = {
   async del(keys) { if (OLD_COPY || !keys.length || !(await this.open())) return; try { const st = this.db.transaction('u', 'readwrite').objectStore('u'); keys.forEach(k => st.delete(k)); st.transaction.oncomplete = () => regSaved('undo'); } catch (e) {} },
   async keys() { if (!(await this.open())) return []; return new Promise(res => { try { const q = this.db.transaction('u', 'readonly').objectStore('u').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } }); },
 };
-function memoRow(k) { return /^(frame:)?hotel:/.test(String(k)) ? 'hotelPhotos' : String(k).startsWith('trash:') ? 'trash' : 'mementos'; } // 9.8.0: a photo in the trash is a state, not a row
+function memoRow(k) { return /^(frame:)?hotel:/.test(String(k)) ? 'hotelPhotos' : String(k).startsWith('trash:') ? 'trash' : String(k).startsWith('cover:') ? 'tripCover' : 'mementos'; } // 9.8.0: a photo in the trash is a state, not a row
 const MEMO_READY = (async () => { const all = await MEMO_DB.all(); all.forEach(([k, v]) => MEMO.set(k, v)); if (all.length) setTimeout(() => startupRedraw(), 0); })(); // 11.14.0 (P11): covers and hotel photos drawn once they are in
 // 4.36.0: the schematic background of a trip's picture (per trip, rebuilt from OpenFreeMap)
 const GEO_MEM = new Map();
@@ -107,7 +107,7 @@ migRun('tilesOpaque', () => { regTilesOld(); });
 // kept from the network (Q5 🌐; item 8): opened places' pictures, the trips' schematic backgrounds, the addresses found - never the app's own files (regAppSize)
 async function regNetSize() { const img = await regCacheSize('darkon-disc-img'); let geo = 0;
   for (const k of await GEO_DB.keys()) geo += regLen(await GEO_DB.get(k));
-  const addr = regLen(regRawGet(PACK.geocodeKey)); return { bytes: img.bytes + geo + addr, known: img.known }; }
+  const addr = regLen(regRawGet(PACK.geocodeKey)); let cv = 0; MEMO.forEach((v, k) => { if (memoRow(k) === 'tripCover') cv += regLen(v); }); return { bytes: img.bytes + geo + addr + cv, known: img.known }; } // open-trip-picture: the trips' automatic covers too
 async function regNetClear() { await regDiscImgDrop(); await GEO_DB.del(await GEO_DB.keys()); regDrop('geocode'); }
 // the app itself (item 8; decisions 2026-11-23 · Review of the finished branch storage, Q1): the shell and the libraries and fonts (darkon-libs) - part of the app, never cleared
 async function regAppSize() { let bytes = 0, known = true; const names = window.caches ? (await caches.keys()).filter(k => k.startsWith('darkon-shell-') || k === 'darkon-libs') : [];
@@ -127,7 +127,7 @@ async function regFreeBig() { let any = false;
 const TRASH_DAYS = 30;
 // a trip that left the trash for good takes its own rows with it (mementos, chip order, schematic background, offline maps)
 async function regPurgeTripRows(id) {
-  [...MEMO.keys()].filter(k => /^(frame:)?(photo|pimg):/.test(k) ? String(k).replace(/^frame:/, '').split(':')[1] === String(id) : k === 'art:' + id).forEach(k => MEMO_DB.del(k)); // 11.31.0: a photo's framing too
+  [...MEMO.keys()].filter(k => /^(frame:)?(photo|pimg):/.test(k) ? String(k).replace(/^frame:/, '').split(':')[1] === String(id) : k === 'art:' + id || k === 'cover:' + id).forEach(k => MEMO_DB.del(k)); // 11.31.0: a photo's framing too
   if (STATE.chipOrder && STATE.chipOrder[id]) { const co = { ...STATE.chipOrder }; delete co[id]; STATE.chipOrder = co; persist(); }
   const gk = (await GEO_DB.keys()).filter(k => String(k).startsWith('schem:' + id + ':')); await GEO_DB.del(gk);
   if (typeof offDeletePack === 'function') try { await offDeletePack(id, true); } catch (e) {}

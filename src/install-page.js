@@ -5,11 +5,12 @@
 // only where it goes (#ih), the actions (data-act), the bar's mark (the same key as the app's), the dialog after the install (#ihAfter).
 // Before brochure-page this wiring was the install page's own script; it moved here so the brochure carries no copy of it.
 // IHPAGE: what a page may ask of it - det (where the user is), oneTap() (the browser kept its one-tap install), go() (that install, as
-// "התקנה" in #ih does), onDraw (called after every draw; the brochure redraws its own buttons there).
+// "התקנה" in #ih does), onDraw (called after every draw; the brochure redraws its own buttons there), installed() (brochure-page-2, G174:
+// the page learned from the browser that the app is installed - the one source's installed form from then on).
 var IHPAGE = (function () {
-  var det = INSTALL.detect(INSTALL.env()), evt = null, pick = null, installs = 0, taps = 0, box = document.getElementById('ih'), bar = document.getElementById('ihBar');
-  var self = { det: det, onDraw: null, oneTap: function () { return !!evt; }, go: go };
-  function draw(none) { box.innerHTML = INSTALL.html({ det: det, pick: pick, none: none, oneTap: !!evt, host: location.hostname, page: true }); if (self.onDraw) self.onDraw(); }
+  var det = INSTALL.detect(INSTALL.env()), evt = null, pick = null, has = false, installs = 0, taps = 0, box = document.getElementById('ih'), bar = document.getElementById('ihBar');
+  var self = { det: det, onDraw: null, oneTap: function () { return !!evt; }, go: go, installed: function () { has = true; draw(); } };
+  function draw(none) { box.innerHTML = INSTALL.html({ det: det, pick: pick, none: none, oneTap: !!evt, has: has, host: location.hostname, page: true }); if (self.onDraw) self.onDraw(); }
   function mark(set) {
     try { var o = JSON.parse(localStorage.getItem(INSTALL.barKey) || '{}') || {}; if (set) { o[INSTALL.barField] = true; localStorage.setItem(INSTALL.barKey, JSON.stringify(o)); } return !!o[INSTALL.barField]; }
     catch (e) { return !!set; }

@@ -70,7 +70,7 @@ function textSizeSync() { if (textSizeSet() !== 'phone' || !_tsF) return false; 
 sysOn(document, 'visibilitychange', () => { if (!document.hidden) textSizeSync(); }); sysOn(window, 'pageshow', () => textSizeSync()); sysOn(window, 'focus', () => textSizeSync());
 // 4.12.0: personal preferences (⚙️ הגדרות ← 🎛️ התאמה אישית)
 const PREF_DEFS = [
-  ['sort', 'מיון ברירת מחדל ברשימה', [['fav', 'מועדפים קודם'], ['alpha', 'א-ב'], ['near', 'קרוב אליי']]],
+  ['sort', 'מיון ברירת מחדל ברשימה', [['fav', 'מועדפים קודם'], ['alpha', 'א-ב'], ['near', 'קרוב אליי'], ['days', 'לפי ימים']]], // places-by-days (Q7)
   ['visited', 'מקומות ש' + TX.visited, [['keep', 'במקומם'], ['end', 'בסוף הרשימה'], ['hide', 'מוסתרים']]],
   ['density', 'כרטיסים', [['normal', 'רגילים'], ['compact', 'צפופים (תיאור בשורה אחת)']]],
   ['backup', 'תזכורת גיבוי', [['7', 'אחרי שבוע'], ['14', 'אחרי שבועיים'], ['30', 'אחרי חודש'], ['0', 'בלי תזכורת']]],
@@ -80,7 +80,7 @@ const PREF_DEFS = [
   ['selfLoc', 'המיקום שלי במפה', [['1', 'מתעדכן כל דקה'], ['5', 'כל 5 דקות'], ['15', 'כל 15 דקות'], ['off', 'רק בלחיצה על ' + SY.me]]], // 4.20.0
   ['fsReal', 'מסך מלא במפה', [['app', 'בתוך האפליקציה (בלי הודעת יציאה)'], ['real', 'גם בלי פס השעה והסוללה (הטלפון מציג הודעת יציאה)']]], // 4.19.1
 ];
-const PREF_SHORT = { sort: { fav: 'מועדפים' }, visited: { end: 'בסוף' }, density: { compact: 'צפופים' }, cluster: { full: 'מלא', fan: 'רק מניפה' }, walk: { normal: 'רגיל', slow: 'איטי', fast: 'מהיר' },
+const PREF_SHORT = { sort: { fav: 'מועדפים', near: 'קרוב', days: 'ימים' }, visited: { end: 'בסוף' }, density: { compact: 'צפופים' }, cluster: { full: 'מלא', fan: 'רק מניפה' }, walk: { normal: 'רגיל', slow: 'איטי', fast: 'מהיר' },
   selfLoc: { 1: 'כל דקה', 5: '5\u00A0דק׳', 15: '15\u00A0דק׳', off: 'בנגיעה' }, fsReal: { app: 'באפליקציה', real: 'כל המסך' } }; // 10.9.0 (design-forms, gap 32): the segment's word; the full text is the line under the control
 function prefs() { const p = STATE.settings.prefs || {}, out = {}; PREF_DEFS.forEach(([k, , opts]) => { out[k] = opts.some(o => o[0] === p[k]) ? p[k] : (k === 'backup' ? '30' : opts[0][0]); }); return out; }
 function backupDays() { const d = parseInt(prefs().backup, 10); return d > 0 ? d : Infinity; }

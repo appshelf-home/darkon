@@ -62,6 +62,9 @@ function picWikiApi(lang, params) { return wikiPages(lang, `prop=pageimages&pipr
 async function wikiFileCredit(lang, file) { if (!file) return null;
   const pg = (await wikiPages(lang, `prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CAttribution%7CLicenseShortName%7CLicenseUrl%7CAttributionRequired%7CNonFree&titles=${encodeURIComponent('File:' + String(file).replace(/^(File|קובץ):/i, ''))}`))[0];
   return wikiCreditOf(pg && pg.imageinfo && pg.imageinfo[0] && pg.imageinfo[0].extmetadata, file, lang); }
+// a Wikipedia picture's credit as links (the discovery's picture, a trip's automatic cover): "<word>: <author> · <licence> · Wikimedia Commons"; an empty author - the file page
+function wikiCrHTML(c, w) { const esc = escH, a = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  return `<span class="disc-pcr">${w}: ${c.a ? `<bdi>${esc(c.a)}</bdi>` : a(c.fp, 'דף הקובץ')}${SEP}${c.lu ? a(c.lu, `<bdi>${esc(c.lic)}</bdi>`) : `<bdi>${esc(c.lic)}</bdi>`}${SEP}${a(c.fp, 'Wikimedia Commons')}</span>`; }
 // the file page (fp): on the wiki the picture was found on - it shows the Commons file and its licence
 function wikiCreditOf(md, file, lang) { if (!md || md.empty) return null; const v = k => md[k] && md[k].value != null ? String(md[k].value) : '';
   const lic = htmlText(v('LicenseShortName')).trim(); if (!lic || /non-?free|fair use/i.test(lic) || /^true$/i.test(v('NonFree'))) return null;

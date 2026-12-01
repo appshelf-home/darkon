@@ -78,7 +78,7 @@ function roundCounts(D) {
   const adds = draftAdds(D).filter(a => !D.off[a.key]);
   return { notes: openNotes(D).length, adds: adds.length };
 }
-function openRoundSheet() { layerNote(openRoundSheet, arguments); // 8.0.0 (ק17): the Claude skeleton, built on partsWin
+function openRoundSheet(o) { layerNote(openRoundSheet, arguments); // 8.0.0 (ק17): the Claude skeleton, built on partsWin; o.dates - past-dates-fix: from "יש טעות בתאריכים"
   const D = DRAFT; if (!D) return; const c = roundCounts(D), last = D.roundOpts || { notes: true, complete: true, review: false }, F = fmNew({}), offN = unlocatedOut(draftOffMap(D)).length;
   // 10.5.0 (design-4 part 2, look.md "Claude's round"): an option with nothing to do keeps its remembered check, dimmed with its reason; the full check's cost in the warning color
   const items = [{ k: 'notes', label: 'לענות על ההערות', dim: !c.notes, sub: c.notes ? c.notes + ' הערות פתוחות' : 'אין הערות פתוחות (' + msi('chat', { cls: 'msi-in' }) + ' בחלון של כל מקום, והערה כללית כאן למעלה)' }, // 10.15.0 (F37)
@@ -86,7 +86,7 @@ function openRoundSheet() { layerNote(openRoundSheet, arguments); // 8.0.0 (ק17
     ...(offN ? [{ k: 'locate', label: TX.claude.locate(offN), sub: TX.claude.locateSub }] : []), // 10 (ה8): only when there are, checked
     { k: 'review', label: 'בדיקה כללית של הכל', sub: '<span class="fm-warnline">' + warnIc() + ' עבודה ארוכה ויקרה: ה-' + AI + ' בודק כל מקום וכל עובדה. צורכת חלק ניכר מהמכסה, ובטיול גדול לוקחת זמן רב.</span>' }];
   partsWin(F, { key: 'openRoundSheet', title: claudeH(TX.claude.round.btn) + ' ' + tipI('claude.round'), // 10.9.0 (design-forms, gap 38, Q7): a bottom sheet over the draft
-    body: [D.round ? `<div class="callout">כבר יש סבב ${D.round.n} אצל ה-${AI}. שליחה עכשיו פותחת סבב ${D.round.n + 1}, וקובץ שיחזור מהסבב הקודם עדיין ימוזג.</div>` : '',
+    body: [o && o.dates ? `<div class="callout warn" id="rsDates">${warnIc()} כותבים בהערה הכללית אילו תאריכים נכונים: של הטיול, ואם צריך גם של נסיעות, מלונות ו${TX.group}. הקובץ שיחזור יעדכן את הטיוטה הזאת.</div>` : '', D.round ? `<div class="callout">כבר יש סבב ${D.round.n} אצל ה-${AI}. שליחה עכשיו פותחת סבב ${D.round.n + 1}, וקובץ שיחזור מהסבב הקודם עדיין ימוזג.</div>` : '',
       `<div class="rs-gen">${noteBtnHTML('general', 'הערה כללית על כל הטיוטה', noteOf(D, 'general') ? 'הערה כללית ✓' : 'הערה כללית')}${notePreviewHTML('general')}</div>`,
       fmChecks(F, 'opts', { label: 'מה ה-' + AI + ' עושה', items, value: Object.keys(last).filter(k => last[k] && k !== 'locate').concat(offN ? ['locate'] : []) })],
     goal: 'round', send: { act: 'round.go', label: '📤 שליחת הטיוטה ל-' + AI } });
@@ -180,6 +180,7 @@ function mergeRound(data) {
   D.data = nw; D.changed = changed; D.conflict = conflict; D.roundN = Math.max(D.roundN || 0, rd.n || 1);
   D.last = { n: rd.n || 1, at: Date.now(), summary: rd.summary || '', upd, added, replies, removed: (rd.removed || []).length, suggest: Object.keys(D.suggest).filter(k => !D.off[k]).length, conflicts };
   if (!D.round || D.round.n <= (rd.n || 1)) delete D.round;
+  if (draftView.past === 'dates') draftView.past = ''; // past-dates-fix (Q1 item 2): the past-dates rule read again on the file that came back - still past, the row asks again
   FILTER.draft.changed = !!(upd || added); FILTER.draft.notes = false;
   saveDraft(); closeSheet(); FP.q = ''; goTab('draft');
   showUndoToast(SY.claude + ' ' + fileDroppedNote(`סבב ${D.last.n} מוזג לטיוטה (עודכנו ${upd}, נוספו ${added}, ${replies} תשובות)`, data._dropped)); // item 7: one report per receipt // undo-history: one toast = one row

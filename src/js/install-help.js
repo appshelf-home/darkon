@@ -185,9 +185,13 @@ const INSTALL = (() => {
     const o = opt || {}, det = o.det || detect(o.env || env()), os = det.os || 'android';
     if (det.id === 'installed') return `<div class="ih"><p class="ih-lead">${T.installed}</p>${o.page ? `<p><a class="ih-open" href="./">${T.openApp}</a></p>` : ''}${stepsLast(det)}</div>`;
     const id = o.pick ? caseOf(o.pick, os) : det.id === 'framed' ? 'desktop' : det.id;
-    const one = o.oneTap && !o.pick && !CASES[id].inapp;
+    const one = o.oneTap && !o.pick && !CASES[id].inapp && !o.has;
     // round12-fixes item 2 (G150): while the one tap shows, the detected case's own steps stay reachable among the other browsers
     const pickRow = PICK.map(p => { const k = caseOf(p, os); return k === id && !one ? '' : btn('install.case', p, 'ih-pick', CASES[k].name); }).join('');
+    // brochure-page-2 (G174; decisions 2026-11-30 · Review of `brochure-review`, Q9): o.has - a page's tab where the browser says the app is
+    // installed (getInstalledRelatedApps): the installed form (its lead, the open link on a page), the browser's steps folded under T.otherHead
+    if (o.has && det.id !== 'framed') return `<div class="ih"><p class="ih-lead">${T.installed}</p>${o.page ? `<p><a class="ih-open" href="./">${T.openApp}</a></p>` : ''}`
+      + `<details class="ih-more"${o.pick ? ' open' : ''}><summary>${T.otherHead}</summary><h3 class="ih-h">${CASES[id].name}</h3>${stepsHTML(id, o)}<div class="ih-picks">${pickRow}</div></details></div>`;
     // item 3 (G151): o.none - the one tap ended with nothing installed: one line, then the detected case's steps (never a silent redraw)
     // round15-fixes item 7: on a phone whose browser cannot tell whether the app is installed (env().related false - the host may pass
     // o.related; outside a browser nothing is known - no line), T.already under the lead

@@ -36,7 +36,8 @@ function renderDraftScreen() {
   if (d.kind === 'trip') sum = `<div class="ta-list dr-base-l"><button type="button" class="ta-item t-wrap dr-base" id="drBase" data-act="draft.drBase" data-framed="1">${msi('content_copy', { cls: 'ta-ic' })}<span class="ta-t">לבנות ממנו טיול חדש שלי<small>היעדים והלו״ז, בלי הזיכרונות שלו</small></span></button></div>` + sum; // trip-base-plus (Q17): under the stat tiles; the pinned bar stays as it is
   if (draftAdds(D).length) sum += `<p class="dr-line">${msi('library_add', { size: 18 })} ${draftAdds(D).length} נוספו על ידיך</p>`; // 4.26.0
   sum += draftRoundHTML(D); // 4.27.0
-  let html = `<div class="section-head dr-head"><h2>טיוטה${SEP}${esc(draftTitle(D))}</h2></div><div class="dr-hero"><p class="dr-src">${msi('download', { size: 16 })}${SOURCE_LABEL[D.source] || ''}${d.signature ? SEP + esc(d.signature) : ''}</p>${fileDroppedHTML(d._dropped)}${hero}</div>
+  const past = draftPast(D); // past-trips (Q3): at the top, before the review - the dates passed, and the choice before the save
+  let html = `<div class="section-head dr-head"><h2>טיוטה${SEP}${esc(draftTitle(D))}</h2></div><div class="dr-hero"><p class="dr-src">${msi('download', { size: 16 })}${SOURCE_LABEL[D.source] || ''}${d.signature ? SEP + esc(d.signature) : ''}</p>${fileDroppedHTML(d._dropped)}${hero}</div>${past ? pastRowHTML(null, d.trip.start, d.trip.end, draftView.past, { act: 'draft.drPast' }) : ''}${draftDatesOffHTML(D)}
     <div class="card draft-sum"><div class="dr-tiles">${tiles}</div>${fileFromAI(d) ? `<p class="sh-hint dr-wrong">${tipText('wrong.draft')}</p>${kitBehind(d.kitVersion) ? `<p class="sh-hint dr-oldkit">הקובץ נכתב לפי הוראות ישנות. כדאי לעדכן את הסקיל. <button type="button" class="pw-link" data-act="kit.install">לעדכון</button></p>` : ''}` : ''}${draftPropHTML(D)}${sum}</div>`;
   if (all.length) {
     // 5.14.0 (ד7): the same header as the places - the layers in one row, then [source ▾] [funnel · N] … "N מקומות · ✕"
@@ -58,8 +59,8 @@ function renderDraftScreen() {
   { const more = draftMoreHTML(D); if (more) html += `<div class="accordion" style="margin-top:10px">${more}</div>`; } // 4.27.0
   if (D.round) html += `<div class="callout" id="drRoundAsk" hidden><b>${TX.claude.round.name} אצל ה-${AI} (סבב ${D.round.n}).</b> לאשר עכשיו ולקלוט את השיפורים כעדכון כשיחזרו, או לחכות?<br><small>אם מאשרים עכשיו: הקובץ שיחזור ייקלט כעדכון רגיל של ${d.kind === 'trip' ? 'הטיול' : 'היעד'}, התשובות להערות והמלצות ההורדה יוצגו בחלון כשהוא נקלט, ומה שאישרתם (הורדות ותיקונים) לא יידרס.</small>${cardActionsHTML({ id: 'drOkAnyway', act: 'draft.drOkAnyway', label: '✓ לאשר עכשיו' }, [{ id: 'drWait', act: 'draft.drWait', label: `${msi('hourglass_top', { size: 18 })} לחכות לסבב` }])}</div>`;
   html += `<div class="brow draft-actions"><button type="button" class="btn-sec" id="drDrop" data-act="draft.drDrop">${msi('delete', { size: 18 })} לוותר על הייבוא</button></div>`;
-  html += `<div class="dr-dock">${MAP_AVAILABLE && all.length ? `<div class="view-toggle seg" role="group">${[['list', 'view_agenda', 'רשימה'], ['map', 'map', 'מפה']].map(([v, ic, w]) => `<button type="button" data-act="draft.drView" data-v="${v}" data-active="${v === dMode}" aria-pressed="${v === dMode}" aria-label="${w}">${msi(ic, { size: 18 })}<span class="vt-l">${w}</span></button>`).join('')}</div>` : ''}<button class="btn-nav draft-ok" id="drOk" data-act="draft.drOk">${msi('done_all', { size: 18 })}${draftOkLabel(onAll, all.length)}</button></div>`; // the pinned bottom bar (no floating list ⇄ map button)
-  main.innerHTML = html;
+  html += `<div class="dr-dock">${MAP_AVAILABLE && all.length ? `<div class="view-toggle seg" role="group">${[['list', 'view_agenda', 'רשימה'], ['map', 'map', 'מפה']].map(([v, ic, w]) => `<button type="button" data-act="draft.drView" data-v="${v}" data-active="${v === dMode}" aria-pressed="${v === dMode}" aria-label="${w}">${msi(ic, { size: 18 })}<span class="vt-l">${w}</span></button>`).join('')}</div>` : ''}${past && !draftPastOk() ? `<p class="dr-need" id="drNeed">${warnIc()} ${pastNeedText(draftView.past, true)}</p>` : `<button class="btn-nav draft-ok" id="drOk" data-act="draft.drOk">${msi('done_all', { size: 18 })}${draftOkText(onAll, all.length)}</button>`}</div>`; // the pinned bottom bar (no floating list ⇄ map button); past-trips: no approval before the choice - one line in its place, as a blocked save says why
+  main.innerHTML = html; if (past) fmFit(main.querySelector('#pastRow'));
   { const e = screenTop(), tools = e && e.tab === 'draft' && e.el.querySelector('.screen-tools'); // the head after scrolling: ⓘ and the improvement round as Claude's icon button
     if (tools) tools.innerHTML = `${tipI('draft.what')}<button type="button" class="top-ic dr-cl" data-act="draft.drRound" aria-label="${escH(TX.claude.round.btn)}" title="${escH(TX.claude.round.btn)}">${claudeMark({ size: 22 })}</button>`; }
   draftScreenCtl(shown, layerChips);
@@ -103,9 +104,12 @@ function draftScreenCtl(shown, layerChips) { const ctl = ctlNS('draft');
   ctl.drView = b => { const v = b.dataset.v, L = (screenTop() || {}).el; if (v === getViewMode('draft')) return 'quiet'; if (v === 'map' && L) _listY.draft = L.scrollTop; setViewMode('draft', v); try { delete draftView.view; } catch (e) {}
     if (v === 'list' && _listY.draft && L) setTimeout(() => { L.scrollTop = _listY.draft; }, 0); return 'redraw'; }; // the list comes back where it was left // 10.3.0: the segmented control replaces #viewFab
   ctl.drBase = () => draftBaseOpen(); // trip-base-plus (Q2, Q17)
+  // past-trips (Q3): the choice is the draft's view only (it writes nothing); past-dates-fix (Q1 item 2): "יש טעות בתאריכים" opens the draft's
+  // improvement round - the draft stays, and the corrected file comes back into it (mergeRound reads the past-dates rule again)
+  ctl.drPast = b => { const v = b.dataset.v; if (!PAST_CHOICES.some(([k]) => k === v)) return 'quiet'; draftView.past = v; if (v === 'dates') setTimeout(() => openRoundSheet({ dates: true }), 0); return 'redraw'; };
   ctl.drOkAnyway = b => { b.disabled = true; b.textContent = 'שומר…'; approveDraft('בזמן סבב פתוח'); }; // undo-history: one row - the approval's
   if (g('drWait')) ctl.drWait = () => { g('drRoundAsk').hidden = true; };
-  if (g('drRound')) ctl.drRound = () => openRoundSheet();
+  ctl.drRound = () => openRoundSheet(); // past-dates-fix: also the warning row's link
   ctl.drRoundStop = () => askSure({ ic: 'schedule', title: `לא לחכות לסבב ${DRAFT.round.n}?`, text: 'קובץ שיחזור ממנו עדיין ימוזג.', ok: 'לא מחכים', fill: true }, () => {
     const prev = DRAFT.round; delete DRAFT.round; saveDraft(); showUndoToast('לא מחכים לסבב ' + prev.n + '. קובץ שיחזור ממנו עדיין ימוזג'); });
   ctl.drDrop = () => askSure({ ic: 'delete', title: 'לזרוק את הטיוטה?', text: 'שום דבר ממנה לא ייכנס.', ok: 'זריקת הטיוטה' }, () => {
@@ -113,11 +117,20 @@ function draftScreenCtl(shown, layerChips) { const ctl = ctlNS('draft');
     showUndoToast(SY.del + ' הטיוטה נזרקה, שום דבר לא נכנס'); // undo-history: one row (the log names the draft: "בטיוטה של …")
   });
 }
-ctlActs('draft', ['drBase', 'drinfo', 'drPersonal', 'drOk', 'drOkAnyway', 'drDrop', 'drAllOff', 'drAllOn', 'drView', 'drRound', 'drRoundStop', 'drWait', 'drfix', 'drk']);
+ctlActs('draft', ['drBase', 'drPast', 'drinfo', 'drPersonal', 'drOk', 'drOkAnyway', 'drDrop', 'drAllOff', 'drAllOn', 'drView', 'drRound', 'drRoundStop', 'drWait', 'drfix', 'drk']);
+// past-dates-fix (11.81.1; decisions 2026-12-01 · Review of night chain steps 1-2, Q1 item 1): what does not fit the trip's days (datesOutside,
+// js/trip-states.js) named in one warning row under the past-dates row - any trip draft, past or not; never a pop-up, never blocks the save
+function draftDatesOffHTML(D) { const d = D && D.data, t = d && d.kind === 'trip' && d.trip, L = t ? datesOutside(t) : []; if (!L.length) return '';
+  const kind = { travel: 'נסיעה', lodging: 'מלון', schedule: 'ב' + TX.group }, line = x => `<p>${kind[x.kind]}${x.name ? ` <b><bdi>${escH(x.name)}</bdi></b>` : ''}: ${tmFmt('range', [x.a, x.b || ''], { year: true })}</p>`;
+  return `<div class="callout warn" id="drDatesOff"><p>${warnIc()} <b>${L.length === 1 ? 'פריט אחד לא בימי הטיול' : L.length + ' פריטים לא בימי הטיול'}</b> (${tmFmt('range', [t.start, t.end], { year: true })})</p>${L.slice(0, 3).map(line).join('')}${L.length > 3 ? `<p>ועוד ${L.length - 3}</p>` : ''}<p class="sh-hint">אפשר לתקן <button type="button" class="pw-link" data-act="draft.drRound">${TX.claude.round.inName} עם ${AI}</button>, או אחרי השמירה בעריכת הטיול.</p></div>`; }
 const draftOkLabel = (on, n) => on === n ? `אישור הכל${SEP}${n}` : `אישור${SEP}${on} מתוך ${n}`;
+// past-trips (Q2-Q4): a trip draft whose dates are set and have passed (a trip received closed is already a memory); "לסגור עכשיו" names the save
+function draftPast(D) { const d = D && D.data, t = d && d.kind === 'trip' && d.trip; return !!(t && !t.archived && datesPassed(t.start, t.end)); }
+const draftPastOk = () => draftView.past === 'now' || draftView.past === 'later';
+const draftOkText = (on, n) => draftPast(DRAFT) && draftView.past === 'now' ? 'שמירה ומעבר לסגירה' : draftOkLabel(on, n);
 function renderDraftCounts() { // keeps the scroll position: counts and the approve label only
   const all = draftItems(DRAFT), on = all.filter(x => !DRAFT.off[x.key]).length, ok = document.getElementById('drOk');
-  if (ok) ok.innerHTML = msi('done_all', { size: 18 }) + draftOkLabel(on, all.length);
+  if (ok) ok.innerHTML = msi('done_all', { size: 18 }) + draftOkText(on, all.length);
   const bar = document.querySelector('.draft-bar > span'); if (bar) { const shown = [...document.querySelectorAll('[data-drk]')], n = shown.filter(c => c.checked).length;
     bar.innerHTML = `נבחרו <b>${n}</b> מתוך ${shown.length}${shown.length !== all.length ? ` (בסך הכל ${on} מתוך ${all.length})` : ''}`; }
 }
@@ -243,6 +256,7 @@ ctlActs('tripForDest', ['atLater', 'atNew']);
 function approveDraft(note) {
   if (!groupHas('management')) { groupWait('management', () => approveDraft(note)); return; } // diet-groups: installing is the files' (management)
   const M = n => groupFn('management', n), D = DRAFT; if (!D) return; const d = D.data;
+  if (draftPast(D) && !draftPastOk()) { render(); revealLater('#pastRow'); return; } // past-trips (Q3): never saved before the choice
   const all = draftItems(D), off = all.filter(x => D.off[x.key] && !x.added).length, fixed = all.filter(x => x.fixed && !D.off[x.key]).length, added = all.filter(x => x.added && !D.off[x.key]).length;
   const tail = [off ? `${off} הורדו` : '', fixed ? `${fixed} תוקנו` : '', added ? `${added} נוספו על ידיך` : '', note || ''].filter(Boolean).join(', ');
   if (d.kind === 'destination') {
@@ -255,7 +269,7 @@ function approveDraft(note) {
     if (!Object.values(STATE.trips).some(t => (t.segments || []).some(g => g.dest === dp.id))) setTimeout(() => askTripForDest(dp.id), 350);
     return;
   }
-  activeTab = 'info'; draftTripIn(D, D.personal ? d.personal : null, tail, { propGone: draftPropGone(D) });
+  activeTab = 'info'; draftTripIn(D, D.personal ? d.personal : null, tail, { propGone: draftPropGone(D), past: draftPast(D) ? draftView.past : '' });
 }
 // a trip draft goes in (its approval, or as the base of a new trip - trip-base-plus): the trip as approved, the destinations with the draft's
 // fixes and additions, the draft closed
@@ -267,7 +281,7 @@ function draftTripIn(D, personal, tail, opt) { const data = { ...D.data, trip: d
 // with the draft as its base - the trip as approved (draftedTrip: places taken out or fixed), on its own days (daysFromFileFields), received closed
 // as on its approval (archived.recv); the draft's destinations are offered to the rows before they are on the phone. Nothing is installed until the
 // trip is created (draftBaseIn); closing the editor leaves the draft as it was.
-function draftBaseOpen() { const D = DRAFT; if (!D || D.data.kind !== 'trip') return; const d = D.data, t = draftedTrip(D); daysFromFileFields(t);
+function draftBaseOpen() { const D = DRAFT; if (!D || D.data.kind !== 'trip') return; const d = D.data, t = draftedTrip(D); daysFromFileFields(t); // past-dates-fix: "יש טעות בתאריכים" no longer comes here (the draft's improvement round)
   if (t.archived) t.archived = { ...t.archived, recv: 1 };
   const dests = {}; (d.destinations || []).forEach(dp => { if (dp && dp.id && dp.meta) dests[dp.id] = dp; });
   openTripEditor(null, { draft: { at: D.at, trip: t, td: d.personal || {}, dests, ai: !!fileFromAI(d) } }); }

@@ -32,23 +32,34 @@ function filteredPoints(opts) {
   const ds = opts.noDays ? [] : rangeDays();
   if (ds.length) {
     // the days' items: places, a place planned twice (a copy points at it with ref), and personal 📝 items. The 📝 items
-    // have no layer and no region: they show with all layers on and regardless of regions (4.4.1)
+    // have no layer and no region: they show with all layers on and regardless of regions (4.4.1). A day's places are dayPlaces' -
+    // the one reading of a day, shared with the order "לפי ימים" (places-by-days, Q2)
     const inDays = new Set(), notes = [];
-    ds.forEach(d => { const dd = ensureDay(d); ['morning', 'afternoon', 'evening', 'unassigned'].forEach(k => dd[k].forEach(id => {
-      if (typeof id === 'number') { inDays.add(id); return; }
-      const f = STATE.planItems[id]; if (!f) return;
-      if (f.ref != null) inDays.add(f.ref); else if (!notes.some(x => x.id === id)) { const it = planItem(id); if (it) notes.push(it); }
-    }));
-      // 11.37.0 (phone-round-4-fixes P4, G87): a group program's places of the day (scheduleOf: its own edits and hidden lines
-      // applied) and the night's hotel are the day's places too - the days map (4.46.3) shows them, and it gets its points from here
-      const date = (dayByKey(d) || {}).date; if (!date) return;
-      scheduleOf(date).forEach(x => { if (x.placeId != null && x.placeId !== '') inDays.add(Number(x.placeId)); });
-      tripLodging().forEach(l => { if (l.placeId != null && l.checkIn && l.checkOut && l.checkIn <= date && date < l.checkOut) inDays.add(Number(l.placeId)); });
-    });
+    ds.forEach(d => { const r = dayPlaces(d); r.ids.forEach(id => inDays.add(id)); r.notes.forEach(it => { if (!notes.some(x => x.id === it.id)) notes.push(it); }); });
     pts = pts.filter(p => inDays.has(p.id));
     if (!FP.layers.size && !FP.styles.size && !FP.fav && !FP.book) pts = pts.concat(notes.filter(searchPass));
   }
   return pts;
+}
+// places-by-days (decisions 2026-11-30 · Sorting the places by days and hours, Q2, Q4): the one reading of a day's places, read by the
+// days filter (as a set) and by the order "לפי ימים" (in order). A day's places: its own lists (a copy counts as its place), its group
+// program's places (scheduleOf: the program's own edits and hidden lines applied; 11.37.0, G87) and the night's hotel (the lodging with
+// checkIn <= date < checkOut) - in the day's order on the plan screen (dayTimelineHTML: each part of the day through orderZone - the
+// hours, the program and my own arrangement), then the night's hotel; an id the plan does not draw (its item gone) still counts, last.
+// notes: the day's 📝 items (the filter shows them; the order does not sort them). A day outside the trip (td.parked) is no key of TRIP_DAYS.
+function dayPlaces(k) {
+  const d = dayByKey(k), dd = ensureDay(k), date = d && d.date, ids = [], seen = new Set(), notes = [];
+  const add = id => { if (!seen.has(id)) { seen.add(id); ids.push(id); } };
+  const sch = date ? scheduleOf(date) : [], anchors = planX().anchors[k] || {}, own = id => { if (typeof id === 'number') return add(id); const f = STATE.planItems[id]; if (f && f.ref != null) add(f.ref); };
+  (showParts() ? DAY_SLOTS : ['all']).forEach(pk => {
+    const mine = (pk === 'all' ? mergedIds(k) : dd[pk]).map((id, i) => ({ id, p: planItem(id), t: getTime(k, id), i })).filter(x => x.p);
+    const org = sch.filter(s => pk === 'all' || schedSlotOf(s) === pk).map((s, i) => ({ sched: s, i }));
+    orderZone(mine, org, anchors).forEach(e => { if (!e.sched) own(e.id); else if (e.sched.placeId != null && e.sched.placeId !== '') add(Number(e.sched.placeId)); }); });
+  DAY_SLOTS.forEach(pk => dd[pk].forEach(id => { own(id); const f = typeof id === 'string' && STATE.planItems[id];
+    if (f && f.ref == null && !notes.some(x => x.id === id)) { const it = planItem(id); if (it) notes.push(it); } }));
+  sch.forEach(x => { if (x.placeId != null && x.placeId !== '') add(Number(x.placeId)); });
+  if (date) tripLodging().forEach(l => { if (l.placeId != null && l.checkIn && l.checkOut && l.checkIn <= date && date < l.checkOut) add(Number(l.placeId)); });
+  return { ids, notes };
 }
 // 5.15.0 (ס6): search results the other filters hide - "עוד N תוצאות מחוץ לסינון · להציג"
 function searchOutside(shown) { if (!FP.q) return 0; const ids = new Set(shown.map(p => p.id)); return POINTS.filter(p => !isHiddenPoint(p) && searchPass(p) && !ids.has(p.id)).length; }
@@ -165,7 +176,7 @@ function filterSheetHTML(fam) {
     const rs = usedRegions();
     if (rs.length) h += fsec('אזורים', fchips('region', [{ v: '', html: 'כל האזורים', on: !FP.regions.size }].concat(rs.map(r => ({ v: r.key, html: escH(r.name), on: selOn(FP.regions, r.key) })))));
     if (FP.route && activeTab === 'map' && routeOffered()) { const k = routeHiddenCount(); h += fsec('המסלול', fpickHTML('routehid', `${msi('route', { size: 16 })} מה מוצג במסלול${k ? SEP + k + ' מוסתרים' : ''}`, k)); }
-    if (activeTab === 'all') h += `<hr class="fsep">` + fsec('מיון', fchips('sort', [['fav', 'מועדפים קודם'], ['alpha', 'לפי א-ב']].concat(MAP_AVAILABLE ? [['near', 'קרוב אליי']] : []).map(([v, l]) => ({ v, html: l, on: FP.sort === v }))));
+    if (activeTab === 'all') h += `<hr class="fsep">` + fsec('מיון', fchips('sort', [['fav', 'מועדפים קודם'], ['alpha', 'לפי א-ב']].concat(MAP_AVAILABLE ? [['near', 'קרוב אליי']] : [], [['days', 'לפי ימים']]).map(([v, l]) => ({ v, html: l, on: FP.sort === v }))));
   }
   return `<div class="sheet-head"><b>${FUNNEL_SVG} סינון${SEP}${typeof n === 'number' ? n + ' ' + TX.places : n}</b>${clear ? '<button type="button" class="fclear-all" data-act="filter" data-fx="clear">ניקוי הכל</button>' : ''}<button class="sheet-x" data-act="win.close" id="fwClose" aria-label="סגירה">✕</button></div>` + h;
 }

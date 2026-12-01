@@ -23,6 +23,31 @@ function tripStateLine(t, inCard) {
   if (st === 'before') { if (!t.start) return `${msi('edit_calendar', { cls: 'msi-in' })} ${tripLen(t) ? tripLen(t) + ' ימים' + SEP : ''}עוד בלי תאריכים`; const d = daysBetween(iso, t.start); return `${msi('event_upcoming', { cls: 'msi-in' })} ${t.dateMode === 'est' ? '≈ ' : ''}${d === 1 ? 'מחר' : `בעוד ${d} ימים`}${t.dateMode === 'est' ? (SEP + 'תאריכים משוערים') : ''}`; }
   const d = daysBetween(t.end, iso); return `הסתיים ${d === 1 ? 'אתמול' : `לפני ${d} ימים`}${SEP}מחכה לסגירה`;
 }
+// ---- past-trips (11.81.0; decisions 2026-11-30 · Past trips straight into memory, Q2-Q7): a new trip whose dates have passed asks ----
+// One rule and one row for both doors of a new trip - the draft of a trip file (js/incoming-draft.js) and the editor of a new trip
+// (js/trip-editor.js; a new trip based on another too). The rule: the dates are set and the last day is before the phone's today - a trip
+// ending yesterday asks, one ending today does not; no dates, an existing trip and a trip received closed never ask. The row: the words with
+// the dates (the one date formatter) and the form blocks' one exclusive choice (fmChips: three options draw as segmented buttons), in the
+// warning callout - never a pop-up. The choice writes nothing (the draft keeps it in its view, the editor in its form); the save does.
+const PAST_CHOICES = [['now', 'לסגור עכשיו'], ['later', 'לסגור אחר כך'], ['dates', 'יש טעות בתאריכים']];
+function datesPassed(start, end) { return isIso(start) && isIso(end) && end >= start && end < tmTodayOf(null); }
+// past-dates-fix (11.81.1; decisions 2026-12-01 · Review of night chain steps 1-2, Q1 item 1): the one rule for "a dated item outside the
+// trip's days" - only a trip with fixed dates (real, not day numbers); a travel by its date, a program line by its date, a hotel by its nights
+// (checkIn <= night < checkOut). It only names them (the draft's warning row); it decides nothing and blocks nothing. [{ kind, name, a, b }]
+function datesOutside(t) { const S = t && t.start, E = t && t.end, out = [];
+  if (!isIso(S) || !isIso(E) || isVirt(S) || E < S) return out; const off = x => isIso(x) && (x < S || x > E);
+  (t.travels || []).forEach(f => { if (f && off(f.date)) out.push({ kind: 'travel', name: travelTitle(f), a: f.date }); });
+  (t.lodging || []).forEach(l => { if (l && isIso(l.checkIn) && isIso(l.checkOut) && l.checkOut > l.checkIn && (l.checkIn < S || isoAdd(l.checkOut, -1) > E)) out.push({ kind: 'lodging', name: l.name || '', a: l.checkIn, b: l.checkOut }); });
+  (t.schedule || []).forEach(x => { if (x && off(x.date)) out.push({ kind: 'schedule', name: x.title || '', a: x.date }); });
+  return out; }
+// o: { act } (the draft: its own action, no form) or { on } (the editor: the form's reaction)
+function pastRowHTML(F, start, end, v, o) {
+  return `<div class="callout warn past-row" id="pastRow"><p class="past-t">${msi('history', { size: 18 })} <span>התאריכים של הטיול הזה כבר עברו <span class="past-d">(${tmFmt('range', [start, end], { year: true })})</span></span></p>${fmChips(F, 'past', { value: v || '', options: PAST_CHOICES, ...o })}</div>`; }
+// what the save says while the choice is missing (or the dates are still to fix) - the draft's dock and the editor's save row alike; the draft fixes them in its round (past-dates-fix)
+function pastNeedText(v, draft) { return v === 'dates' ? (draft ? `מתקנים את התאריכים ${TX.claude.round.inName} עם ${AI}, או בוחרים לסגור עכשיו או אחר כך` : 'מתקנים את התאריכים, או בוחרים לסגור עכשיו או אחר כך') : 'התאריכים כבר עברו: בוחרים למעלה מה לעשות עם הטיול'; }
+// after the save: "now" opens the guided closing at once (the trips screen under it, as from the label "מחכה לסגירה ›"); "later" leaves the trip open
+const pastLand = v => v === 'now' ? () => 'trips' : tripLanding;
+function pastAfter(v, id) { if (v === 'now' && STATE.trips[id]) setTimeout(() => runTripAction(id, 'close'), 0); }
 // ---- switching the active trip without touching archived ones ----
 function setActiveTripQuiet(id) { tripMakeOpen(id || null); updateHeader(); }
 // run fn with trip id as the active trip (points, layers and personal data of that trip), then come back
@@ -180,7 +205,7 @@ function tripChipHTML(t) { const st = tripState(t), iso = todayStr(); // the sta
   if (st === 'ended') return `<button type="button" class="ent-chip end" data-act="trips.tc" data-tc="close">${msi('flag', { size: 16 })}מחכה לסגירה ›</button>`;
   if (st === 'before' && t.start) { const d = daysBetween(iso, t.start); return `<span class="ent-chip" data-act="trips.tc" data-tc="label">${msi('hourglass_top', { size: 16 })}${t.dateMode === 'est' ? '≈ ' : ''}${d === 1 ? 'מחר' : `בעוד ${d} ימים`}</span>`; }
   return `<span class="ent-chip" data-act="trips.tc" data-tc="label">${msi('edit_calendar', { size: 16 })}בלי תאריכים${tripLen(t) ? SEP + tripLen(t) + ' ימים' : ''}</span>`; }
-const tripFlags = t => tripDests(t).map(destFlag).filter(Boolean).join('');
+const tripFlags = t => [...new Set(tripDests(t).map(destFlag).filter(Boolean))].join(''); // 11.79.1: one flag per country, by first appearance
 function tripDatesLine(t, o) { o = o || {}; const ds = tripDests(t).map(destName);
   return [t.start ? `${t.dateMode === 'est' ? '≈ ' : ''}${tmFmt('range', [t.start, t.end], { year: true })}` : (tripLen(t) ? tripLen(t) + '\u00a0ימים' : 'בלי תאריכים'), o.days && t.start ? `${dayList(t.start, t.end).length}\u00a0ימים` : '', o.short ? ds[0] + (ds.length > 1 ? ` +${ds.length - 1}` : '') : ds.join(SEP)].filter(Boolean).join(SEP); }
 // 10.13.0 (design-screens, gaps 2-3, Q2): a trip's look is its current destination's (an archived trip: its snapshot's first) -
@@ -258,7 +283,7 @@ function openDestActions(did) { const ctl = {}; layerNote(openDestActions, argum
   const used = all.some(t => !t.archived && tripDests(t).includes(did)), na = all.filter(t => t.archived && ((t.archived.snap || {}).dests || {})[did]).length;
   const acts = [];
   if (!d.builtin) acts.push(['edit', msi('edit', { size: 20 }) + ' עריכה', 'שם, תיאור, מדינה, מטבע ושעון']);
-  acts.push(['ai', TX.claude.improve.dest.title, 'השלמה ותיקון של המקומות והמידע'], ['share', msi('share', { size: 20 }) + ' שיתוף', 'קובץ היעד לחבר או לטלפון אחר שלכם']);
+  acts.push(['ai', claudeH(TX.claude.improve.dest.title), 'השלמה ותיקון של המקומות והמידע'], ['share', msi('share', { size: 20 }) + ' שיתוף', 'קובץ היעד לחבר או לטלפון אחר שלכם']); // dest-ai-mark (11.81.1): Claude's mark drawn (claudeH), as every other Claude row
   if (!d.builtin && !used) acts.push(['delete', msi('delete', { size: 20 }) + ' מחיקה', 'לסל, 30 יום']);
   sheet.innerHTML = `${fmHead(nameB(d.meta.name), 'daClose')}<p class="sh-hint">${destRowLine(d)}</p>
     ${taListHTML({ act: 'destActs.da' }, acts.map(([k, l, sub]) => [k, l, sub, k === 'delete' ? 'ta-del' : '']))}`;

@@ -1,4 +1,8 @@
 // ---- the memory screen's picture block ----
+// replay-redraw: the memory screen's trip picture block drawn again in its place (its background arrived, a point's picture came) - the rest
+// of the screen, the live map and a replay playing on it, untouched; false when the block is not on the screen (the caller draws the screen)
+function picMemBlockSync(id) { const box = document.getElementById('memPicImg'), blk = box && box.closest('.mem-block.memento'), M = blk && tripMemoryData(id); if (!M) return false;
+  const tmp = document.createElement('div'); tmp.innerHTML = picMemBlockHTML(M); const nb = tmp.firstElementChild; if (!nb) return false; blk.replaceWith(nb); return true; }
 function picMemBlockHTML(M) {
   // 4.46.5: simpler - the picture as it is (the background is chosen in the editor), ⛶ at the end of its head (review-fixes-11471 item 2:
   // on the picture's corner it covered a long title), and one row:

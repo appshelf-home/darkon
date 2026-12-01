@@ -30,6 +30,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
 body { margin: 0; background: var(--surface); color: var(--on-surface); font: 1rem/1.5 'Rubik', system-ui, sans-serif; overflow-wrap: anywhere; padding-top: var(--safe-top); }
+a { text-underline-offset: 30%; text-decoration-skip-ink: auto; } /* round17-fixes (G178): the line clears the letters' descenders - the site's one offset (brochure/page/about.css, terms.html) */
 html.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--ih-bar-h)); }
 .pg-head { background: var(--primary); color: var(--on-primary); padding: var(--sp-4) var(--sp-side); }
 .pg-head div { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: var(--sp-3); }

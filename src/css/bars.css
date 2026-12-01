@@ -95,6 +95,8 @@ body.nav-hidden.has-add .scroll-top-btn { bottom: calc(88px + env(safe-area-inse
 .dr-dock .view-toggle { margin: 0; flex: 0 0 auto; } .dr-dock .view-toggle button { flex: 0 0 auto; }
 .dr-dock { container-type: inline-size; } @container (max-width: 20em) { .dr-dock .vt-l { display: none; } .dr-dock .draft-ok { padding-inline: 12px; } .dr-dock .draft-ok > .msi { display: none; } } /* 10.15.0 (design-review F8): a narrow or enlarged bar - the view's words go (icons with names), "אישור הכל · N" stays whole */
 .dr-dock .draft-ok { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--icon-gap); white-space: nowrap; height: 40px; border-radius: var(--r-pill); margin: 0 !important; } /* 11.44.1 (price-level-note item 7): in the narrow bar (below) "אישור הכל · N" also drops its check icon and some padding, so it stays one whole line at 320 wide ("ענק") */
+.dr-dock .dr-need { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-label); color: var(--on-surface); } /* past-trips (Q3): the approval's place while the choice is missing - one line that says why */
+.past-row { margin: 12px 0 0; } .past-row .past-t { display: flex; gap: var(--icon-gap); align-items: flex-start; margin: 0 0 8px; } .past-row .fm-f { margin: 0; } .past-row .past-d { white-space: nowrap; } /* past-trips (Q2): the dates passed - the warning callout with the form's one exclusive choice */
 .screen-layer:has(.dr-dock) { padding-bottom: 0; } .screen-layer:has(.dr-dock) > .scroll-top-btn { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 
 /* test-address (decisions 2026-11-16 · A test address through the repository, Q3): on the test address only (html.test-site, set by

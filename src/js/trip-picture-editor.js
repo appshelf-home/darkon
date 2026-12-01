@@ -2,7 +2,9 @@
 function picRedraw(id) {
   if (PIC_ED && PIC_ED.id === id) { picEdDraw(); if (_sheetOpen && _sheetKind === 'picCard' && PIC_ED.card) picCard(PIC_ED.card, true); }
   if (PIC_FS.open && PIC_FS.id === id && !PIC_FS.key) photoViewDraw();
-  if (activeTab === 'memory' && memoryTrip === id && !(PIC_ED && PIC_ED.id === id)) renderMemoryScreen();
+  // replay-redraw (decisions 2026-12-01 · Review of `brochure-variety`, Q1): while ▶ plays this trip on the memory map, only the trip picture's
+  // block is drawn again (picMemBlockSync) - the screen is not, so the replay goes on where it was
+  if (activeTab === 'memory' && memoryTrip === id && !(PIC_ED && PIC_ED.id === id) && !(RP.R && RP.R.id === id && picMemBlockSync(id))) renderMemoryScreen();
 }
 ctlActs('picEd', ['tpX', 'tpFs', 'tpChg', 'tptab', 'tpPic']);
 function openPicEditor(id) {

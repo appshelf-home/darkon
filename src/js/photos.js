@@ -13,7 +13,7 @@ var MEMO_VIEW = {};                   // tripId -> {shape, orient, which}
 // "trash:<id>" and the trash entry holds only that reference; the daily cleanup removes it when the entry expires). Each place declares
 // only what is its own, in PHOTO_PLACES (by the key's prefix). Outside: drawing the trip picture - map, schematic, tiles, frame
 // (checked twice and stays, Q16; the illustrated version's placeholders are filled at display time in picResolveArt).
-const MEMO_PHOTO_MAX = 6, PIC_IMG_PX = 256;
+const MEMO_PHOTO_MAX = 6, PIC_IMG_PX = 256, COVER_PRE = 'cover:'; // open-trip-picture: the automatic cover's key (below, "A TRIP'S COVER")
 const PIC_FS = { open: false }; // the full-screen view (openPhotoView) - diet-groups: here, with the view (from trip-picture.js)
 const PHOTO_PLACES = {
   hotel: { pre: 'hotel:', n: 1, px: 900, del: true, frame: true, what: 'תמונת המלון' },                                          // the details window of a hotel
@@ -38,7 +38,8 @@ function photoClean(v) { const m = typeof v === 'string' && /^data:image\/(jpeg|
   const out = m[1] === 'png' ? photoPngStrip(b) : photoJpegStrip(b); if (out == null) return null;
   return out === b ? v : `data:image/${m[1]};base64,${btoa(out)}`; }
 // the store's write (MEMO_DB.put): a string under a photo's key is cleaned (null - refused); anything else is the app's own (the illustrated version in the trash)
-function photoCleanAt(k, v) { return typeof v === 'string' && FILE_PHOTO_KEY.test(String(k)) ? photoClean(v) : v; }
+function photoCleanAt(k, v) { if (String(k).startsWith(COVER_PRE) && v && typeof v === 'object' && v.u != null) { const u = photoClean(v.u); return u == null ? null : u === v.u ? v : { ...v, u }; } // open-trip-picture: the automatic cover's image too
+  return typeof v === 'string' && FILE_PHOTO_KEY.test(String(k)) ? photoClean(v) : v; }
 function photoJpegStrip(b) { const n = b.length, at = i => b.charCodeAt(i); if (n < 4 || at(0) !== 0xFF || at(1) !== 0xD8) return null;
   const keep = ['\xFF\xD8']; let i = 2, cut = false;
   while (i < n) { if (at(i) !== 0xFF) return null; const mk = at(i + 1); if (mk === 0xFF) { i++; continue; } // a fill byte
@@ -109,7 +110,7 @@ function openPhotoView(o) { const ctl = {};
   Object.assign(PIC_FS, { open: true, id: o.pic != null ? o.pic : null, key: o.key || null, url: o.url || null, name: o.name || '', byTurn: !!o.byTurn, k: 1, x: 0, y: 0 });
   const acts = [];
   if (o.url && P.del && o.del) acts.push(`<button type="button" class="ph-vbtn" data-act="${o.del}">${msi('delete')}<span>מחיקה</span></button>`); // a photo not stored: out of its form, nothing to the trash
-  if (o.key && P.cover && tripPhotoKeys(photoTripOf(key))[0] !== key) acts.push(`<button type="button" class="ph-vbtn" data-act="photo.cover" data-v="${escH(key)}">${msi('image')}<span>לשים כשער</span></button>`);
+  if (o.key && P.cover && coverOwnKey(photoTripOf(key)) !== key) acts.push(`<button type="button" class="ph-vbtn" data-act="photo.cover" data-v="${escH(key)}">${msi('image')}<span>לשים כשער</span></button>`);
   if (o.key && P.frame && !photoReadOnly(key)) acts.push(`<button type="button" class="ph-vbtn" data-act="photo.frame" data-v="${escH(key)}">${msi('crop')}<span>מסגור</span></button>`); // 11.31.0 (photo-frame, Q2)
   if (key && P.del && !photoReadOnly(key)) acts.push(`<button type="button" class="ph-vbtn" data-act="photo.del" data-v="${escH(key)}">${msi('delete')}<span>מחיקה</span></button>`);
   const el = document.createElement('div'); el.className = 'tp-fs'; el.id = 'tpFsv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.key || o.url ? P.what : 'תמונת הטיול במסך מלא');
@@ -180,9 +181,64 @@ function memoPhotoCount(id) { return [...MEMO.keys()].filter(k => k.startsWith('
 function tripPhotoKeys(id) { const pre = 'photo:' + id + ':', have = [...MEMO.keys()].filter(k => k.startsWith(pre)), ord = ((STATE.tripData[id] || {}).photoOrder || []).filter(k => have.includes(k));
   const rest = have.filter(k => !ord.includes(k)).sort((a, b) => (a.endsWith(':cover') ? -1 : 0) - (b.endsWith(':cover') ? -1 : 0)); return ord.concat(rest); }
 function tripCover(id) { const k = tripPhotoKeys(id)[0]; return k ? MEMO.get(k) : null; }
-// 10.3.0 (design-3): a trip's cover on the trips screen - its first photo, or a drawn landscape in a soft color of its own
-function tripCoverHTML(id) { const u = tripCover(id); if (typeof u === 'string') return `<span class="ent-img ph-cut">${photoImgHTML(tripPhotoKeys(id)[0], u)}</span>`; // 11.31.0: cut around its framing
+// ================= open-trip-picture (decisions 2026-11-30 · A picture for a trip not yet closed, Q1-Q7): A TRIP'S COVER =================
+// One rule for every cover, in every state - future, in progress, waiting to be closed, a memory (its card and the memory screen's head):
+// (1) my own photo - the trip's first photo (one of its photos, MEMO_PHOTO_MAX; "תמונה אוטומטית" sets them aside: td.coverAuto);
+// (2) the automatic picture - a destination's main Wikipedia picture, tried from the main destination down (coverDests: days, then the
+// trip's order) until one fits (coverFits: a JPEG, at least COVER_FIT.w wide, not narrow and tall - width / height ≥ COVER_FIT.r) with
+// a free licence and its credit known (wikiFileCredit); kept on the phone, shrunk, with its credit (MEMO "cover:<trip>", registry row
+// tripCover - rebuilt when needed, never in a backup or a trip file); (3) the drawn landscape. Fetched quietly in the background
+// (coverKick: when a card is drawn - the trips screen, the memory screen - and when the trip editor saves), through the services
+// client (pointImage); replaced only when the main destination changes; no fitting picture or no answer - tried again at most once a day.
+const COVER_RUN = { q: [], busy: false, tried: new Set() }, COVER_AFTER_MS = 8000; // an opening loads no group (t1237): the fetch waits until the app has been open 8 s
+function coverRec(id) { const v = MEMO.get(COVER_PRE + id); return v && typeof v === 'object' ? v : null; }
+function coverAutoOf(id) { const r = coverRec(id); return r && typeof r.u === 'string' && r.cr && r.cr.lic ? r : null; } // never shown without its credit
+function coverOwnKey(id) { return (STATE.tripData[id] || {}).coverAuto ? null : tripPhotoKeys(id)[0] || null; }
+// the fetch (which page, a fitting picture, the shrink, the record kept - coverFind, coverFits, coverShrink, coverFetch) is in js/photos-memory.js
+// (the PHOTOS block's half in the memories group, loaded the first time a trip needs its picture); here what a draw and the editor need and the queue
+// a destination's facts: the phone's, else the closed trip's snapshot
+function coverMeta(t, d) { return (DESTS[d] && DESTS[d].meta) || ((t.archived && t.archived.snap && t.archived.snap.dests) || {})[d] || null; }
+// Q2: the trip's destinations, the main one first - by its days where they are known (dated or counted segments), then by the trip's order
+function coverDests(t) { const segs = t.segments || [], ids = [...new Set(segs.map(s => s.dest))].filter(d => coverMeta(t, d)), days = {};
+  if (tripLen(t) && segs.some(s => s.from || s.to)) segRanges(t).forEach(r => { days[r.dest] = (days[r.dest] || 0) + r.b - r.a + 1; });
+  return ids.map((d, i) => [d, i]).sort((a, b) => (days[b[0]] || 0) - (days[a[0]] || 0) || a[1] - b[1]).map(x => x[0]); }
+// Q7: does this trip need a fetch now - no photo of mine in front, and no picture for its main destination (or a failure older than a day)
+function coverNeed(id) { const t = STATE.trips[id]; if (!t || coverOwnKey(id)) return null; const ds = coverDests(t); if (!ds.length) return null; const r = coverRec(id), m = ds[0];
+  if (r && r.m === m && (r.u || Date.now() - (r.at || 0) < DAY_MS)) return null; return COVER_RUN.tried.has(id + '|' + m) ? null : ds; }
+// quietly, one trip at a time, never while a card is drawn (a draw writes nothing - the fetch starts after it)
+function coverKick(id) { if (svcNetDown() || COVER_RUN.q.includes(id) || !coverNeed(id)) return; COVER_RUN.q.push(id); // the fetch itself is in the memories group (js/photos-memory.js), loaded quietly
+  setTimeout(() => needGroup('memories').then(ok => { if (ok) coverPump(); else COVER_RUN.q.length = 0; }), Math.max(0, COVER_AFTER_MS - performance.now())); } // a group that did not come: asked again at the next draw
+async function coverPump() { if (COVER_RUN.busy) return; COVER_RUN.busy = true;
+  try { while (COVER_RUN.q.length) { const id = COVER_RUN.q.shift(); if (svcNetDown()) { COVER_RUN.q.length = 0; break; } await groupFn('memories', 'coverFetch')(id); } } finally { COVER_RUN.busy = false; } }
+// the storage screen's "נשמר מהרשת" ניקוי: the automatic covers go too, fetched again at the next opening (the drawn landscape meanwhile)
+function coverDropAll() { [...MEMO.keys()].filter(k => String(k).startsWith(COVER_PRE)).forEach(photoDel); COVER_RUN.tried.clear(); }
+// the credit: the card's thin line (Q6) and the full credit (the window it opens, the editor's row) - from the kept facts, never typed
+function coverCrLine(r) { return `צילום: ${r.cr.a || 'Wikimedia Commons'}${SEP}${r.cr.lic}`; }
+function coverCrHTML(r) { return `<span class="cv-full">${msi('photo_camera', { size: 16, cls: 'msi-in' })} ${escH(r.t || '')}${SEP}${wikiCrHTML(r.cr, 'צילום')}</span>`; }
+// 10.3.0 (design-3): a trip's cover - its first photo (cut around its framing, 11.31.0), else the automatic picture with its credit line, else
+// a drawn landscape in a soft color of its own
+function tripCoverHTML(id) { setTimeout(() => coverKick(id), 0); const k = coverOwnKey(id), u = k && photoUrl(k); if (u) return `<span class="ent-img ph-cut">${photoImgHTML(k, u)}</span>`;
+  const a = coverAutoOf(id); if (a) return `<span class="ent-img ph-cut cv-auto"><img src="${escH(a.u)}" alt=""></span><button type="button" class="cv-cr" data-act="cover.credit" data-v="${escH(id)}"><span class="cv-cr-t" dir="auto">${escH(coverCrLine(a))}</span></button>`;
   let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; const hue = (200 + h % 80) % 360;
   return `<svg class="ent-img" style="--ch:${hue};--ch2:${(hue + 20) % 360}" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="eg${h}" x1="0" y1="0" x2="0" y2="1"><stop class="cv-s1" offset="0"/><stop class="cv-s2" offset="1"/></linearGradient></defs><rect width="320" height="120" fill="url(#eg${h})"/><circle class="cv-sun" cx="${90 + h % 140}" cy="42" r="14"/><path class="cv-h1" d="M0 92 L60 50 L110 80 L170 34 L240 78 L280 58 L320 74 V120 H0Z"/><path class="cv-h2" d="M0 104 L80 76 L150 98 L220 72 L320 96 V120 H0Z"/></svg>`; } // final review Q6: the tones are tokens (css/screens.css .cv-*), so the drawing follows the mode - dusk in dark
+// Q6: a tap on the credit line opens the full credit with its links - never the trip (the line is its own action)
+act('cover.credit', c => { const a = coverAutoOf(c.v); if (!a) return 'quiet'; const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `${fmHead(`${msi('image', { cls: 'head-ic' })} תמונת השער`)}<p>${coverCrHTML(a)}</p><p class="sh-hint">התמונה הראשית של ${escH(a.t || '')} בוויקיפדיה. אפשר לבחור תמונה משלכם ב"עריכה" של הטיול.</p>`;
+  showSheetBackdrop('coverCredit'); return 'quiet'; });
+// Q4: the trip editor's "תמונת שער" row - the current cover (with its full credit when automatic), the pair, and "תמונה אוטומטית" when it is mine (round17-fixes, G177: shortened from "חזרה לתמונה האוטומטית" and drawn as the pair - ph-btn ph-word, not btn-sec - so the three fit one row at 360 px)
+function coverRowHTML(id) { const k = coverOwnKey(id), u = k && photoUrl(k), a = !u && coverAutoOf(id);
+  const pic = u ? `<span class="te-cv ph-cut">${photoImgHTML(k, u)}</span>` : a ? `<span class="te-cv ph-cut"><img src="${escH(a.u)}" alt=""></span>` : `<span class="te-cv">${tripCoverHTML(id)}</span>`;
+  const what = u ? 'התמונה שלכם' : a ? coverCrHTML(a) : 'תמונה מצוירת, עד שתימצא תמונה של היעד';
+  return `<div class="sh-field fm-f te-cover" id="teCover"><span class="fm-lbl">תמונת שער</span><div class="te-cvrow">${pic}<small class="sh-hint">${what}</small></div>
+    <div class="brow tight">${memoPhotoCount(id) < MEMO_PHOTO_MAX ? photoAddHTML('cover.add', { v: id }) : ''}${u ? `<button type="button" class="ph-btn ph-word" data-act="cover.auto" data-v="${escH(id)}">${msi('undo', { size: 18 })} תמונה אוטומטית</button>` : ''}</div></div>`; }
+function coverRowDraw(id) { const el = document.getElementById('teCover'); if (el) el.outerHTML = coverRowHTML(id); }
+// my photo joins the trip's photos (the same list and limit) as their first - the cover; one undo
+act('cover.add', async c => { const id = c.v; if (!STATE.trips[id] || !tripWritable(id)) return; const [url] = await photoRead(c.el, PHOTO_PLACES.trip.px); if (!url) return;
+  if (memoPhotoCount(id) >= MEMO_PHOTO_MAX) { showToast(`עד ${MEMO_PHOTO_MAX} תמונות לטיול`); return; }
+  const k = `photo:${id}:p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; if (!(await photoPut(k, url))) return;
+  const td = tdOf(id); td.photoOrder = [k, ...tripPhotoKeys(id).filter(x => x !== k)]; delete td.coverAuto; tdSave(id);
+  showUndoToast('תמונת השער הוחלפה בתמונה שלכם'); coverRowDraw(id); });
+act('cover.auto', c => { const id = c.v; if (!STATE.trips[id] || !tripWritable(id)) return; const td = tdOf(id); td.coverAuto = true; tdSave(id);
+  showUndoToast('תמונת השער חזרה לתמונה האוטומטית'); coverRowDraw(id); coverKick(id); });
 // undo-history: a stored photo the undo took away closes its full-screen view (diet-groups: here, with the view - from trip-picture-editor.js)
 undoAfter(() => { if (PIC_FS.open && PIC_FS.key && !MEMO.has(PIC_FS.key)) closePhotoView(); });

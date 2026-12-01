@@ -24,7 +24,7 @@ function openTripEditor(id, opts) { layerNote(openTripEditor, arguments);
     : [{ dest: first, len: 3, orig: -1 }];
   if (!lens.length) lens = [{ dest: first || Object.keys(DESTS)[0], len: 3, orig: -1 }];
   const curTd = cur ? (cur.id === STATE.activeTrip ? (stashActive(), STATE.tripData[cur.id]) : STATE.tripData[cur.id]) || {} : {};
-  const st = { cur, base, baseTd, baseHas, dft, curTd, mode, lens, start: cur && cur.start ? cur.start : '', end: cur && cur.start ? cur.end : '', estStart: cur && cur.dateMode === 'est' ? cur.start : '',
+  const st = { cur, base, baseTd, baseHas, dft, curTd, mode, lens, start: cur && cur.start ? cur.start : '', end: cur && cur.start ? cur.end : '', past: '', estStart: cur && cur.dateMode === 'est' ? cur.start : '',
     wd: cur && cur.wd != null ? String(cur.wd) : base && teBaseWd(base) != null ? String(teBaseWd(base)) : '', lead: 0, tail: 0, lead0: 0, tail0: 0, // wd - trip-base-plus (Q7, Q14): a dated base's day 1 too
     removingDates: false, removeOk: false, shiftAns: null, prevStart: cur ? cur.start : '' };
   if (mode === 'fixed' && cur) { const rd = roadDaysOf(cur); st.lead = st.lead0 = rd.lead; st.tail = st.tail0 = rd.tail; // trip-travel-days (Q3): read back as stored, never re-derived; its days on the road stay out of the destinations
@@ -34,6 +34,7 @@ function openTripEditor(id, opts) { layerNote(openTripEditor, arguments);
   const legLab = { transit: 'ברגל ותחבורה ציבורית', car: 'רכב' }, legSeg = { transit: msi('directions_transit', { size: 18 }) + ' ברגל ותחבורה', car: msi('directions_car', { size: 18 }) + ' רכב' }; // 10.8.0 (design-icons, gap 62): a segmented button with line icons
   sheet.innerHTML = `${fmHead(cur ? '✏️ עריכת טיול' : base ? '⧉ טיול חדש על בסיס ' + nameB(String(base.name).split(' · ')[0]) : '＋ טיול חדש')}
     ${fmText(F, 'name', { label: 'שם הטיול', req: true, value: cur ? cur.name : base ? String(base.name).split(' · ')[0] + ' (חדש)' : '', placeholder: ('למשל: וינה ובודפשט' + SEP + 'מאי 2027') })}
+    ${cur && tripWritable(cur.id) ? coverRowHTML(cur.id) : ''}
     <div id="teDates"></div>
     ${fmSec(F, 'who', { title: 'נוסעים ותנועה', sum: F2 => [escH(fmGet(F2, 'who')), legLab[fmGet(F2, 'leg')]].filter(Boolean).join(SEP) },
       fmText(F, 'who', { label: 'מי נוסע', value: cur ? cur.travelers : '', placeholder: 'למשל: אני, בן הזוג והילדים' })
@@ -43,9 +44,25 @@ function openTripEditor(id, opts) { layerNote(openTripEditor, arguments);
     ${!cur && !base && others.length ? fmSec(F, 'marks', { title: 'סימונים מטיול קודם', sum: F2 => { const t = STATE.trips[fmGet(F2, 'from')]; return t ? escH(t.name) : ''; } },
       fmChips(F, 'from', { label: 'מאיזה טיול (רשות)', value: '', options: [['', '— בלי'], ...others.map(t => [t.id, escH(t.name)])] })
       + fmToggle(F, 'fav', { label: TX.fav, value: true }) + fmToggle(F, 'vis', { label: TX.visited, value: false })) : ''}
+    ${!cur ? '<div id="tePast"></div>' : ''}
     ${fmSaveBar({ act: 'te.save', label: cur ? 'שמירה' : 'יצירת הטיול' })}`;
   showSheetBackdrop('openTripEditor'); if (cur) winRef('trip:' + cur.id); fmAttach(F); teDraw(F); teRatings(F); fmRestart(F);
 }
+// ---- past-trips (decisions 2026-11-30 · Past trips straight into memory, Q6): a new trip whose dates have passed - the row above the save ----
+// (the rule and the row: datesPassed, pastRowHTML in js/trip-states.js). Drawn with the dates' rows (teRows); an existing trip never asks.
+function tePastDates(st) { return st.mode === 'fixed' ? [st.start, st.end] : st.mode === 'est' && st.estStart ? [st.estStart, isoAdd(st.estStart, teTot(st) - 1)] : ['', '']; }
+function tePast(F) { const st = F.opts.st, box = fmQ(F, '#tePast'); if (!box || st.cur) return; const [S, E] = tePastDates(st);
+  ['kinds', 'vals', 'conf', 'on'].forEach(k => { delete F[k].past; });
+  if (!datesPassed(S, E)) { box.innerHTML = ''; st.past = ''; } // the dates fixed: the row goes, nothing else changes
+  else { box.innerHTML = pastRowHTML(F, S, E, st.past, { on: v => { st.past = v; tePastSave(F); if (v === 'dates') teDatesFocus(F); } }); fmFit(box); }
+  tePastSave(F); }
+const tePastOk = st => st.past === 'now' || st.past === 'later';
+// the save row: "לסגור עכשיו" names itself on the button; with no choice yet (or the dates still to fix) one line in its place, as the balance's
+function tePastSave(F) { const st = F.opts.st, sv = fmQ(F, '#fmSave'); if (!sv || st.cur) return; const on = !!fmQ(F, '#pastRow'), q = fmQ(F, '#teShift'), mine = !!(q && q.dataset.past);
+  sv.textContent = on && st.past === 'now' ? 'שמירה ומעבר לסגירה' : 'יצירת הטיול';
+  if (on && !tePastOk(st)) { if (q && !mine) return; teAsk(F, `${warnIc()} ${pastNeedText(st.past)}`, true); fmQ(F, '#teShift').dataset.past = '1'; } // the balance's line speaks first
+  else if (mine) { q.remove(); sv.hidden = false; } }
+function teDatesFocus(F) { const el = fmIn(F, F.opts.st.mode === 'est' ? 'estStart' : 'start'); if (el) { reveal(el.closest('[data-fmw]') || el); try { el.focus({ preventScroll: true }); } catch (e) {} } }
 // trip-base-plus: the destinations a row can take - the phone's, and a draft's that are not on it yet (installed only when the trip is created)
 function teDests(st) { const ds = Object.values(DESTS); if (st && st.dft) Object.values(st.dft.dests).forEach(d => { if (!DESTS[d.id]) ds.push(d); }); return ds; }
 function teDestName(st, id) { const d = DESTS[id] || (st && st.dft && st.dft.dests[id]); return d && d.meta ? d.meta.name : destName(id); }
@@ -127,7 +144,7 @@ function teRows(F) { const st = F.opts.st, box = fmQ(F, '#teRows'); if (!box) re
     rows += `<div class="te-len-h">${st.mode === 'est' ? `≈ ${st.estStart ? tmFmt('range', [st.estStart, estEnd], { year: true }) + SEP : ''}<b>${N}</b> ימים` : `סה״כ <b>${N}</b> ימים`}</div>`; }
   rows += `<button type="button" class="add-btn te-add" data-act="te.add">${msi('add', { size: 18 })} יעד נוסף</button>
     <small class="sh-hint">${fixed ? 'הימים של היעדים צריכים להתאים לתאריכים.' : 'אורך הטיול = הימים של היעדים.'}</small>`;
-  box.innerHTML = rows; fmErrClear(F, 'segs'); teAskReset(F); teBalance(F); teWdLine(F); }
+  box.innerHTML = rows; fmErrClear(F, 'segs'); teAskReset(F); teBalance(F); teWdLine(F); tePast(F); }
 // trip-base-plus (Q14): with a date, a start on another weekday than the base's day 1 says so in one line under the date - the choice stays mine
 function teBaseWd(b) { return !b ? null : b.wd != null && b.wd !== '' && !isNaN(Number(b.wd)) ? Number(b.wd) % 7 : b.start ? tmWeekday(b.start) : null; }
 function teWdLine(F) { const st = F.opts.st, box = fmQ(F, '#teWd'); if (!box) return; const S = st.mode === 'fixed' ? st.start : st.mode === 'est' ? st.estStart : '', bw = teBaseWd(st.base);
@@ -198,6 +215,8 @@ act('te.save', c => { const F = teF(c); if (!F) return; const st = F.opts.st, cu
       teAsk(F, `<b>הטיול זז ב-${Math.abs(dl)} ימים ${dl > 0 ? 'קדימה' : 'אחורה'}.</b> להזיז איתו גם את הנסיעות, הלינות, ${TX.group} וההזמנות? (התוכנית לפי ימים זזה לבד)${cardActionsHTML({ act: 'te.shift', v: 'yes', label: 'להזיז הכל' }, [{ act: 'te.shift', v: 'no', label: 'להשאיר את התאריכים שלהם' }])}`); return; } }
   if (st.mode === 'est') { const e = fmGet(F, 'estStart'); if (e) st.estStart = e; if (!st.estStart) return fmFail(F, 'estStart', 'חסר תאריך התחלה משוער'); }
   if (st.removingDates && !st.removeOk && st.mode === 'none') { teAsk(F, teRemoveNote(st)); return; }
+  const pv = !cur && fmQ(F, '#pastRow') ? st.past : ''; // past-trips (Q3, Q6): no save before a choice; "now" and "later" lead on after it
+  if (!cur && fmQ(F, '#pastRow') && !tePastOk(st)) { tePastSave(F); reveal(fmQ(F, '#pastRow')); return; }
   stashActive();
   const segs = st.lens.map(s => ({ dest: s.dest, len: s.len, orig: s.orig })), total = teTot(st) + (fixed ? st.lead + st.tail : 0);
   const o = { mode: st.mode, start: fixed ? st.start : st.mode === 'est' ? st.estStart : '', segs, wd: st.mode === 'none' ? st.wd : undefined, ...(fixed ? { lead: st.lead, tail: st.tail, road: true } : {}) };
@@ -208,7 +227,7 @@ act('te.save', c => { const F = teF(c); if (!F) return; const st = F.opts.st, cu
     if (st.removingDates && !st.wd && cur.start) o.wd = String(tmWeekday(cur.start));
     rebuildTripDays(cur, { ...o, map: teDayMap(st, total), keepItemDates: fixed && wasFixed }); overlap(cur); Object.assign(cur, { name, travelers: who, legMain });
     closeSheet(); loadPersonal(STATE.activeTrip); applyActiveTrip(); syncFlightsToPlan(); persist(); updateHeader();
-    showUndoToast('הטיול עודכן: ' + name); return; } // undo-history Q6: one row
+    showUndoToast('הטיול עודכן: ' + name); coverKick(cur.id); return; } // undo-history Q6: one row; open-trip-picture (Q7): a destination added - its picture
   const copy = !!(base && fmGet(F, 'copyPlan'));
   // the new trip from its base: bt / btd - the base as it is on the phone (a draft's: once its destinations are in, draftBaseIn); ai - an AI's file
   const make = (bt, btd, ai, tail) => { const nid = 't_' + Date.now().toString(36), nt = { id: nid, name, start: '', end: '', segments: [], travels: [], lodging: [], travelers: who, legMain, createdAt: Date.now() };
@@ -216,8 +235,8 @@ act('te.save', c => { const F = teF(c); if (!F) return; const st = F.opts.st, cu
     if (ratingsOn) importRatingsOffer(td, fixed ? nt.segments : st.lens); // 4.29.0
     const nr = bt ? recFromBase(bt, btd, nt, ai) : 0; // trip-base-plus (Q4-Q6, Q13): the base's ✓ and ratings, one contribution of their own
     STATE.trips[nid] = nt; STATE.tripData[nid] = td; if (copy && (nt.lodging || []).length) hotelsToTrips([nt]); // a hotel is the trip's (9.3.0)
-    persist(); switchTrip(nid, true);
-    showUndoToast((base ? '⧉ נוצר טיול על בסיס ' + base.name + ': ' : 'נוצר טיול: ') + name + (nr ? SEP + `${TX.prevRecs}: ${nr} מקומות` : '') + (tail || '')); }; // undo-history Q6: one row, the log's wording
+    persist(); switchTrip(nid, true, pv ? pastLand(pv) : undefined);
+    showUndoToast((base ? '⧉ נוצר טיול על בסיס ' + base.name + ': ' : 'נוצר טיול: ') + name + (nr ? SEP + `${TX.prevRecs}: ${nr} מקומות` : '') + (tail || '')); coverKick(nid); pastAfter(pv, nid); }; // undo-history Q6: one row, the log's wording; open-trip-picture (Q7): the new trip's picture
   closeSheet();
   if (st.dft) { viaGroup('ai', 'draftBaseIn', st.dft.at, make); return; } // trip-base-plus (Q2, Q17): the draft's destinations install as on "אישור הכל"; its trip is not kept
   make(base, st.baseTd, false);

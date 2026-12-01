@@ -15,7 +15,7 @@ function offSettingsHTML() { // item 8 (decisions 2026-11-23 · Review of the fi
     ${maps}
     ${hdr('refresh', 'נטען שוב מהרשת כשצריך')}
     ${MAP_AVAILABLE ? stRowHTML('visibility', 'אריחי מפה שנשמרו בדרך', 'offViewed', `<button type="button" class="btn-sec" id="offViewClear" data-act="offSet.offViewClear">${msi('delete_sweep', { size: 18 })} ניקוי</button>`) : ''}
-    ${stRowHTML('public', 'נשמר מהרשת', 'stNet', stClearBtn('data-act="offSet.stNetClear"'))}<p class="sh-hint st-sub">תמונות של מקומות שנפתחו, רקעי מפה של הטיולים וכתובות שכבר נמצאו.</p>
+    ${stRowHTML('public', 'נשמר מהרשת', 'stNet', stClearBtn('data-act="offSet.stNetClear"'))}<p class="sh-hint st-sub">תמונות של מקומות שנפתחו, תמונות השער של הטיולים, רקעי מפה של הטיולים וכתובות שכבר נמצאו.</p>
     ${hdr('person', 'שלך')}
     ${photos.map(t => `<div class="off-row st-row"><span class="off-ic">${msi('photo_library')}</span><span class="off-tx"><b>${escH(t.name || t.id)}</b><small data-stphotos="${escH(t.id)}">…</small></span>${stGoBtn(`data-act="offSet.stMem" data-v="${escH(t.id)}"`, 'לזיכרונות')}</div>`).join('') || `<div class="off-row st-row"><span class="off-ic">${msi('photo_library')}</span><span class="off-tx"><b>תמונות הזיכרונות</b><small>אין תמונות שמורות</small></span></div>`}
     ${stRowHTML('luggage', 'טיולים ויעדים', 'stMine', stGoBtn('data-act="offSet.stBackup"', 'לגיבוי'))}
@@ -42,7 +42,7 @@ function offSettingsCtl() { const ctl = ctlNS('offSet');
   ctl.offrm = b => { const k = b.dataset.offrm; return askSure({ ic: 'delete', title: 'למחוק את המפות שהורדו?', text: 'בלי רשת לא יהיו מפות לטיול הזה. אפשר להוריד שוב כשיש רשת.', ok: 'מחיקה' }, () => { offDeletePack(k).then(() => redrawSoon()); }); }; // 10.13.0 (gap 47): in the dialog
   stFill().catch(() => {});
   ctl.offViewClear = async () => { const t = await regTilesSize(); await regTilesDrop(); showToast(`האריחים שנשמרו בדרך נוקו${t.known ? SEP + offMB(t.bytes) : ''}`); redrawSoon(); };
-  ctl.stNetClear = async () => { const n = await regNetSize(); await regNetClear(); geocodeForget(); showToast(`מה שנשמר מהרשת נוקה${n.known ? SEP + offMB(n.bytes) : ''}`); redrawSoon(); };
+  ctl.stNetClear = async () => { const n = await regNetSize(); await regNetClear(); coverDropAll(); geocodeForget(); showToast(`מה שנשמר מהרשת נוקה${n.known ? SEP + offMB(n.bytes) : ''}`); redrawSoon(); };
   ctl.stMem = b => { runTripAction(b.dataset.v, 'memory'); };
   ctl.stBackup = () => { openMenuScreen('sync'); };
   ctl.stTrash = () => { goTab('trash'); };

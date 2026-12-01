@@ -19,6 +19,7 @@
   --claude-container: #FBEDE6; --on-claude: #AA5435; /* final review (family E): Claude's color as small text is 4.5:1 on a card and on its container */
   --map-pin: #B3261E; /* final review 13: the pin that marks a location over a map - a mark on the map's light tiles, not a text color (--error turns pale in dark) */
   --cover-sky-top: 45% 82%; --cover-sky-low: 40% 92%; --cover-sun: hsl(45 90% 85%); --cover-hill-far: 22% 62%; --cover-hill-near: 20% 48%; /* final review Q6: the drawn trip cover's tones (saturation and lightness; the hue is the trip's own) */
+  --cover-cr-bg: rgba(0, 0, 0, .58); --cover-cr-fg: #FFFFFF; /* open-trip-picture (Q6): the automatic cover's credit line - a translucent dark band over a photo, the same in both modes */
   --sched: #2E6B6B; --sched-bg: #E4F1EF; /* the organized (schedule) strip */
   --l1: #757575; --l2: #6A1B9A; --l3: #00ACC1; --l4: #F57C00;
   --l5: #D81B60; --l6: #1E88E5; --l7: #43A047;

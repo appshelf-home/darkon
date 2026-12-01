@@ -148,6 +148,38 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
   // 11.77.1 (round15-fixes; kind z): the open entry moves to it with one line - the map's ＋ no longer hides the map's credits, settings' links
   // two by two, the install instructions' "כבר התקנתם?" where the browser cannot tell; the brochure's line names ⋮'s new row and the page's
   // full name (decisions 2026-11-30 · Phone round 15's follow-up, Q2-Q3: a line a later change made untrue is updated); the page's own fixes are unseen in the app
+  // 11.78.0 (open-trip-picture; kind y): 11.77.1 was released live (30.11.2026), so a new open entry above it, with one line - every trip's
+  // cover: my photo, else the main destination's Wikipedia picture with its credit, else the drawn one; "תמונת שער" in the trip's editor
+  // (decisions 2026-11-30 · A picture for a trip not yet closed, Q1-Q7); the storage screen's line naming the covers is unseen
+  // 11.79.0 (brochure-page-2; kind y): 11.78.0 is not released, so the open entry moves to it and gains one line - the page "על מחתימים
+  // דרכון" reworked by the review of `brochure-review` (decisions 2026-11-30, Q1-Q23): shorter, the AI loop and "why" up front, the top
+  // bar that folds; in the app, the install section's installed form shows only on that page (unseen in the app)
+  // 11.79.1 (trip-flags-once; kind z): 11.79.0 is not released, so the open entry moves to it and gains one line - one flag per country on a
+  // trip's card (decisions 2026-11-30 · One flag per country on a trip's card, Q1); the brochure's repeated map line (3.1.1) is unseen in the app
+  // 11.80.0 (places-by-days; kind y): 11.79.1 is not released, so the open entry moves to it and gains one line - the places screen's fourth
+  // order "לפי ימים" (decisions 2026-11-30 · Sorting the places by days and hours, Q1-Q7)
+  // 11.81.0 (past-trips; kind y): 11.80.0 is not released, so the open entry moves to it and gains one line - a new trip whose dates have
+  // passed asks to close now, close later, or fix the dates (decisions 2026-11-30 · Past trips straight into memory, Q1-Q8)
+  // 11.81.1 (past-dates-fix; kind z): 11.81.0 is not released, so the open entry moves to it and gains one line - a trip draft warns of a
+  // travel, a hotel or a program line outside the trip's days (decisions 2026-12-01 · Review of night chain steps 1-2, Q1); Claude's mark in a
+  // destination's ⋯ (dest-ai-mark) is a look fix, unseen as a line
+  // 11.81.2 (round17-fixes; kind z): 11.81.1 is not released, so the open entry moves to it with no new line - the cover button's shorter
+  // words ("תמונה אוטומטית", phone round 17 G177) are a word change (the first line's "ולחזור לאוטומטית" stays true); the brochure's
+  // underline (G178, brochure 3.1.2) is unseen in the app
+  // 11.81.3 (brochure-variety; kind z): 11.81.2 is not released, so the open entry moves to it with no new line - the change is the brochure's
+  // page (/about, brochure 3.2.0: the memory chapter over four trips, the before/after slider, the replay's loop), not the app
+  // 11.81.4 (cover-not-found with replay-redraw; kind z): 11.81.3 is not released, so the open entry moves to it and gains one line - a
+  // destination whose name is no Wikipedia page gets its cover by a name search, then a known place around it (decisions 2026-12-01 · A cover
+  // for a destination whose name is no Wikipedia page, Q1-Q5); the replay that no longer stops (replay-redraw) is a fix, unseen as a line
+  { version: '11.81.4', date: '1.12.2026', items: [
+    'תמונה לכל טיול: בכרטיס הטיול, גם לפני הנסיעה, מופיעה התמונה של היעד הראשי מוויקיפדיה, עם שם הצלם בתחתית - נגיעה בו מציגה את הפרטים. בעריכת הטיול ← "תמונת שער" אפשר לשים תמונה משלכם ולחזור לאוטומטית. התמונה נשמרת בטלפון ומוצגת גם בלי רשת, וגם זיכרון בלי תמונות מקבל תמונה של היעד.',
+    'הדף "על מחתימים דרכון" התחדש: קצר יותר, מראה כבר בהתחלה איך מתכננים עם צ\'אט ה-\u2068AI\u2069 ומה שונה באפליקציה, והתפריט שלמעלה מתקפל כשגוללים למטה וחוזר כשורה דקה עם "תוכן".',
+    'בכרטיס של טיול: דגל אחד לכל מדינה, גם כשיש בה כמה יעדים.',
+    'חדש במסך המקומות: מיון "לפי ימים" - קודם מה שכבר בתכנון, לפי סדר הימים והשעות, ובסוף מה שעוד לא שובץ. אפשר לבחור אותו במשפך ← מיון, או כברירת מחדל בהגדרות ← התאמה אישית.',
+    'טיול שכבר היה? בהוספה שלו - מקובץ או בעורך הטיול - האפליקציה אומרת שהתאריכים עברו ומציעה להכניס אותו ישר לזיכרון, לסגור אותו אחר כך או לתקן את התאריכים.',
+    'בטיוטה של טיול: אזהרה כשמלון, נסיעה או שורה בלו״ז הקבוצה נמצאים מחוץ לימי הטיול, עם מה שלא מתאים. אפשר לתקן בשיפור הטיוטה עם \u2068AI\u2069, או אחרי השמירה בעריכת הטיול. "יש טעות בתאריכים" בטיוטה פותח את שיפור הטיוטה, והטיוטה נשארת פתוחה.',
+    'גם יעד שאין לו ערך בוויקיפדיה בשמו מקבל עכשיו תמונת שער - של היעד או של מקום מוכר בתוכו.',
+  ] },
   { version: '11.77.1', date: '30.11.2026', items: [
     'דף ההמלצות לחברים: המפה החיה נפתחת עכשיו גם מקובץ בטלפון, כמו בסיכום הטיול. איפה שהיא לא נפתחת (למשל בוואטסאפ), תמונת המפה מוצגת עם הסבר.',
     'התקנה קלה יותר: ב-⋮ ← "התקנה כאפליקציה" הוראות בציורים לדפדפן שלכם (כרום, ספארי, סמסונג ועוד) וכפתור לשליחתן למי שנתקע. קישור שנפתח בתוך וואטסאפ או אפליקציה אחרת מציע למעלה "פתיחה בדפדפן", ואחרי ההתקנה חלון אומר איפה האייקון - במסך הבית או במגירת האפליקציות.',

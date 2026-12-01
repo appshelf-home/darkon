@@ -5,13 +5,19 @@
    page from 320 px up ("a UI that cannot break"). The phone frame is drawn here, never baked into a shot. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--safe-top) + 4.5rem); }
+/* brochure-page-2 (Q6, G172): a jump lands its heading clear of the slim bar - the padding follows the bar's measured height (--ab-bar-h, set
+   by the page's script through a ResizeObserver), so any text size and safe area count */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: calc(var(--safe-top) + var(--ab-bar-h, 3.5rem) + .75rem); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 html.ih-on { --safe-top: calc(env(safe-area-inset-top, 0px) + var(--ih-bar-h)); }
 body { margin: 0; background: var(--surface); color: var(--on-surface); font: 1rem/1.6 'Rubik', system-ui, sans-serif; overflow-wrap: anywhere; padding-top: var(--safe-top); }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 p { margin: 0; }
-a { color: var(--primary); }
+/* round17-fixes (G178): every underlined link of the page clears the letters - the line went through final letters' descenders (ן in
+   "קיבלתם טיול מוכן?", "לא מצליחים להתקין?", "פתיחת דרכון"). The site's one offset (the app's body rule, terms.html): 30% of the text's own
+   size, below the lowest Hebrew descender (ק, 0.19 em in Rubik; .2em measured 1 px clear at 40 px, touching at 16); the skip-ink as a fallback
+   for a font that goes lower. The install page carries the same rule (src/install.html). t1280 checks both. */
+a { color: var(--primary); text-underline-offset: 30%; text-decoration-skip-ink: auto; }
 img { max-width: 100%; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .ab-wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 max(var(--sp-4), env(safe-area-inset-left, 0px)); }
@@ -19,11 +25,12 @@ img { max-width: 100%; }
 .ab-skip { position: absolute; inset-inline-start: var(--sp-2); top: calc(var(--safe-top) + var(--sp-2)); z-index: 6000; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-chip);
   background: var(--primary); color: var(--on-primary); transform: translateY(-200%); }
 .ab-skip:focus { transform: none; }
-main:focus { outline: none; }
+main:focus, section:focus { outline: none; }
 .ab-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read aloud, not seen */
 
-/* the top: the logo and the short menu to each reader's section */
-.ab-top { position: sticky; top: var(--safe-top); z-index: 50; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant); }
+/* the top: the logo and the short menu to each reader's section - brochure-page-2 (Q6): the full grid stays at the page's top and scrolls
+   away with it; what returns on a scroll up is the slim bar below */
+.ab-top { position: relative; z-index: 50; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant); }
 .ab-top-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
 .ab-brand { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--on-surface); text-decoration: none; font-weight: 700; font-size: 1.05rem; min-height: 2.75rem; }
 .ab-brand img { width: 2.25rem; height: 2.25rem; border-radius: var(--r-chip); flex: none; }
@@ -32,13 +39,32 @@ main:focus { outline: none; }
    link's words wrap inside its cell, never one link alone on a row */
 .ab-top-in { container-type: inline-size; }
 .ab-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-1); width: 100%; }
-.ab-nav a { display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: normal; min-height: 2.25rem; padding: 0 var(--sp-1); border-radius: var(--r-chip);
+.ab-nav a { display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: normal; min-height: 2.75rem; padding: 0 var(--sp-1); border-radius: var(--r-chip);
   color: var(--on-surface-variant); text-decoration: none; font-size: .85rem; line-height: 1.2; }
 .ab-nav a:hover { color: var(--primary); background: var(--surface-container-high); }
-.ab-brand { min-height: 2.25rem; }
+.ab-brand { min-height: 2.75rem; }
 @container (min-width: 17.5rem) { .ab-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (min-width: 40rem) { .ab-nav { grid-template-columns: repeat(6, auto); justify-content: space-between; } .ab-nav a { font-size: .9rem; padding: 0 var(--sp-2); } }
-@container (min-width: 62rem) { .ab-nav { width: auto; margin-inline-start: auto; } .ab-nav a { min-height: 2.75rem; } .ab-brand { min-height: 2.75rem; } }
+@container (min-width: 62rem) { .ab-nav { width: auto; margin-inline-start: auto; } }
+
+/* brochure-page-2 (Q6, G175): the slim bar - one row (the logo, "להתקנה", "תוכן"), hidden on scrolling down, back on a real scroll up
+   (the page's script: about 48 px); "תוכן" opens the six links in a sheet under the row */
+.ab-bar { position: fixed; top: var(--safe-top); inset-inline: 0; z-index: 60; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant);
+  box-shadow: var(--elev-lift); transform: translateY(calc(-100% - var(--safe-top) - 1rem)); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+.ab-bar[data-on="1"] { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .ab-bar, .ab-bar[data-on="1"] { transition: none; } }
+.ab-bar-in { display: flex; align-items: center; gap: var(--sp-2); padding-top: .3rem; padding-bottom: .3rem; }
+.ab-brand-s { min-height: 2.75rem; margin-inline-end: auto; font-size: 1rem; min-width: 0; }
+.ab-brand-s img { width: 2rem; height: 2rem; }
+.ab-brand-s span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-btn-s { min-height: 2.75rem; padding: 0 var(--sp-4); font-size: .95rem; flex: none; }
+.ab-toc { flex: none; min-height: 2.75rem; padding: 0 var(--sp-3); border: 1px solid var(--outline); border-radius: var(--r-pill); background: transparent; color: var(--on-surface);
+  font: inherit; font-size: .95rem; cursor: pointer; }
+.ab-toc[aria-expanded="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.ab-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-2); padding-bottom: var(--sp-2); border-top: 1px solid var(--outline-variant); }
+.ab-sheet a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--sp-2); border-radius: var(--r-chip); color: var(--on-surface); text-decoration: none; }
+.ab-sheet a:hover { background: var(--surface-container-high); color: var(--primary); }
+@media (min-width: 40rem) { .ab-sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* sections: alternating backgrounds, generous spacing */
 .ab-sec { padding: clamp(2.5rem, 7vw, 5rem) 0; }
@@ -46,7 +72,7 @@ main:focus { outline: none; }
 .ab-sec h2 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.6rem); color: var(--primary); margin-bottom: var(--sp-3); }
 .ab-kicker { color: var(--on-key); font-weight: 700; letter-spacing: .02em; margin-bottom: var(--sp-1); }
 .ab-lead { font-size: clamp(1.05rem, 1rem + .4vw, 1.25rem); color: var(--on-surface-variant); max-width: 40rem; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
-.ab-note { margin-top: clamp(1.5rem, 4vw, 2.5rem); padding: var(--sp-4) var(--sp-5); border-radius: var(--r-card); background: var(--secondary-container); color: var(--on-secondary-container);
+.ab-note { margin-top: clamp(1.25rem, 4vw, 2.5rem); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--secondary-container); color: var(--on-secondary-container);
   font-size: 1.05rem; max-width: 48rem; }
 .ab-two { display: grid; grid-template-columns: 1fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
 @media (min-width: 52rem) { .ab-two { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
@@ -57,11 +83,14 @@ main:focus { outline: none; }
 /* the hero */
 .ab-hero { padding: clamp(2rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 3rem); background: linear-gradient(180deg, var(--hero-top), var(--surface)); }
 .ab-hero h1 { display: flex; flex-direction: column; gap: var(--sp-2); }
-.ab-name { font-size: clamp(1.1rem, 1rem + .6vw, 1.4rem); color: var(--favorite); font-weight: 700; }
-.ab-line { font-size: clamp(2.1rem, 1.3rem + 4vw, 3.6rem); color: var(--primary); font-weight: 700; line-height: 1.15; }
+/* brochure-page-2 (Q16): the name on top, the slogan under it; the name's line in the text colour (the gold failed contrast on the gradient) */
+.ab-name { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2.1rem); color: var(--on-surface); font-weight: 700; }
+.ab-line { font-size: clamp(2rem, 1.3rem + 3.6vw, 3.4rem); color: var(--primary); font-weight: 700; line-height: 1.15; }
 .ab-sub { font-size: clamp(1.05rem, 1rem + .5vw, 1.3rem); color: var(--on-surface-variant); max-width: 36rem; }
 .ab-facts { color: var(--on-surface-variant); font-size: .95rem; }
 .ab-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.ab-rec a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; } /* Q18: a door for a reader who received a trip */
+.ab-cta-mid { margin-top: clamp(1.5rem, 4vw, 2.5rem); } /* Q22: one more "להתקנה" right after "why" */
 .ab-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: var(--sp-2) var(--sp-5); border-radius: var(--r-pill); border: 2px solid var(--primary);
   background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; font-size: 1.05rem; text-decoration: none; cursor: pointer; text-align: center; max-width: 100%; }
 .ab-btn2 { background: transparent; color: var(--primary); }
@@ -81,15 +110,33 @@ main:focus { outline: none; }
 .ab-hero-shots { display: flex; justify-content: center; align-items: flex-end; gap: var(--sp-4); min-width: 0; }
 .ab-hero-shots .ab-shot-main .ab-phone { width: min(17.5rem, 62vw); }
 .ab-hero-shots .ab-shot-side .ab-phone { width: min(12.5rem, 30vw); }
-@media (max-width: 30rem) { .ab-hero-shots .ab-shot-side { display: none; } .ab-hero-shots .ab-shot-main .ab-phone { width: min(17.5rem, 78vw); } }
+@media (max-width: 30rem) { .ab-hero-shots .ab-shot-side, .ab-passport { display: none; } .ab-hero-shots .ab-shot-main .ab-phone { width: min(17.5rem, 78vw); } } /* Q17: the caption goes with its cover */
 
-/* how it works: three steps, each with its shot */
+/* how it works: the loop drawn in the app's line icons (Q2), then three steps, each with its shot */
+.ab-loop { list-style: none; margin: 0 0 clamp(1.25rem, 4vw, 2.25rem); padding: 0; display: flex; align-items: flex-start; justify-content: center; gap: var(--sp-2); }
+.ab-loop > li { flex: 1 1 0; max-width: 9rem; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); text-align: center; font-size: .9rem; font-weight: 600; color: var(--on-surface); min-width: 0; }
+.ab-loop .ab-ic { width: 2.75rem; height: 2.75rem; padding: .5rem; border-radius: 50%; background: var(--surface); }
+.ab-loop > li:not(:last-child) { position: relative; }
+.ab-loop > li:not(:last-child)::after { content: ""; position: absolute; top: 1.375rem; inset-inline-start: calc(50% + 1.375rem + .35rem); inset-inline-end: calc(-50% - var(--sp-2) + 1.375rem + .35rem);
+  border-top: 2px dashed var(--outline); } /* the way from one to the next: between the icons, in the reading order */
 .ab-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: clamp(2rem, 4vw, 3rem); }
 .ab-steps > li { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.ab-step-t { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .ab-steps h3 { display: flex; align-items: center; gap: var(--sp-3); font-size: 1.35rem; }
 .ab-steps p { font-size: 1.05rem; color: var(--on-surface-variant); }
 .ab-steps .ab-shot { order: 3; margin-top: var(--sp-2); }
 .ab-steps .ab-phone { width: min(14rem, 66vw); }
+/* brochure-page-2 (Q15, form A): on a phone each step's shot small (about 40% wide) beside its text; a smaller frame keeps its safe area */
+@media (max-width: 40rem) {
+  .ab-steps:not(.ab-steps-text) { gap: var(--sp-5); }
+  .ab-steps:not(.ab-steps-text) > li { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: var(--sp-4); align-items: center; }
+  .ab-steps:not(.ab-steps-text) .ab-shot { order: 0; margin: 0; }
+  .ab-steps:not(.ab-steps-text) .ab-phone { --ab-scr-r: .9rem; --ab-band: .9rem; width: 100%; padding: .3rem; border-radius: calc(.9rem + .3rem); }
+  .ab-steps:not(.ab-steps-text) .ab-phone img { aspect-ratio: 2 / 3; height: auto; object-fit: cover; object-position: top; } /* the screen's top two thirds: the part that tells */
+  .ab-steps:not(.ab-steps-text) h3 { font-size: 1.15rem; gap: var(--sp-2); }
+  .ab-steps:not(.ab-steps-text) p { font-size: 1rem; }
+  .ab-steps:not(.ab-steps-text) .ab-n { width: 1.9rem; height: 1.9rem; font-size: .95rem; }
+}
 .ab-steps-text > li { padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface-container); }
 .ab-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--primary); color: var(--on-primary);
   font-size: 1.05rem; font-weight: 700; }
@@ -107,10 +154,38 @@ main:focus { outline: none; }
     overscroll-behavior-x: contain; }
   .ab-cards > li { flex: 0 0 min(15rem, 76%); scroll-snap-align: center; }
 }
+/* brochure-variety (Q5): the trip picture before and after - the picture fills the card's frame (its own shape, no phone around it): the app's
+   drawing whole underneath, the AI's version over it up to the line (clip-path from the right); a vertical line with a round handle, dragged
+   anywhere on the picture (touch-action: pan-y - a sideways drag moves the line, scrolling up and down still works) or by keyboard; its target
+   44 px wide; the tags say which side is which and fade at an end */
+.ab-ba { width: min(13rem, 100%); align-self: center; }
+.ab-ba-in { --ba: 50%; position: relative; width: 100%; aspect-ratio: 540 / 756; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--elev-lift); border: 1px solid var(--outline);
+  background: var(--surface-container); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; direction: ltr; }
+.ab-ba-in img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.ab-ba-art { clip-path: inset(0 calc(100% - var(--ba)) 0 0); }
+.ab-ba-line { position: absolute; top: 0; bottom: 0; left: var(--ba); width: 2.75rem; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; outline: none; }
+.ab-ba-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.ab-ba-knob { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #fff; border: 2px solid var(--primary); box-shadow: var(--elev-lift); }
+.ab-ba-knob::before, .ab-ba-knob::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; border-block: .35rem solid transparent; transform: translateY(-50%); }
+.ab-ba-knob::before { left: .3rem; border-right: .45rem solid var(--primary); }
+.ab-ba-knob::after { right: .3rem; border-left: .45rem solid var(--primary); }
+.ab-ba-line:focus-visible .ab-ba-knob { outline: 3px solid var(--primary); outline-offset: 3px; }
+.ab-ba-tag { position: absolute; bottom: .5rem; padding: .15rem .55rem; border-radius: 999px; background: rgba(16, 24, 34, .78); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; transition: opacity .2s; }
+.ab-ba-tag-art { left: .5rem; }
+.ab-ba-tag-app { right: .5rem; }
+.ab-ba-in[data-end="app"] .ab-ba-tag-art, .ab-ba-in[data-end="art"] .ab-ba-tag-app { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ab-ba-tag { transition: none; } }
+/* brochure-page-2 (Q14): dots under a strip, the card in view marked (the page's script); only where the cards scroll sideways */
+.ab-dots { display: none; }
+@media (max-width: 40rem) {
+  .ab-dots { display: flex; justify-content: center; align-items: center; gap: .45rem; margin-top: var(--sp-1); }
+  .ab-dots span { width: .5rem; height: .5rem; border-radius: .25rem; background: var(--outline); transition: width .2s; }
+  .ab-dots span.on { width: 1.25rem; background: var(--primary); }
+}
 
 /* why it is different */
 .ab-why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-4); }
-.ab-why > li { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface); min-width: 0; }
+.ab-why > li { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface-container); min-width: 0; } /* Q5: "why" on the plain background now */
 .ab-why h3 { font-size: 1.2rem; }
 .ab-why p { color: var(--on-surface-variant); }
 .ab-ic { width: 2.25rem; height: 2.25rem; fill: none; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -124,6 +199,7 @@ main:focus { outline: none; }
 .ab-card .ih-h { font-size: 1.1rem; }
 .ab-card .ih-easy, .ab-card .ih-general { font-size: .92rem; }
 .ab-card .ih-go { min-height: 3rem; font-size: 1.05rem; }
+.ab-card .ih-pick, .ab-card .ih-more > summary { min-height: 2.75rem; } /* Q22: tap targets at least 44 px */
 .ab-help { margin-top: var(--sp-3); display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); }
 .ab-help a, .ab-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 

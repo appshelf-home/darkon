@@ -42,10 +42,10 @@ function photoPageArt(id, root) { if (!PHOTO_PAGE.cur) return; const img = picOf
 async function memoAddPhotos(id, urls) { const added = [];
   for (const url of urls) { if (memoPhotoCount(id) >= MEMO_PHOTO_MAX) { showToast(`עד ${MEMO_PHOTO_MAX} תמונות לטיול${urls.length > added.length ? (SEP + 'השאר לא נוספו') : ''}`); break; }
     const k = `photo:${id}:p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; if (await photoPut(k, url)) added.push(k); }
-  if (added.length) { const td = tdOf(id); td.photoOrder = tripPhotoKeys(id).filter(k => !added.includes(k)).concat(added); tdSave(id); }
+  if (added.length) { const td = tdOf(id); td.photoOrder = tripPhotoKeys(id).filter(k => !added.includes(k)).concat(added); delete td.coverAuto; tdSave(id); } // open-trip-picture (Q5): a photo added here wins over the automatic picture
   return added; }
 function photosBoxHTML(id) { const ks = tripPhotoKeys(id), n = ks.length;
-  return `<div class="ph-box"><div class="ph-grid" data-phtrip="${escH(id)}">${ks.map((k, i) => `<div class="ph-cell${i ? '' : ' cover'}" data-phk="${escH(k)}">${photoThumbHTML(k, { badge: i ? '' : 'שער', label: i ? 'הגדלה' : 'תמונת השער - הגדלה' })}</div>`).join('')}
+  return `<div class="ph-box"><div class="ph-grid" data-phtrip="${escH(id)}">${ks.map((k, i) => { const cv = !i && coverOwnKey(id) === k; return `<div class="ph-cell${cv ? ' cover' : ''}" data-phk="${escH(k)}">${photoThumbHTML(k, { badge: cv ? 'שער' : '', label: cv ? 'תמונת השער - הגדלה' : 'הגדלה' })}</div>`; }).join('')}
     ${n < MEMO_PHOTO_MAX ? photoAddHTML('photos.phadd', { multi: true }) : ''}</div>
     <small class="sh-hint">${n}/${MEMO_PHOTO_MAX}</small></div>`; }
 function photosBoxCtl(root, id, redraw) { const ctl = ctlNS('photos');
@@ -121,9 +121,67 @@ function memPhotoThumb(k, px) { return photoCut(k, 1, 1, px); } // hidden-data (
 async function memPagePhotos(M) { if (DEV.memPhotosOff) return []; const out = [];
   for (const s of memPhotoSpots(M)) { const u = []; for (const k of s.ks) { const t = await memPhotoThumb(k, 240); if (t) u.push(t); } if (u.length) out.push({ c: s.c, name: s.name, u }); }
   return out; }
+// ---- open-trip-picture (decisions 2026-11-30 · A picture for a trip not yet closed, Q2, Q3, Q7): a trip's automatic cover, fetched. The rule and
+// what a draw needs (coverDests, coverNeed, the queue coverKick / coverPump, the credit, the editor's row) are in js/photos.js (main); here the
+// fetch, loaded with this group the first time a trip needs its picture: a destination's page, a fitting picture, shrunk and kept ----
+const COVER_PX = 960, COVER_FIT = { w: 640, r: 0.8 };
+// Q3: a page's main picture fits - a JPEG photo (an SVG or a PNG, usually a flag, an emblem or a map, is not), wide enough, not narrow and tall
+function coverFits(pg) { const o = pg && pg.original, f = String((pg && pg.pageimage) || ''); return !!(o && pg.thumbnail && /\.jpe?g$/i.test(f) && o.width >= COVER_FIT.w && o.width / o.height >= COVER_FIT.r); }
+// cover-not-found (decisions 2026-12-01 · A cover for a destination whose name is no Wikipedia page, Q2-Q4): a destination whose name is no
+// page's title is found by a name search checked by distance (the first COVER_NAME.n results, each with a location within COVER_NAME.km of
+// the destination's map centre), then by the place search - the pages within COVER_PLACE.m of the centre (Wikipedia's most), the
+// COVER_PLACE.n best known (the number of languages with a page on the place) tried first. A steady order, no randomness.
+const COVER_NAME = { n: 5, km: 50 }, COVER_PLACE = { m: 10000, n: 20 };
+const COVER_PI = `piprop=thumbnail%7Coriginal%7Cname&pithumbsize=${COVER_PX}&pilimit=50`; // the free-licence filter is written in each request itself (t810 (6) counts it beside each pageimages)
+// a page's fitting picture with its credit (Q3 of 2026-11-30: coverFits, then wikiFileCredit), or null
+async function coverTake(lang, pg) { if (!pg || pg.missing != null || !coverFits(pg)) return null; const cr = await wikiFileCredit(lang, pg.pageimage);
+  return cr ? { src: pg.thumbnail.source, f: pg.pageimage, l: lang, t: pg.title, cr } : null; }
+// a page's distance from the centre in km (its primary location); Infinity with no location
+function coverKm(pg, c) { const k = pg && (pg.coordinates || [])[0]; return k && isFinite(k.lat) && isFinite(k.lon) ? distanceKm(c, { lat: +k.lat, lng: +k.lon }) : Infinity; }
+// the destination's map centre ({ lat, lng }), or null
+function coverCentre(meta) { const c = meta && meta.center; return Array.isArray(c) && isFinite(c[0]) && isFinite(c[1]) && (c[0] || c[1]) ? { lat: +c[0], lng: +c[1] } : null; }
+// one destination, in three steps (Q2, Q5): (a) its page by its exact name; with a map centre, (b) the name search and (c) the place search
+async function coverFind(name, c) { return (await coverByTitle(name)) || (c ? (await coverByName(name, c)) || (await coverByPlace(c)) : null); }
+// (a) the Hebrew page by name, then the English page it links to
+async function coverByTitle(name) { let title = name;
+  for (const lang of ['he', 'en']) { if (!title) break;
+    const pg = (await wikiPages(lang, `prop=pageimages%7Clanglinks&${COVER_PI}&pilicense=free&lllang=en&redirects=1&titles=${encodeURIComponent(title)}`))[0];
+    const f = await coverTake(lang, pg); if (f) return f;
+    title = lang === 'he' && pg && (pg.langlinks || [])[0] ? pg.langlinks[0]['*'] : ''; }
+  return null; }
+// (b) a free search for the name (Q2, Q3): Hebrew, each result taken only within COVER_NAME.km of the centre, and for a Hebrew result in
+// range whose picture does not fit, its English page; then the English search of the name. A result with no location, or farther, is skipped.
+async function coverByName(name, c) { const q = `generator=search&gsrsearch=${encodeURIComponent(name)}&gsrnamespace=0&gsrlimit=${COVER_NAME.n}&prop=pageimages%7Ccoordinates%7Clanglinks&${COVER_PI}&pilicense=free&colimit=50&lllang=en&lllimit=50`;
+  const near = ps => ps.filter(pg => coverKm(pg, c) <= COVER_NAME.km).sort((a, b) => (a.index || 0) - (b.index || 0) || String(a.title).localeCompare(String(b.title)));
+  const en = [];
+  for (const pg of near(await wikiPages('he', q))) { const f = await coverTake('he', pg); if (f) return f; const l = (pg.langlinks || [])[0]; if (l && l['*']) en.push(l['*']); }
+  if (en.length) { const ps = await wikiPages('en', `prop=pageimages&${COVER_PI}&pilicense=free&redirects=1&titles=${en.map(encodeURIComponent).join('%7C')}`), at = t => { const i = en.indexOf(t); return i < 0 ? en.length : i; };
+    for (const pg of ps.slice().sort((a, b) => at(a.title) - at(b.title))) { const f = await coverTake('en', pg); if (f) return f; } }
+  for (const pg of near(await wikiPages('en', q))) { const f = await coverTake('en', pg); if (f) return f; }
+  return null; }
+// (c) the pages around the centre (Q4): Hebrew, then English; the best known first (langlinkscount), then the nearer, then by title
+async function coverByPlace(c) {
+  for (const lang of ['he', 'en']) {
+    const ps = await wikiPages(lang, `generator=geosearch&ggscoord=${c.lat.toFixed(5)}%7C${c.lng.toFixed(5)}&ggsradius=${COVER_PLACE.m}&ggslimit=50&prop=pageimages%7Ccoordinates%7Clanglinkscount&${COVER_PI}&pilicense=free&colimit=50`);
+    const top = ps.filter(pg => pg.missing == null).sort((a, b) => (b.langlinkscount || 0) - (a.langlinkscount || 0) || coverKm(a, c) - coverKm(b, c) || String(a.title).localeCompare(String(b.title))).slice(0, COVER_PLACE.n);
+    for (const pg of top) { const f = await coverTake(lang, pg); if (f) return f; } }
+  return null; }
+async function coverFetch(id) { const t = STATE.trips[id], ds = t && coverNeed(id); if (!ds) return; const m = ds[0], old = coverRec(id); let got = null;
+  COVER_RUN.tried.add(id + '|' + m);
+  try { for (const d of ds) { const nm = String(coverMeta(t, d).name || '').replace(/\s*\([^)]*\)/g, '').trim(); if (!nm) continue;
+      const f = await coverFind(nm, coverCentre(coverMeta(t, d))); if (!f) continue; const u = await coverShrink(f.src); if (u === undefined) { COVER_RUN.tried.delete(id + '|' + m); return; } if (u) { got = { u, cr: f.cr, f: f.f, l: f.l, t: f.t, d }; break; } } }
+  catch (e) { if (/offline/.test(String(e && e.message))) { COVER_RUN.tried.delete(id + '|' + m); return; } } // no network: nothing kept, asked again when it is back
+  if (!STATE.trips[id]) return; // gone meanwhile
+  const keep = !got && old && old.u && ds.includes(old.d); // nothing new fits: the picture of a destination still in the trip stays
+  await photoPut(COVER_PRE + id, got ? { ...got, m, at: Date.now() } : keep ? { ...old, m, at: Date.now() } : { none: 1, m, at: Date.now() });
+  if (got || (old && old.u && !keep)) redrawSoon(); }
+// the picture shrunk on the phone (COVER_PX), a JPEG like every photo of the app's own; null when it did not load
+async function coverShrink(src) { const r = await svcAsk('pointImage', { key: src, build: () => ({ url: src, as: 'img' }), parse: d => d }); if (r.kind !== 'ok') return r.kind === 'offline' ? undefined : null;
+  try { const im = r.value, k = Math.min(1, COVER_PX / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.78); } catch (e) { return null; } }
 // ================= END PHOTOS =================
 // "לשים כשער" in the full-screen view of a trip's photo (diet-groups: here, with the trip's photos - from photos.js)
-act('photo.cover', c => { const k = c.v, id = photoTripOf(k), ks = tripPhotoKeys(id); closePhotoView(); if (ks[0] !== k) photoOrderSet(id, [k, ...ks.filter(x => x !== k)], '🖼️ תמונת השער הוחלפה'); });
+act('photo.cover', c => { const k = c.v, id = photoTripOf(k), ks = tripPhotoKeys(id); closePhotoView(); if (coverOwnKey(id) !== k) { delete tdOf(id).coverAuto; photoOrderSet(id, [k, ...ks.filter(x => x !== k)], '🖼️ תמונת השער הוחלפה'); } }); // open-trip-picture: also over the automatic picture
 // the full-screen view of the trip picture (openPhotoView { pic }): the editor's live model while it is open, else the memento as kept
 // (diet-groups: here, with the trip picture - photos.js draws a stored photo itself)
 function picViewDraw(inn, id) { const st = mementoStyleOf(id); inn.innerHTML = PIC_ED && PIC_ED.id === id ? picSVG(picModel(id), st === 'art' ? 'schem' : st, {}) : currentMementoSVG(id); }
