@@ -70,7 +70,6 @@ main:focus, section:focus { outline: none; }
 .ab-sec { padding: clamp(2.5rem, 7vw, 5rem) 0; }
 .ab-alt { background: var(--surface-container); }
 .ab-sec h2 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.6rem); color: var(--primary); margin-bottom: var(--sp-3); }
-.ab-kicker { color: var(--on-key); font-weight: 700; letter-spacing: .02em; margin-bottom: var(--sp-1); }
 .ab-lead { font-size: clamp(1.05rem, 1rem + .4vw, 1.25rem); color: var(--on-surface-variant); max-width: 40rem; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
 .ab-note { margin-top: clamp(1.25rem, 4vw, 2.5rem); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--secondary-container); color: var(--on-secondary-container);
   font-size: 1.05rem; max-width: 48rem; }
@@ -154,15 +153,16 @@ main:focus, section:focus { outline: none; }
     overscroll-behavior-x: contain; }
   .ab-cards > li { flex: 0 0 min(15rem, 76%); scroll-snap-align: center; }
 }
-/* brochure-variety (Q5): the trip picture before and after - the picture fills the card's frame (its own shape, no phone around it): the app's
-   drawing whole underneath, the AI's version over it up to the line (clip-path from the right); a vertical line with a round handle, dragged
-   anywhere on the picture (touch-action: pan-y - a sideways drag moves the line, scrolling up and down still works) or by keyboard; its target
-   44 px wide; the tags say which side is which and fade at an end */
-.ab-ba { width: min(13rem, 100%); align-self: center; }
-.ab-ba-in { --ba: 50%; position: relative; width: 100%; aspect-ratio: 540 / 756; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--elev-lift); border: 1px solid var(--outline);
-  background: var(--surface-container); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; direction: ltr; }
-.ab-ba-in img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
-.ab-ba-art { clip-path: inset(0 calc(100% - var(--ba)) 0 0); }
+/* brochure-variety (Q5): the trip picture before and after; brochure-round18 (G191): inside a phone frame as part of a screen, like the
+   strip's other shots - two shots of the memory screen of the same trip at the same place, the app's drawing whole underneath and the AI's
+   version over it from the line to the right (clip-path from the left: the AI on the right, the app on the left); a vertical line with a round
+   handle, dragged anywhere on the screen (touch-action: pan-y - a sideways drag moves the line, scrolling up and down still works) or by
+   keyboard; its target 44 px wide; the tags say which side is which and fade at an end */
+.ab-phone .ab-ba-in { --ba: 50%; position: relative; display: block; width: 100%; padding: var(--ab-band) 0; border-radius: var(--ab-scr-r); background: var(--surface); overflow: hidden;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; direction: ltr; }
+.ab-phone .ab-ba-in picture { padding: 0; border-radius: 0; background: none; }
+.ab-ba-in img { pointer-events: none; -webkit-user-drag: none; }
+.ab-phone .ab-ba-art { position: absolute; top: var(--ab-band); inset-inline: 0; clip-path: inset(0 0 0 var(--ba)); }
 .ab-ba-line { position: absolute; top: 0; bottom: 0; left: var(--ba); width: 2.75rem; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; outline: none; }
 .ab-ba-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .ab-ba-knob { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #fff; border: 2px solid var(--primary); box-shadow: var(--elev-lift); }
@@ -170,9 +170,9 @@ main:focus, section:focus { outline: none; }
 .ab-ba-knob::before { left: .3rem; border-right: .45rem solid var(--primary); }
 .ab-ba-knob::after { right: .3rem; border-left: .45rem solid var(--primary); }
 .ab-ba-line:focus-visible .ab-ba-knob { outline: 3px solid var(--primary); outline-offset: 3px; }
-.ab-ba-tag { position: absolute; bottom: .5rem; padding: .15rem .55rem; border-radius: 999px; background: rgba(16, 24, 34, .78); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; transition: opacity .2s; }
-.ab-ba-tag-art { left: .5rem; }
-.ab-ba-tag-app { right: .5rem; }
+.ab-ba-tag { position: absolute; bottom: calc(var(--ab-band, 0rem) + .5rem); padding: .15rem .55rem; border-radius: 999px; background: rgba(16, 24, 34, .78); color: #fff; font-size: .8rem; font-weight: 600; pointer-events: none; transition: opacity .2s; }
+.ab-ba-tag-art { right: .5rem; }
+.ab-ba-tag-app { left: .5rem; }
 .ab-ba-in[data-end="app"] .ab-ba-tag-art, .ab-ba-in[data-end="art"] .ab-ba-tag-app { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ab-ba-tag { transition: none; } }
 /* brochure-page-2 (Q14): dots under a strip, the card in view marked (the page's script); only where the cards scroll sideways */
@@ -186,8 +186,10 @@ main:focus, section:focus { outline: none; }
 /* why it is different */
 .ab-why { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-4); }
 .ab-why > li { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-5); border-radius: var(--r-card); background: var(--surface-container); min-width: 0; } /* Q5: "why" on the plain background now */
-.ab-why h3 { font-size: 1.2rem; }
-.ab-why p { color: var(--on-surface-variant); }
+/* brochure-round18 (G183): the icon on one line with the card's heading, at its right; the text under it slightly smaller */
+.ab-why h3 { display: flex; align-items: center; gap: var(--sp-3); font-size: 1.2rem; }
+.ab-why h3 .ab-ic { flex: none; }
+.ab-why p { color: var(--on-surface-variant); font-size: .95rem; }
 .ab-ic { width: 2.25rem; height: 2.25rem; fill: none; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* getting started and the install instructions (drawn by the one source into #ih) */

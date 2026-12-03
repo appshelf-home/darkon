@@ -8,8 +8,15 @@
 // destination's place in the destination's layer, a place the user added in its edits record, a trip's own place in the trip) - one entry per
 // field { v, why, src, at, d?, was? }: no d = open, d 1 = taken (its value is the user's now; was = the value it replaced), d 0 = "להשאיר שלי",
 // remembered, so the same value is not offered again (Q6). It goes with the backup and "לטלפון אחר שלי", never in a file to a friend or an AI.
-const SG_FIELDS = ['name', 'foreign', 'address', 'manualCoord', 'gid', 'description', 'transit', 'mapsUrl', 'status'];
-const SG_LABEL = { name: 'שם', foreign: 'השם המקומי', address: 'כתובת', manualCoord: 'מיקום', gid: 'מזהה גוגל', description: 'תיאור', transit: 'איך מגיעים', mapsUrl: 'קישור', status: 'מצב' };
+// suggest-more (decisions 2026-11-30 · An AI's suggestions for more of what the user set, Q2-Q4): the booking and the price (each a structure,
+// one suggestion for the whole field in its stored form), the layer and the area (one that exists in the destination after the update - never
+// made by the suggestion). A layer is kept in its home record's own form: a destination's place and a place the user added - the phone's layer
+// id (idBase + the destination's own id, or the key of a layer the user added; sgLayerIn), as their edits write it; a trip's own place and a
+// draft's - the destination's own id, as the file and the trip place keep it.
+// The key point (`key`) and "רק לטיול הזה" (`scope`) stay out - the user's choice, not a fact.
+const SG_FIELDS = ['name', 'foreign', 'address', 'manualCoord', 'gid', 'description', 'transit', 'mapsUrl', 'status', 'reservation', 'price', 'layer', 'region'];
+const SG_LABEL = { name: 'שם', foreign: 'השם המקומי', address: 'כתובת', manualCoord: 'מיקום', gid: 'מזהה גוגל', description: 'תיאור', transit: 'איך מגיעים', mapsUrl: 'קישור', status: 'מצב', reservation: 'הזמנה', price: 'מחיר', layer: 'שכבה', region: 'אזור' };
+const SG_REF = ['layer', 'region']; // a reference: read by its name, checked to exist
 const SG_STATUS = ['active', 'closed', 'gone'], sgEmpty = v => v == null || v === '', sgSame = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
 const sgText = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '';
 // a suggestion's value in its field's form, or undefined
@@ -18,6 +25,12 @@ function sgValue(f, v) {
   if (f === 'manualCoord') { const ok = n => typeof n === 'number' && isFinite(n); return v && ok(v.lat) && ok(v.lng) && Math.abs(v.lat) <= 90 && Math.abs(v.lng) <= 180 ? { lat: +v.lat.toFixed(6), lng: +v.lng.toFixed(6) } : undefined; }
   if (f === 'gid') return gidClean(v) || undefined;
   if (f === 'mapsUrl') return typeof v === 'string' && /^https:\/\/[^\s]{4,500}$/.test(v.trim()) ? v.trim() : undefined;
+  if (f === 'reservation') { if (typeof v === 'string') return resvConv(v) || undefined; // suggest-more (Q3): the whole booking, the booking door's form
+    if (!v || typeof v !== 'object' || Array.isArray(v) || (v.need != null && !bpIn('need', v.need))) return undefined; return resvPack(v.need, v.note) || undefined; }
+  if (f === 'price') { if (typeof v === 'string') return priceConv(v) || undefined; // the whole price, the price door's form (pricePack)
+    if (!v || typeof v !== 'object' || Array.isArray(v) || (v.kind != null && !bpIn('kind', v.kind))) return undefined; return pricePack(bpLevelNoteOld(v) ? bpLevelNote(v.note) : v) || undefined; }
+  if (f === 'layer') return Number.isInteger(v) && v > 0 ? v : undefined; // suggest-more (Q4): a layer's id; its existence is checked where the destination is known
+  if (f === 'region') { const s = sgText(v, 100); return s || undefined; }
   const s = sgText(v, f === 'name' || f === 'foreign' ? 200 : 2000); return s || undefined; }
 // the closed sets at entry: a file's `suggest` - one per field, a known field, a value of its form, a reason. Returns the kept list.
 function sgClean(list) { const out = [], seen = new Set(); (Array.isArray(list) ? list : []).forEach(s => { if (!s || typeof s !== 'object') return;
@@ -44,19 +57,33 @@ function sgHome(r) { if (r.kind === 'trip') { const t = STATE.trips[r.tid]; retu
   if (r.kind === 'add') { const e = STATE.edits.places[r.id]; return e && e.op === 'add' ? e.data : null; }
   const d = DESTS[r.did]; return d && (d.places || []).find(p => p && (d.idBase || 0) + p.id === r.id); }
 function sgRow(o, s, mine) { return { ...o, key: o.kind + ':' + o.id + ':' + s.field, f: s.field, v: s.value, why: s.reason, src: s.source, mine }; }
+// suggest-more (Q4): a file's (or a draft's) layer id → the phone's: a layer the user added keeps its key, the destination's own takes its idBase
+function sgLayerIn(did, v) { const L = (STATE.edits.layers || {})[v], d = DESTS[did]; return L && L.op === 'add' && L.data && L.data.dest === did ? v : ((d && d.idBase) || 0) + v; }
+// the layers and the areas of a destination after the update (the file's copy when it has one, else the phone's), with their names - by the phone's ids
+function sgRefs(did, dp, loc) { const d = DESTS[did], b = (d && d.idBase) || 0, meta = dp && dp.meta && typeof dp.meta === 'object' ? dp.meta : d && d.meta, L = new Map(), R = new Map(), o = loc ? 0 : b;
+  ((meta && meta.layers) || []).forEach(l => { if (l && Number.isInteger(l.id)) L.set(o + l.id, l.name || l.label || ''); });
+  Object.entries(STATE.edits.layers || {}).forEach(([k, e]) => { if (!e || !e.data) return; const id = Number(k) - b + o;
+    if (e.op === 'add' && e.data.dest === did) L.set(id, e.data.name || e.data.label || ''); else if (e.op === 'del') L.delete(id); else if (e.op === 'edit' && L.has(id) && e.data.name) L.set(id, e.data.name); });
+  ((meta && meta.regions) || []).forEach(r => { if (r && r.id) R.set(r.id, r.name || r.id); });
+  return { layer: L, region: R }; }
+// a reference row: its suggested value exists (else it is dropped), both values read by their names
+function sgRefRow(r, refs) { if (!SG_REF.includes(r.f)) return r; const m = refs[r.f]; if (!m.has(r.v)) return null;
+  return { ...r, nx: { v: m.get(r.v), mine: sgEmpty(r.mine) ? '' : m.has(r.mine) ? m.get(r.mine) : r.f === 'layer' ? layerDef(r.mine).name : String(r.mine) } }; }
 // an update's suggestions (the receive window): only for a field the user set, never equal to the user's value, never the value "להשאיר שלי" kept
 function sgRowsOf(data) { const rows = [], t = data.kind === 'trip' ? data.trip : null, here = t && STATE.trips[t.id], E = STATE.edits;
-  const pick = (p, o, set, mineOf, old) => sgClean(p.suggest).forEach(s => { if (!set(s.field)) return; const m = mineOf(s.field), k = (old || {})[s.field];
-    if (sgSame(m, s.value) || (k && k.d === 0 && sgSame(k.v, s.value))) return; rows.push(sgRow(o, s, m)); });
+  const pick = (p, o, set, mineOf, old, dp) => sgClean(p.suggest).forEach(s0 => { if (!set(s0.field)) return; const loc = o.kind === 'trip', s = s0.field === 'layer' && !loc ? { ...s0, value: sgLayerIn(o.did, s0.value) } : s0, m = mineOf(s.field), k = (old || {})[s.field];
+    if (sgSame(m, s.value) || (k && k.d === 0 && sgSame(k.v, s.value))) return; const r = sgRefRow(sgRow(o, s, m), sgRefs(o.did, dp, loc)); if (r) rows.push(r); });
   const hid = id => { const st = E.status[id]; return st && (st.s === 'closed' || st.s === 'gone') ? st.s : ''; };
   (t ? data.destinations || [] : [data.destination]).forEach(dp => { const d = dp && DESTS[dp.id]; if (!d || d.builtin) return;
     (dp.places || []).forEach(p => { if (!p || !p.suggest) return; const ak = addKeyOf(p.addKey);
       if (ak) { const e = E.places[ak]; if (!e || e.op !== 'add' || !e.data) return;
-        pick(p, { kind: 'add', id: Number(ak), did: d.id, name: e.data.name || p.name || '' }, f => f === 'status' ? !!hid(ak) : !sgEmpty(e.data[f]), f => f === 'status' ? hid(ak) : e.data[f], e.data.aiFix); return; }
+        pick(p, { kind: 'add', id: Number(ak), did: d.id, name: e.data.name || p.name || '' }, f => f === 'status' ? !!hid(ak) : !sgEmpty(e.data[f]), f => f === 'status' ? hid(ak) : e.data[f], e.data.aiFix, dp); return; }
       const id = (d.idBase || 0) + p.id, e = E.places[id], ed = e && e.op === 'edit' ? e.data : null, b = (d.places || []).find(q => q && q.id === p.id);
-      if (!b) return; pick(p, { kind: 'dest', id, did: d.id, name: (ed && ed.name) || b.name || '' }, f => f === 'status' ? !!hid(id) : !!(ed && f in ed), f => f === 'status' ? hid(id) : ed[f], b.aiFix); }); });
+      if (!b) return; pick(p, { kind: 'dest', id, did: d.id, name: (ed && ed.name) || b.name || '' }, f => f === 'status' ? !!hid(id) : !!(ed && f in ed), f => f === 'status' ? hid(id) : ed[f], b.aiFix, dp); }); });
   if (t && here) (t.places || []).forEach(p => { if (!p || !p.suggest || !addKeyOf(p.id)) return; const o = (here.places || []).find(q => q && q.id === p.id); if (!o) return;
-    pick(p, { kind: 'trip', id: p.id, tid: t.id, name: o.name || '' }, f => f !== 'status' && !sgEmpty(o[f]), f => o[f], o.aiFix); });
+    const did = o.dest || p.dest; // a trip's own place keeps the destination's own layer id, as the file
+    pick(p, { kind: 'trip', id: p.id, tid: t.id, did, name: o.name || '' }, f => f !== 'status' && !sgEmpty(o[f]), f => o[f], o.aiFix,
+      (data.destinations || []).find(x => x && x.id === did)); });
   return rows; }
 // the user's own value set (v undefined: the field goes back to empty / the place's own)
 function sgSetMine(r, f, v) { const who = STATE.settings.deviceName || '', at = Date.now(), E = STATE.edits;
@@ -86,14 +113,20 @@ const sgOpen = fx => Object.keys(fx || {}).filter(f => fx[f] && fx[f].d == null)
 function sgStoreRows(L, only) { const rows = []; POINTS.forEach(q => { if (!q.aiFix || (only != null && q.id !== only)) return;
   const o = q.tripOnly ? { kind: 'trip', id: q.id, tid: STATE.activeTrip } : q.userAdded ? { kind: 'add', id: q.id, did: q.dest } : { kind: 'dest', id: q.id, did: q.dest };
   Object.keys(q.aiFix).forEach(f => { const e = q.aiFix[f], key = o.kind + ':' + q.id + ':' + f; if (!e || (e.d != null && !(L.ids || []).includes(key))) return;
-    rows.push({ ...o, key, f, v: e.v, why: e.why, src: e.src, d: e.d, mine: e.d === 1 ? e.was : f === 'status' ? q.status || 'active' : q[f], name: placeLabel(q) }); }); });
+    const loc = o.kind === 'trip', mine = e.d === 1 ? e.was : f === 'status' ? q.status || 'active' : f === 'layer' && loc ? (sgHome(o) || {}).layer : q[f]; // a trip's place: its own layer id
+    const r = sgRefRow({ ...o, did: q.dest, key, f, v: e.v, why: e.why, src: e.src, d: e.d, mine, name: placeLabel(q) }, sgRefs(q.dest, null, loc)); // suggest-more: a layer or area gone since - not shown
+    if (r) rows.push(r); }); });
   return rows; }
 // a draft's (D.conflict[key][field]): an older draft kept the AI's bare value there - read as a suggestion with no reason
-const sgDraftEntry = x => x && typeof x === 'object' && 'why' in x ? x : { v: x === null ? '' : x, why: '', src: '' };
+const sgDraftEntry = x => x && typeof x === 'object' && !Array.isArray(x) && 'why' in x ? x : { v: x === null ? '' : x, why: '', src: '' };
+// a draft's layers and areas by its own destination's ids (a draft keeps the file's ids)
+function sgDraftRefs(x) { const m = (x && x.dp && x.dp.meta) || {}, L = new Map(), R = new Map();
+  (m.layers || []).forEach(l => { if (l) L.set(l.id, l.name || l.label || ''); }); (m.regions || []).forEach(r => { if (r && r.id) R.set(r.id, r.name || r.id); }); return { layer: L, region: R }; }
 function sgDraftRows(L, only) { const D = DRAFT, rows = []; if (!D) return rows; const items = new Map(draftItems(D).map(x => [x.key, x]));
   Object.entries(D.conflict || {}).forEach(([dk, c]) => { const x = items.get(dk); if (!x || (only != null && dk !== only)) return;
     Object.keys(c || {}).forEach(f => { const e = sgDraftEntry(c[f]), key = 'd|' + dk + '|' + f; if (!SG_FIELDS.includes(f) || (e.d != null && !(L.ids || []).includes(key))) return;
-      rows.push({ kind: 'draft', key, dk, f, v: e.v, why: e.why, src: e.src, d: e.d, mine: e.d === 1 ? e.was : (D.fix[dk] || {})[f], name: x.p.name || '' }); }); });
+      const v = sgValue(f, e.v), r = sgRefRow({ kind: 'draft', key, dk, f, v: v === undefined || !['reservation', 'price'].includes(f) ? e.v : v, why: e.why, src: e.src, d: e.d, mine: e.d === 1 ? e.was : (D.fix[dk] || {})[f], name: x.p.name || '' }, sgDraftRefs(x)); // suggest-more (Q5): an older draft's bare booking or price - its stored form
+      if (r) rows.push(r); }); });
   return rows; }
 function sgDraftDecide(r, val) { const D = DRAFT; if (!D) return; const c = { ...(D.conflict[r.dk] || {}) }, e = { ...sgDraftEntry(c[r.f]) }, fx = { ...(D.fix[r.dk] || {}) };
   const put = v => { if (v === undefined) delete fx[r.f]; else fx[r.f] = JSON.parse(JSON.stringify(v)); if (r.f === 'manualCoord') { if (v === undefined) delete fx.coordSource; else fx.coordSource = 'תיקון ידני'; } };
@@ -102,7 +135,8 @@ function sgDraftDecide(r, val) { const D = DRAFT; if (!D) return; const c = { ..
   c[r.f] = e; D.conflict = { ...D.conflict, [r.dk]: c }; if (Object.keys(fx).length) D.fix[r.dk] = fx; else delete D.fix[r.dk]; }
 const sgDraftOpen = (D, dk) => { const c = (D.conflict || {})[dk]; return !!c && Object.keys(c).some(f => SG_FIELDS.includes(f) && sgDraftEntry(c[f]).d == null); };
 // a draft approved (Q5): what is still open, and the remembered "להשאיר שלי", go with the place
-function sgDraftCarry(D, dk) { const c = (D.conflict || {})[dk], out = {}; Object.keys(c || {}).forEach(f => { const e = sgDraftEntry(c[f]); if (e.d === 1 || !SG_FIELDS.includes(f)) return; const v = sgValue(f, e.v); if (v !== undefined) out[f] = { v, why: e.why || '', src: e.src || '', at: Date.now(), ...(e.d === 0 ? { d: 0 } : {}) }; });
+function sgDraftCarry(D, dk, did) { const c = (D.conflict || {})[dk], out = {}; Object.keys(c || {}).forEach(f => { const e = sgDraftEntry(c[f]); if (e.d === 1 || !SG_FIELDS.includes(f)) return; const v0 = sgValue(f, e.v), v = f === 'layer' && v0 !== undefined && did ? sgLayerIn(did, v0) : v0; // suggest-more: a destination's place takes the phone's layer id (its destination is in); a trip's keeps its own
+    if (v !== undefined) out[f] = { v, why: e.why || '', src: e.src || '', at: Date.now(), ...(e.d === 0 ? { d: 0 } : {}) }; });
   return Object.keys(out).length ? out : null; }
 // a hand fix in the draft removes that field's suggestion
 function sgDraftHand(D, dk, next, prev) { const c = (D.conflict || {})[dk]; if (!c) return; const o = { ...c };
@@ -112,10 +146,13 @@ function sgDraftHand(D, dk, next, prev) { const c = (D.conflict || {})[dk]; if (
 // 'draft' (atop the draft's summary), 'dsheet' (a draft's place, from its mark), 'store' (what waits on the phone, from a mark or "כללי")
 const SG_L = {}, sgIsDraft = ctx => ctx === 'draft' || ctx === 'dsheet';
 function sgRows(ctx) { const L = SG_L[ctx] || {}; return ctx === 'recv' ? L.rows || [] : sgIsDraft(ctx) ? sgDraftRows(L, L.only) : sgStoreRows(L, L.only); }
-function sgValTx(f, v) { if (sgEmpty(v)) return '—'; if (f === 'status') return v === 'active' ? 'פתוח' : STATUS_LABEL[v] || v;
-  if (f === 'manualCoord') return `${v.lat}, ${v.lng}`; if (f === 'gid') return v.id || v.cid || '—'; const s = String(v); return s.length > 160 ? s.slice(0, 159) + '…' : s; }
+function sgValTx(f, v, nm) { if (sgEmpty(v)) return '—'; if (f === 'status') return v === 'active' ? 'פתוח' : STATUS_LABEL[v] || v;
+  if (f === 'manualCoord') return `${v.lat}, ${v.lng}`; if (f === 'gid') return v.id || v.cid || '—';
+  const s = f === 'reservation' ? resvText(v) || RESV_NEED.unknown : f === 'price' ? fmtPrice(v, { note: true }) || PRICE_KIND.unknown // suggest-more (Q3): the field's own summary line, its note included
+    : SG_REF.includes(f) ? nm || '—' : String(v); // Q4: a layer or an area by its name
+  return s.length > 160 ? s.slice(0, 159) + '…' : s; }
 function sgRowHTMLOf(r) { const esc = escH;
-  return `<div class="cl-row sg-row g-swipe" data-sg="${esc(r.key)}"><span><b dir="auto">${esc(r.name)}</b>${SEP}${esc(SG_LABEL[r.f] || r.f)}<small>שלכם: <bdi>${esc(sgValTx(r.f, r.mine))}</bdi></small><small>מוצע: <bdi>${esc(sgValTx(r.f, r.v))}</bdi></small>${r.why || r.src ? `<small>${esc(r.why)}${r.src ? `${r.why ? SEP : ''}מקור: <bdi>${esc(r.src)}</bdi>` : ''}</small>` : ''}</span>`
+  return `<div class="cl-row sg-row g-swipe" data-sg="${esc(r.key)}"><span><b dir="auto">${esc(r.name)}</b>${SEP}${esc(SG_LABEL[r.f] || r.f)}<small>שלכם: <bdi>${esc(sgValTx(r.f, r.mine, r.nx && r.nx.mine))}</bdi></small><small>מוצע: <bdi>${esc(sgValTx(r.f, r.v, r.nx && r.nx.v))}</bdi></small>${r.why || r.src ? `<small>${esc(r.why)}${r.src ? `${r.why ? SEP : ''}מקור: <bdi>${esc(r.src)}</bdi>` : ''}</small>` : ''}</span>`
     + `${fmMark({ act: 'sg.mark', v: r.key, on: r.d === 1, no: r.d === 0, yes: 'לתקן', noTx: 'להשאיר שלי', label: 'הצעת תיקון' })}</div>`; }
 const sgDraftId = () => DRAFT ? String((DRAFT.data.trip || DRAFT.data.destination || {}).id || '') : '';
 function sgInnerHTML(ctx) { let L = SG_L[ctx] = SG_L[ctx] || {}; if (sgIsDraft(ctx) && L.of !== sgDraftId()) L = SG_L[ctx] = { only: L.only, of: sgDraftId() }; // another draft: its own view
@@ -146,9 +183,11 @@ function sgTagHTML(p) { return p && sgOpen(p.aiFix).length ? `<button type="butt
 function sgOpenCount() { return POINTS.reduce((n, q) => n + sgOpen(q.aiFix).length, 0); }
 function sgRowHTML() { const n = sgOpenCount(); if (!n) return '';
   return `<div class="info-miss sg-miss"><button type="button" class="prop-row info-miss-go t-wrap" id="sgRow" data-act="sg.open">${claudeMark({ size: 24 })}<span class="prop-row-t"><b>${n === 1 ? 'הצעה אחת לתיקון מה-' + AI : `${n} הצעות לתיקון מה-${AI}`}</b><small>במה שקבעתם: לבדוק ולהחליט</small></span></button></div>`; }
-function openSgSheet(ctx, only) { layerNote(openSgSheet, arguments); SG_L[ctx] = { only: only == null ? null : only };
+// suggest-more: the window's own redraw (winRedraw after a decision) keeps its list as drawn - a decided row stays, so a tap on its selected half
+// takes it back (the whole old booking or price, `was`); a new opening (the mark, the "כללי" row) starts the list afresh
+function openSgSheet(ctx, only) { layerNote(openSgSheet, arguments); only = only == null ? null : only; if (!SG_L[ctx] || SG_L[ctx].only !== only) SG_L[ctx] = { only };
   document.getElementById('sheet').innerHTML = `${fmHead(`${claudeMark({ size: 20 })} הצעות לתיקון מה-${AI}`)}${sgSecHTML(ctx) || `<div class="callout">אין הצעות פתוחות.</div>`}<div class="brow sheet-actions sheet-save-bar"><button type="button" class="btn-nav" data-act="win.done">✓ סיום</button></div>`;
   showSheetBackdrop('openSgSheet'); ellFitSoon(); }
-act('sg.place', c => { openSgSheet('store', Number(c.v)); return 'quiet'; });
-act('sg.open', () => { openSgSheet('store', null); return 'quiet'; });
-act('sg.draft', c => { openSgSheet('dsheet', c.v); return 'quiet'; });
+act('sg.place', c => { delete SG_L.store; openSgSheet('store', Number(c.v)); return 'quiet'; });
+act('sg.open', () => { delete SG_L.store; openSgSheet('store', null); return 'quiet'; });
+act('sg.draft', c => { delete SG_L.dsheet; openSgSheet('dsheet', c.v); return 'quiet'; });

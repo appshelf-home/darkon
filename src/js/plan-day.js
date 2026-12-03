@@ -113,7 +113,7 @@ function dayHeadInfo(d) {
   const iso = todayStr(), dayData = ensureDay(d.key), n = mergedIds(d.key).length, schedN = scheduleOf(d.date).length;
   let city = ''; try { city = dayPlaceNames(d).join(' ← '); } catch (e) {} if (!city) city = destsOfDay(d.key).map(destName).join(' ← ');
   const tr = travelsOf().filter(f => f.date === d.date).sort((a, b) => String(a.depart || '').localeCompare(String(b.depart || '')))[0];
-  const sum = [n + schedN ? `${n + schedN} בתוכנית` : 'עוד ריק', legsDaySummary(d.key), /* 5.15.0 (ד2): the group's items count too, and no group label on every day */ tr ? `${msi(TRAVEL_MS[tr.mode] || 'flight', { cls: 'msi-in' })}\u00a0${tr.depart ? tr.depart + ' ' : ''}${(TRAVEL_MODES[tr.mode] || TRAVEL_MODES.flight)[1]}` : ''].filter(Boolean).join(SEP);
+  const sum = [n + schedN ? `${n + schedN} בתוכנית` : 'עוד ריק', legsDaySummary(d.key), /* 5.15.0 (ד2): the group's items count too, and no group label on every day */ tr ? `${msi(TRAVEL_MS[tr.mode] || 'flight', { cls: 'msi-in' })}\u00a0${tr.depart ? escH(tr.depart) + ' ' : ''}${(TRAVEL_MODES[tr.mode] || TRAVEL_MODES.flight)[1]}` : ''].filter(Boolean).join(SEP);
   return { title: `${d.date === iso ? ('היום' + SEP) : ''}${tmFmt('day', d.date)}${city ? SEP + city : ''}`, sum, past: d.date < iso, today: d.date === iso };
 }
 function fillPlanWeather() { // the weather sign in each day's line, once the trip weather is in
@@ -149,7 +149,7 @@ function renderItineraryTab() {
   // With no room the buttons go down a line under the status. The status is gone when every leg is computed (svcLine) - the buttons stay.
   const noPlan = planEmpty();
   const topBtns = (propCan() ? propAskBtn('propAskTop') : '') + (TRIP_DAYS.length > 1 ? `<button type="button" class="chip" data-act="days.arrange">${msi('swap_vert', { size: 18 })}סידור ימים</button>` : '');
-  html = propRowHTML() + (noPlan ? planEmptyHTML() + '<div class="plan-row"><!--legs-status--></div>' : `<div class="plan-sum"><div class="plan-sum-t">${planSummaryText()}</div><div class="plan-row"><!--legs-status-->${topBtns ? `<span class="brow tight plan-sum-btns">${topBtns}</span>` : ''}</div></div>`);
+  html = propRowHTML() + (noPlan ? planEmptyHTML() + '<!--plan-check-0--><div class="plan-row"><!--legs-status--></div>' : `<div class="plan-sum"><div class="plan-sum-t">${planSummaryText()}</div><!--plan-check--><div class="plan-row"><!--legs-status-->${topBtns ? `<span class="brow tight plan-sum-btns">${topBtns}</span>` : ''}</div></div>`);
   html += `<div class="plan-layout"><div class="plan-main"><div class="accordion" id="itinAccordion">`;
   const multiPlan = tripDests(activeTripObj()).length > 1;
   TRIP_DAYS.forEach(d => {
@@ -174,6 +174,10 @@ function renderItineraryTab() {
   { const t0 = activeTripObj(); if (isFlexDays(t0)) html += `<div class="brow tight tl-foot plan-end"><button class="add-btn" data-act="days.addEnd">＋ יום בסוף הטיול</button><button class="add-btn" data-act="days.arrange">${msi('swap_vert', { size: 18 })} סידור ימים</button></div>`;
     else if (TRIP_DAYS.length > 1) html += `<div class="brow tight tl-foot plan-end"><button class="add-btn" data-act="days.arrange">${msi('swap_vert', { size: 18 })} סידור ימים</button></div>`; }
   html += parkedHTML() + `</div>${planSideHTML()}</div>`; // 4.38.0
+  // plan-check (Q2-Q3): the check runs once every day's legs are built (above) - its door beside the summary line, a count when there are findings
+  // (an empty plan shows the door only while something is found - a night with no hotel, a date outside the trip)
+  { const n = planCheckOn() ? planCheckState({ fresh: true }).open.length : -1;
+    html = html.replace('<!--plan-check-->', n >= 0 ? planCheckDoorHTML(n) : '').replace('<!--plan-check-0-->', n > 0 ? `<div class="pc-alone">${planCheckDoorHTML(n)}</div>` : ''); }
   html = html.replace('<!--legs-status-->', legsStatus()); // 4.32.0
   document.getElementById('main').innerHTML = html;
   const main = document.getElementById('main');

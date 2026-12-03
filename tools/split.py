@@ -9,8 +9,9 @@ modules, nothing added between them. So the joined page is exactly the single fi
   python3 split.py join SRC OUT [--plain]   join into OUT (+ OUT.map.json, the line map); OUT starts with a "do not edit" line
                                             unless --plain (the build joins plain, in memory, through join())
   python3 split.py check SRC                the split guards: every part listed and every entry present, the slot markers,
-                                            no hand edit in generated/, a part above the size light carries "whole", no top-level
-                                            name declared in two script parts; it warns (no failure) on a part above NEAR
+                                            no hand edit in generated/, a part above the size light carries "whole" (and its
+                                            "ceiling", not passed), no top-level name declared in two script parts, every loader
+                                            call's group and function match; it warns (no failure) on a part above NEAR
   python3 split.py roundtrip SRC            join, then split the joined text back by the line map: every part comes back the same
   python3 split.py where MAP LINE...        a line of the joined page -> part:line (MAP = OUT.map.json, or OUT itself)
   python3 split.py where MAP < log          as a filter: every "index.html:LINE" (and "line LINE" after the page's name) in the
@@ -18,7 +19,7 @@ modules, nothing added between them. So the joined page is exactly the single fi
   python3 split.py record SRC PATH...       a generator records the files it wrote under generated/ (their hashes), so check
                                             can tell its writing from a hand edit
 Library: join(src) -> (text, linemap); where(linemap, n) -> (part, line); check(src) -> [errors]; warnings(src) -> [warnings];
-         top_names(text) -> [(name, line, kind)]; record(src, path).
+         top_names(text) -> [(name, line, kind)]; views(text) -> (code, nc); loader_calls(text) -> [call]; record(src, path).
 """
 import fnmatch, hashlib, json, os, re, sys
 
@@ -258,7 +259,7 @@ def group_refs(src, order):
     for g, ps in moved.items():
         for p in ps:
             if p.endswith('.js'):
-                for name, ln, kind in top_names(_read(src, p)): owner[name] = (g, p)
+                for name, ln, kind in _tops(_read(src, p)): owner[name] = (g, p)
     side_of = {p: g for g, ps in moved.items() for p in ps}
     out = []
     for e in order.get('slots', {}).get('script', []):
@@ -273,6 +274,175 @@ def group_refs(src, order):
     return out
 
 
+def views(text):
+    """(code, nc): the part with strings, templates' literal text, comments and regex literals blanked (code), and with only comments and
+    regex literals blanked (nc: a string's words stay) - the same lexer as top_names; newlines kept, so offsets are the part's own."""
+    n = len(text); kind = bytearray(n)  # 0 code, 1 string, 2 comment / regex
+    i, depth, stack, prev = 0, 0, [], ''
+    def mark(a, b, k): kind[a:b] = bytes([k]) * (b - a)
+    while i < n:
+        c = text[i]
+        if c in ' \t\r\n\f\v﻿': i += 1; continue
+        if text.startswith('//', i):
+            j = text.find('\n', i); j = n if j < 0 else j; mark(i, j, 2); i = j; continue
+        if text.startswith('/*', i):
+            j = text.find('*/', i + 2); j = n if j < 0 else j + 2; mark(i, j, 2); i = j; continue
+        if c in '\'"':
+            j = i + 1
+            while j < n and text[j] != c:
+                if text[j] == '\\': j += 1
+                elif text[j] == '\n': break
+                j += 1
+            mark(i, min(n, j + 1), 1); i = j + 1; prev = 'str'; continue
+        if c == '`' or (c == '}' and stack and stack[-1] == depth):
+            if c == '}': stack.pop()
+            j = i + 1
+            while j < n:
+                if text[j] == '\\': j += 2; continue
+                if text[j] == '`': j += 1; break
+                if text.startswith('${', j): stack.append(depth); j += 2; break
+                j += 1
+            else: j = n
+            mark(i, min(n, j), 1); i = j; prev = 'str' if text[j - 1] == '`' else '('; continue
+        if c == '/' and (prev == '' or prev in KEYWORDS_BEFORE_REGEX or (len(prev) == 1 and prev in '(,=:[!&|?{};+-*%<>~^')):
+            j, cls = i + 1, False
+            while j < n and text[j] != '\n':
+                if text[j] == '\\': j += 2; continue
+                if text[j] == '[': cls = True
+                elif text[j] == ']': cls = False
+                elif text[j] == '/' and not cls: break
+                j += 1
+            j += 1
+            while j < n and (text[j].isalnum() or text[j] in '_$'): j += 1
+            mark(i, min(n, j), 2); i = j; prev = 'str'; continue
+        if c.isalpha() or c in '_$' or ord(c) > 127:
+            j = i
+            while j < n and (text[j].isalnum() or text[j] in '_$' or ord(text[j]) > 127): j += 1
+            prev = text[i:j]; i = j; continue
+        if c.isdigit():
+            j = i
+            while j < n and (text[j].isalnum() or text[j] in '._'): j += 1
+            i = j; prev = 'num'; continue
+        if c in '([{': depth += 1
+        elif c in ')]}': depth -= 1
+        prev = c; i += 1
+    code = ''.join(ch if k == 0 or ch == '\n' else ' ' for ch, k in zip(text, kind))
+    nc = ''.join(' ' if k == 2 and ch != '\n' else ch for ch, k in zip(text, kind))
+    return code, nc
+
+
+# quality-tools (decisions/2026-12-02-review-quality-review-2.md#Q8, the second quality review's A6-A7): the app's loader (Darkon's
+# js/groups.js) reaches a group's function by its name as a string; each call names a group first, and the first three a function second
+LOADER = ('viaGroup', 'groupFn', 'groupScreen', 'needGroup', 'groupWait')
+LOADER_NAMED = ('viaGroup', 'groupFn', 'groupScreen')
+_LCALL = re.compile(r'(?<![\w$.])(' + '|'.join(LOADER) + r')\s*\(')
+_LIT = re.compile(r"""\s*(['"`])([^'"`\n$]*)\1\s*(?=[,)])""")
+
+
+def _arg_end(code, k):
+    """from k (the start of an argument): the offset of the ',' or ')' that ends it"""
+    d = 0
+    while k < len(code) and not (d == 0 and code[k] in ',)'):
+        d += code[k] in '([{'; d -= code[k] in ')]}'; k += 1
+    return k
+
+
+def loader_calls(text, cv=None):
+    """The loader calls of a script part -> [dict(call, group, fn, line, at)]: group / fn the literal argument, or None when it is not a
+    literal (fn is also None for needGroup / groupWait, which name no function). An alias `M = n => groupFn('g', n)` is one entry
+    (fn '(alias)', alias 'M'), and every later `M('name')` up to the end of the block that holds it one more (call 'alias:M', fn the
+    literal name or None). A definition (`function viaGroup(`) is not a call. cv: views(text), when the caller has it."""
+    code, nc = cv or views(text); out = []
+    line = lambda i: text.count('\n', 0, i) + 1
+    for m in _LCALL.finditer(code):
+        if re.search(r'function\s*$', code[max(0, m.start() - 12):m.start()]): continue
+        g = _LIT.match(nc, m.end()); k = g.end() if g else _arg_end(code, m.end()); fn = None
+        if m.group(1) in LOADER_NAMED and code[k:k + 1] == ',':
+            f = _LIT.match(nc, k + 1); fn = f.group(2) if f else None
+            al = re.search(r'([A-Za-z_$][\w$]*)\s*=\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*$', code[max(0, m.start() - 80):m.start()])
+            if f is None and g and m.group(1) == 'groupFn' and al and re.match(r',\s*' + re.escape(al.group(2)) + r'\s*\)', code[k:k + 60]):
+                out.append(dict(call='groupFn', group=g.group(2), fn='(alias)', line=line(m.start()), at=m.start(), alias=al.group(1)))
+                d, j = 0, m.start()  # the alias' calls: up to the end of the block that holds it
+                while j < len(code):
+                    d += code[j] in '([{'; d -= code[j] in ')]}'
+                    if d < 0: break
+                    j += 1
+                for c in re.finditer(r'(?<![\w$.])' + re.escape(al.group(1)) + r'\s*\(', code[:j]):
+                    if c.start() <= m.start(): continue
+                    a = _LIT.match(nc, c.end())
+                    out.append(dict(call='alias:' + al.group(1), group=g.group(2), fn=a.group(2) if a else None, line=line(c.start()), at=c.start()))
+                continue
+        out.append(dict(call=m.group(1), group=g.group(2) if g else None, fn=fn, line=line(m.start()), at=m.start()))
+    return out
+
+
+_ACT = re.compile(r'(?<![\w$.])(act|ctlActs)\s*\(')
+_LWORD = re.compile(r'(?<![\w$.])(?:' + '|'.join(LOADER) + r')\s*\(')
+_TOPS = {}
+
+
+def _tops(text):
+    """top_names, kept per text (the guards read the same parts more than once in one run)"""
+    if text not in _TOPS: _TOPS[text] = top_names(text)
+    return _TOPS[text]
+
+
+def loader_refs(src, order, texts=None):
+    """quality-tools (decisions/2026-12-02-review-quality-review-2.md#Q8, the second quality review's A7): a call of the app's loader
+    (LOADER) names a group of order.json "groups" as a literal; viaGroup / groupFn / groupScreen name, as a literal, a top-level name
+    declared in a part of that group (its "side"; an alias `M = n => groupFn('g', n)` and its `M('name')` calls the same); a name that is
+    not a literal is the loader's own (the part that declares viaGroup) - anywhere else it fails. A group that is not a literal is allowed
+    outside the loader only in a part named in order.json "loaderNotLiteral" ({part: why} - a list that only shrinks: an entry whose part
+    has no such call fails), and that part's literal `group: '…'` values are groups too. A group's part registers its actions by literal
+    names - `act(` / `ctlActs(` with a name that is not a literal fails (the build reads the names to give each a stand-in).
+    An app with no groups, or no loader, has nothing to check. texts: {path: text} (the planted cases). -> [errors]"""
+    groups = order.get('groups')
+    if not groups: return []
+    side = {e.get('path'): e.get('side') for e in order.get('slots', {}).get('script', []) if e.get('path')}
+    read = lambda p: texts[p] if texts is not None and p in texts else _read(src, p) if os.path.isfile(os.path.join(src, p)) else None
+    js = [p for p in side if p.endswith('.js') and read(p) is not None]
+    names, loader = {g: set() for g in groups}, set()
+    for p in js:  # the lexer only where it can find something: a group's part (its names), the part that may declare the loader
+        if side[p] in names or re.search(r'function\s+viaGroup\s*\(', read(p)):
+            for name, _ln, _k in _tops(read(p)):
+                if side[p] in names: names[side[p]].add(name)
+                if name == 'viaGroup': loader.add(p)
+    if not loader: return []
+    dyn = order.get('loaderNotLiteral', {}) or {}
+    errs, dyn_seen = [], set()
+    for p in js:
+        text = read(p)
+        if not (_LWORD.search(text) or (side[p] in groups and _ACT.search(text))): continue
+        cv = views(text)
+        for c in loader_calls(text, cv):
+            where_ = f"{p}:{c['line']}: {c['call']}"
+            if c['group'] is None:
+                if p in loader: continue
+                if p in dyn and str(dyn[p]).strip(): dyn_seen.add(p); continue
+                errs.append(f'{where_} names its group by a value, not a literal - a group of order.json "groups" ({", ".join(groups)}) as a string, or the part in order.json "loaderNotLiteral" with the reason'); continue
+            if c['group'] not in groups:
+                errs.append(f"{where_}('{c['group']}', …): \"{c['group']}\" is not a group of order.json \"groups\" ({', '.join(groups)}) - the loader would load nothing and call at once"); continue
+            if c['fn'] == '(alias)' or not (c['call'] in LOADER_NAMED or c['call'].startswith('alias:')): continue
+            if c['fn'] is None:
+                if p not in loader: errs.append(f"{where_}('{c['group']}', …) names its function by a value, not a literal - only the loader ({', '.join(sorted(loader))}) does")
+            elif c['fn'] not in names[c['group']]:
+                at = sorted(g for g, ns in names.items() if c['fn'] in ns)
+                errs.append(f"{where_}('{c['group']}', '{c['fn']}'): {c['fn']} is not declared in a part of the group \"{c['group']}\"" + (f' - it is in the group "{at[0]}"' if at else ' - in no group') + ' (on the site the loader would load the wrong group and call nothing)')
+        if p in dyn:
+            for m in re.finditer(r"""(?<![\w$.])group\s*:\s*(['"`])([^'"`\n]*)\1""", cv[1]):
+                if cv[0][m.start()] != ' ' and m.group(2) not in groups:
+                    errs.append(f"{p}:{text.count(chr(10), 0, m.start()) + 1}: group: '{m.group(2)}' is not a group of order.json \"groups\" (the part's loader calls take their group from it)")
+        if side[p] in groups:
+            for m in _ACT.finditer(cv[0]):
+                if re.search(r'function\s*$', cv[0][max(0, m.start() - 12):m.start()]): continue
+                if not _LIT.match(cv[1], m.end()):
+                    errs.append(f'{p}:{text.count(chr(10), 0, m.start()) + 1}: {m.group(1)}( with a name that is not a literal in a part of the group "{side[p]}" - the build gives each of a group\'s actions a stand-in by its literal name; with none, its button does nothing on the site')
+    for p in sorted(dyn):
+        if not str(dyn[p]).strip(): errs.append(f'order.json "loaderNotLiteral": {p} needs its reason')
+        elif p not in dyn_seen: errs.append(f'order.json "loaderNotLiteral": {p} no longer names a group by a value - take it off the list (it only shrinks)')
+    return errs
+
+
 def same_names(src, order, paths):
     """A name declared at the top level of two script parts (or twice in one): one shared scope, so a second `function` silently
     replaces the first and a second `var` silently shares it; a second `let` / `const` / `class` would stop the page. A known case
@@ -281,7 +451,7 @@ def same_names(src, order, paths):
     seen, errs = {}, []
     for p in paths:
         if not p.endswith('.js'): continue
-        for name, ln, kind in top_names(_read(src, p)):
+        for name, ln, kind in _tops(_read(src, p)):
             seen.setdefault(name, []).append((p, ln, kind))
     known = order.get('sameName', {}) or {}
     for name, where_ in sorted(seen.items()):
@@ -307,6 +477,24 @@ def warnings(src):
         if NEAR < size <= LIGHT:
             out.append(f'{p}: {size:,} bytes, above the {NEAR // 1024} KB warning - {LIGHT - size:,} bytes left to the {LIGHT // 1024} KB light; plan its natural seam')
     return out
+
+
+WHY_DECISION = re.compile(r'(?:^|\s)decisions/\d{4}-\d\d-\d\d-[\w.-]+\.md(?:#[\w.-]+)?')
+
+
+def whole_ceiling(p, e, size):
+    """quality-tools (decisions/2026-12-02-review-quality-review-2.md#Q8, the second quality review's D2): a part marked "whole" is exempt
+    from the light and the warning, so it carries its own ceiling - "ceiling" (bytes: its size when marked plus a margin, about 10%) and
+    "ceilingWhy" (the decision that set or raised it, decisions/<date>-<slug>.md). Above the ceiling fails, as does a "whole" with none.
+    -> [errors]"""
+    c, why = e.get('ceiling'), str(e.get('ceilingWhy', ''))
+    if not isinstance(c, int) or isinstance(c, bool) or c <= 0:
+        return [f'{p}: marked "whole" with no "ceiling" in order.json - a whole part carries its ceiling (bytes: its size now, {size:,}, plus about 10%) and "ceilingWhy" naming the decision']
+    if not WHY_DECISION.search(why):
+        return [f'{p}: its "ceilingWhy" in order.json names no decision (decisions/<date>-<slug>.md) - a whole part\'s ceiling is set and raised only by one']
+    if size > c:
+        return [f'{p}: {size:,} bytes, above its "whole" ceiling of {c:,} ({why.split()[0]}) - cut it at a seam, or raise the ceiling with a decision']
+    return []
 
 
 def check(src):
@@ -335,9 +523,12 @@ def check(src):
         if any(MARKER.match(l.rstrip('\r')) for l in t.split('\n')): errs.append(f'{p}: holds a slot marker (only the page does)')
         if len(t.encode('utf-8')) > LIGHT and not p.startswith(gdir + '/') and not str(e.get('whole', '')).strip():
             errs.append(f'{p}: {len(t.encode()):,} bytes, above the ~{LIGHT // 1024} KB light - split it at a natural seam, or mark it "whole" with the reason')
+        if str(e.get('whole', '')).strip():  # quality-tools (D2): a "whole" part carries its ceiling, raised only by a decision
+            errs += whole_ceiling(p, e, len(t.encode('utf-8')))
     errs += unknown_props(src, [page_path] + [p for p in paths if p and os.path.isfile(os.path.join(src, p))])
     errs += same_names(src, order, [e.get('path') for e in order.get('slots', {}).get('script', []) if e.get('path') and os.path.isfile(os.path.join(src, e['path']))])
     errs += sides(order)[0] + group_refs(src, order)  # diet-mechanism: every part's side, and no direct call from the main script into a group
+    errs += loader_refs(src, order)  # quality-tools (A7): a loader call's group and function match; a group's actions by literal names
     # orphans: every file is the page, a part, order.json, the generated hashes, or outside the join on purpose ("outside")
     known = set(paths) | {page_path, 'order.json', f'{gdir}/{HASHES}'}
     for root, dirs, names in os.walk(src):

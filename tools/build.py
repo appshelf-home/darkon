@@ -433,7 +433,8 @@ def install_page(srcdir, minify=True):
 # source in darkon/brochure/page (beside the app's src/; in the public tree brochure/page beside src/, app.json publicPaths), built here
 # with the site so the test address and the live site carry it with the app. The page gets the install markers (site_page), its own look
 # (about.css, minified), the photo credits (credits.html, written by brochure/page/make.py from the showcase set's CREDITS.md), the app's
-# version and the copyright years; its shots (img/, written by make.py from brochure/shots) go to about-img/ as they are.
+# version and the copyright years; its shots (img/, written by make.py from brochure/shots) go to about-img/ as they are, each name with its
+# content's hash (brochure-round18, about_name).
 ABOUT_IMG = 'about-img'
 
 
@@ -465,7 +466,17 @@ def about_page(srcdir, s, version, minify=True):
     have = sorted(os.listdir(os.path.join(d, 'img')))
     assert used and set(used) <= set(have), f'about.html: shots missing in brochure/page/img: {sorted(set(used) - set(have))[:6]} (python3 darkon/brochure/page/make.py)'
     assert set(have) <= set(used), f'brochure/page/img holds shots the page does not use: {sorted(set(have) - set(used))[:6]} (make.py removes them)'
-    return page, [(os.path.join(d, 'img', n), ABOUT_IMG + '/' + n) for n in have]
+    # brochure-round18 (item 12; phone round 18 G192: a phone kept earlier shots under the same names): every shot's name on the site carries
+    # its content's hash (about_name), so a new shot is a new address and a phone that saw an earlier page loads it
+    named = {n: about_name(n, open(os.path.join(d, 'img', n), 'rb').read()) for n in have}
+    page = re.sub(ABOUT_IMG + r'/([\w.-]+)', lambda m: ABOUT_IMG + '/' + named[m.group(1)], page)
+    return page, [(os.path.join(d, 'img', n), ABOUT_IMG + '/' + named[n]) for n in have]
+
+
+def about_name(n, body):
+    """a shot's name on the site: <name>.<the first 10 hex digits of its content's SHA-256>.<ext> (brochure-round18, item 12)"""
+    stem, ext = os.path.splitext(n)
+    return f'{stem}.{hashlib.sha256(body).hexdigest()[:10]}{ext}'
 
 
 def about_test(srcdir, page):
@@ -485,6 +496,21 @@ def related_test(srcdir, text):
     for a in m.get('related_applications', []):
         if a.get('platform') == 'webapp': a['url'] = re.sub(r'^https://', 'https://' + pre, a['url'])
     return json.dumps(m, ensure_ascii=False, indent=2) + '\n'
+
+
+def pages_check(sw, names):
+    """quality-tools (decisions/2026-12-02-review-quality-review-2.md#Q8, the second quality review's A5): the worker answers a navigation
+    with the app's shell unless the path's last segment is in sw.js PAGES ({'/name': './file'}), so every page of the site must be there.
+    Fails when an .html or .txt at the ZIP's root other than index.html is no PAGES entry's file, and when an entry names a file the ZIP
+    lacks. -> [errors]"""
+    m = re.search(r'\bconst\s+PAGES\s*=\s*\{([^}]*)\}', sw)
+    if not m: return ['sw.js: no `const PAGES = {...}` (the worker\'s pages) to check the site\'s pages against']
+    pages = dict(re.findall(r"""['"](/[^'"]*)['"]\s*:\s*['"]\./([^'"]+)['"]""", m.group(1)))
+    root = {n for n in names if '/' not in n}
+    errs = [f'{n}: a page at the ZIP\'s root with no entry in sw.js PAGES - the worker would answer it with the app (add \'/{n.rsplit(".", 1)[0]}\' and \'/{n}\')'
+            for n in sorted(root) if n.endswith(('.html', '.txt')) and n != 'index.html' and n not in pages.values()]
+    errs += [f'sw.js PAGES {k}: names ./{f}, a file the ZIP lacks' for k, f in sorted(pages.items()) if f not in names]
+    return errs
 
 
 class FixedZip:
@@ -577,6 +603,8 @@ def main():
             # round13-fixes: Samsung's manifest named as the test one; the iPhone's icon (items 1, 4) with the same strip
             z.writestr('site-test/manifest-samsung.json', related_test(srcdir, testmarks.test_manifest(samsungmanifest.samsung_manifest(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read()))).encode('utf-8'))
             if 'apple-touch-icon.png' in icons: z.writestr('site-test/apple-touch-icon.png', testmarks.mark_icon(icons['apple-touch-icon.png']))
+        perrs = pages_check(sw, [n for n, _d in z.entries])  # quality-tools (A5): the worker's pages are the site's pages
+        if perrs: sys.exit('the site\'s pages and the worker\'s PAGES differ:\n' + '\n'.join(perrs))
         with open(out, 'wb') as f: f.write(z.bytes())
         if pmap: json.dump(pmap, open(os.path.join(os.path.dirname(os.path.abspath(out)), 'index.html.map'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))  # beside the ZIP, never in it
         for n, _b, gmap in gfiles: json.dump(gmap, open(os.path.join(os.path.dirname(os.path.abspath(out)), n + '.map'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))  # diet-mechanism: each group's map, the same way

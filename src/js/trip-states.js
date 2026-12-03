@@ -34,11 +34,13 @@ function datesPassed(start, end) { return isIso(start) && isIso(end) && end >= s
 // past-dates-fix (11.81.1; decisions 2026-12-01 · Review of night chain steps 1-2, Q1 item 1): the one rule for "a dated item outside the
 // trip's days" - only a trip with fixed dates (real, not day numbers); a travel by its date, a program line by its date, a hotel by its nights
 // (checkIn <= night < checkOut). It only names them (the draft's warning row); it decides nothing and blocks nothing. [{ kind, name, a, b }]
-function datesOutside(t) { const S = t && t.start, E = t && t.end, out = [];
-  if (!isIso(S) || !isIso(E) || isVirt(S) || E < S) return out; const off = x => isIso(x) && (x < S || x > E);
-  (t.travels || []).forEach(f => { if (f && off(f.date)) out.push({ kind: 'travel', name: travelTitle(f), a: f.date }); });
-  (t.lodging || []).forEach(l => { if (l && isIso(l.checkIn) && isIso(l.checkOut) && l.checkOut > l.checkIn && (l.checkIn < S || isoAdd(l.checkOut, -1) > E)) out.push({ kind: 'lodging', name: l.name || '', a: l.checkIn, b: l.checkOut }); });
-  (t.schedule || []).forEach(x => { if (x && off(x.date)) out.push({ kind: 'schedule', name: x.title || '', a: x.date }); });
+// o (plan-check, 11.83.0): a saved trip's check - its days' first and last date (S, E: by day numbers in a trip with no dates) and its
+// effective program (sched: my changes over the group's lines); the draft passes none, so a draft with no fixed dates has no row
+function datesOutside(t, o) { const S = o ? o.S : t && t.start, E = o ? o.E : t && t.end, out = [];
+  if (!isIso(S) || !isIso(E) || (!o && isVirt(S)) || E < S) return out; const off = x => isIso(x) && (x < S || x > E);
+  (t.travels || []).forEach(f => { if (f && off(f.date)) out.push({ kind: 'travel', id: f.id, name: travelTitle(f), a: f.date }); });
+  (t.lodging || []).forEach(l => { if (l && isIso(l.checkIn) && isIso(l.checkOut) && l.checkOut > l.checkIn && (l.checkIn < S || isoAdd(l.checkOut, -1) > E)) out.push({ kind: 'lodging', id: l.id, name: l.name || '', a: l.checkIn, b: l.checkOut }); });
+  ((o && o.sched) || t.schedule || []).forEach(x => { if (x && off(x.date)) out.push({ kind: 'schedule', id: x.id, name: x.title || '', a: x.date }); });
   return out; }
 // o: { act } (the draft: its own action, no form) or { on } (the editor: the form's reaction)
 function pastRowHTML(F, start, end, v, o) {

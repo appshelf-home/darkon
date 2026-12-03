@@ -62,7 +62,7 @@ function renderDraftScreen() {
   html += `<div class="dr-dock">${MAP_AVAILABLE && all.length ? `<div class="view-toggle seg" role="group">${[['list', 'view_agenda', 'רשימה'], ['map', 'map', 'מפה']].map(([v, ic, w]) => `<button type="button" data-act="draft.drView" data-v="${v}" data-active="${v === dMode}" aria-pressed="${v === dMode}" aria-label="${w}">${msi(ic, { size: 18 })}<span class="vt-l">${w}</span></button>`).join('')}</div>` : ''}${past && !draftPastOk() ? `<p class="dr-need" id="drNeed">${warnIc()} ${pastNeedText(draftView.past, true)}</p>` : `<button class="btn-nav draft-ok" id="drOk" data-act="draft.drOk">${msi('done_all', { size: 18 })}${draftOkText(onAll, all.length)}</button>`}</div>`; // the pinned bottom bar (no floating list ⇄ map button); past-trips: no approval before the choice - one line in its place, as a blocked save says why
   main.innerHTML = html; if (past) fmFit(main.querySelector('#pastRow'));
   { const e = screenTop(), tools = e && e.tab === 'draft' && e.el.querySelector('.screen-tools'); // the head after scrolling: ⓘ and the improvement round as Claude's icon button
-    if (tools) tools.innerHTML = `${tipI('draft.what')}<button type="button" class="top-ic dr-cl" data-act="draft.drRound" aria-label="${escH(TX.claude.round.btn)}" title="${escH(TX.claude.round.btn)}">${claudeMark({ size: 22 })}</button>`; }
+    if (tools) tools.innerHTML = `${tipI('draft.what')}<button type="button" class="top-ic dr-cl" data-act="draft.drRound" aria-label="${escH(TX.claude.round.btn)}" title="${escH(TX.claude.round.btn)}">${claudeMark({ size: 22 })}</button><button type="button" class="top-ic dr-del" id="drDropTop" data-act="draft.drDrop" aria-label="זריקת הטיוטה" title="זריקת הטיוטה">${msi('delete')}</button>`; } // round18-fixes (G181): a way out at the head, the same check as "לוותר על הייבוא" below
   draftScreenCtl(shown, layerChips);
   if (MAP_AVAILABLE && dMode === 'map' && all.length) renderDraftMap(shown.concat(all.filter(x => x.locked && !shown.includes(x) && selOn(FILTER.draft.srcs, x.src)))); // 4.45.0: hotels stay through layer filters (as on every map) but follow the destination chips
 }
@@ -206,7 +206,7 @@ function applyDraftToDest(D, dp) {
   const d = DESTS[dp.id]; if (!d) return 0; const who = STATE.settings.deviceName || '', at = Date.now(); let n = 0;
   (dp.places || []).forEach(p => { const key = dp.id + ':' + p.id, gid = d.idBase + p.id;
     if (D.off[key]) { STATE.edits.status[gid] = { s: 'skip', note: 'הורד בטיוטה', at, who }; n++; return; }
-    const fx = sgDraftCarry(D, key), dpl = fx && d.places.find(q => q.id === p.id); if (dpl) { dpl.aiFix = fx; saveDests(); } // ai-fix-mine (Q5): what is still open waits on the place
+    const fx = sgDraftCarry(D, key, dp.id), dpl = fx && d.places.find(q => q.id === p.id); if (dpl) { dpl.aiFix = fx; saveDests(); } // ai-fix-mine (Q5): what is still open waits on the place
     const f = D.fix[key]; if (!f) return; const data = {};
     Object.entries(f).forEach(([k, v]) => { if (!EDIT_FIELDS.includes(k) && k !== 'coordSource') return; data[k] = k === 'layer' ? d.idBase + Number(v) : (v === null ? undefined : v); });
     if (Object.keys(data).length) { STATE.edits.places[gid] = { op: 'edit', data, at, who }; n++; } });

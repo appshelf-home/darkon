@@ -19,7 +19,7 @@ function hiddenGroups() { // phone-round-2b-fixes P7 (G55, 11.23.2): one rule - 
   if (trip.length) out.push({ kind: 'trip', places: trip, layers: [] });
   return out;
 }
-function hiddenCount() { return hiddenGroups().reduce((n, g) => n + g.places.length + g.layers.length + (g.moved || []).length, 0); }
+function hiddenCount() { return hiddenGroups().reduce((n, g) => n + g.places.length + g.layers.length + (g.moved || []).length, 0) + planCheckOkCount(); } // plan-check (Q5-Q6): the plan's approved findings count too
 function hiddenMovedRow(p) { const st = STATE.edits.status[p.id] || {}, t = STATE.trips[st.trip], L = layerDef(p.layer);
   return `<div class="card hid-card"><div class="card-top"><div><h3><span class="dd-dot" style="background:${L.color || 'var(--outline-variant)'}"></span>${msi('hotel', { size: 18, cls: 'msi-in' })} ${escH(placeLabel(p))}</h3><div class="sub">${msi('luggage', { size: 16, cls: 'msi-in' })} עבר לטיול ${t ? escH(String(t.name).split(' · ')[0]) : ''} - מלון תמיד שייך לטיול</div></div></div></div>`; }
 function hiddenPlaceRow(p, trip) { const L = layerDef(p.layer), why = isGoneStatus(p.status) ? `<span class="badge st-why">${statusHTML(p.status, { size: 16 })}</span>` : '';
@@ -30,12 +30,12 @@ function hiddenLayerRow(l) { const n = POINTS.filter(p => p.layer === l.id).leng
   return `<div class="card hid-card"><div class="card-top"><div><h3><span class="dd-dot" style="background:${l.color}"></span>שכבה: ${escH(l.name)}</h3><div class="sub">${n} מקומות</div></div></div>
     <div class="brow card-actions"><button class="btn-nav" data-act="hidden.back" data-v="l:${l.id}">${msi('visibility', { size: 18 })} החזרה</button></div></div>`; }
 function renderHiddenScreen() {
-  const G = hiddenGroups(), t = hasTrip() ? activeTripObj() : null;
+  const G = hiddenGroups(), t = hasTrip() ? activeTripObj() : null, pc = planCheckHiddenHTML(); // plan-check (Q6): "ממצאים שאישרתי", last
   document.getElementById('main').innerHTML = `<div class="section-head"><h2>${SY.hide} מוסתרים</h2><p>מקומות ושכבות שלא מוצגים ברשימות ובמפה. "החזרה" מציגה אותם שוב.</p></div>`
     + (G.length ? G.map(g => g.kind === 'trip'
       ? `<h3 class="lyr-h">${msi('luggage', { cls: 'msi-in' })} רק בטיול ${t ? escH(t.name) : ''}</h3>${g.places.length > 1 ? `<button type="button" class="sh-secondary hid-all" data-act="hidden.backTrip">${msi('visibility', { size: 18 })} החזרת כולם (${g.places.length})</button>` : ''}${g.places.map(p => hiddenPlaceRow(p, true)).join('')}`
-      : `<h3 class="lyr-h">${g.dest ? escH(withFlag(destFlag(g.dest), destName(g.dest))) : `${msi('luggage', { cls: 'msi-in' })} מקומות של הטיול, בלי יעד`}</h3>${g.layers.map(hiddenLayerRow).join('')}${g.places.map(p => hiddenPlaceRow(p)).join('')}${(g.moved || []).map(hiddenMovedRow).join('')}`).join('')
-      : emptyHTML(msi('visibility_off'), 'מה שמסתירים יופיע כאן, עם הדרך להחזיר אותו.', '', 'אין מוסתרים'));
+      : `<h3 class="lyr-h">${g.dest ? escH(withFlag(destFlag(g.dest), destName(g.dest))) : `${msi('luggage', { cls: 'msi-in' })} מקומות של הטיול, בלי יעד`}</h3>${g.layers.map(hiddenLayerRow).join('')}${g.places.map(p => hiddenPlaceRow(p)).join('')}${(g.moved || []).map(hiddenMovedRow).join('')}`).join('') + pc
+      : pc || emptyHTML(msi('visibility_off'), 'מה שמסתירים יופיע כאן, עם הדרך להחזיר אותו.', '', 'אין מוסתרים'));
 }
 // a place comes back: its reason leaves (or "פתוח שוב" over a reason that came in the destination's file), and the trip's own hiding
 function placeUnhide(p, td) { const who = STATE.settings.deviceName || '';

@@ -52,7 +52,7 @@ function mapDispose(map) {
   if (M3.l2 === map) groupFn('special-maps', 'm3Lost')(); // diet-groups: M3 is set only by its group // map-3d: the 3D view over it goes with it
   Object.keys(MAPS).forEach(id => { const r = MAPS[id]; if (r.map !== map) return; if (r.clu) clearTimeout(r.clu.t); delete MAPS[id];
     const host = document.getElementById(id); if (!host || !host.isConnected) { const lg = document.getElementById(id + '-legend'); if (lg) lg.remove(); } });
-  Object.keys(DISC_MAPS).forEach(id => { const d = DISC_MAPS[id]; if (d.map === map) { DISC_LAST[id] = d.last; delete DISC_MAPS[id]; } });
+  Object.keys(DISC_MAPS).forEach(id => { const d = DISC_MAPS[id]; if (d.map === map) { DISC_LAST[id] = d.last; if (d.along) discKeepAlong(id, d); delete DISC_MAPS[id]; } }); // round18-found: a drive's search waits for its map drawn again
   Object.keys(fmLocMaps).forEach(id => { if (fmLocMaps[id].map === map) delete fmLocMaps[id]; });
   if (MEAS && MEAS.map === map) { measWipe(MEAS); MEAS.map = null; } // the measurement itself follows its screen (measAfterRender)
   const c = map.getContainer(), fl = c && c.parentElement && c.parentElement.querySelector(':scope > .map-float'); if (fl && fl.parentElement.id) closeFloatCard(fl.parentElement.id);
@@ -106,10 +106,13 @@ function mapMake(containerId, o) {
   // a pin: its tap is the floating card (or the screen's own onTap); the map widens to it until the first view is set
   M.pin = (p, coord, iconOpts, onTap) => { const mk = L.marker([coord.lat, coord.lng], { icon: pinDivIcon(p, iconOpts) }).addTo(map);
     mk.on('click', () => pinTap(containerId, p.id) || (onTap ? onTap(p) : showMapCard(containerId, o.card, p))); regMarker(containerId, p.id, mk); return mk; };
-  M.grow = coord => { M.bounds.push([coord.lat, coord.lng]); M.placed++; if (!restore && (M.placed === 1 || M.placed % 5 === 0)) map.fitBounds(M.bounds, { padding: [30, 30], maxZoom: 16 }); };
+  // round18-found: o.fit === false - every pin is known at once (a page for people): grow only collects and the caller sets the view once, without
+  // animation; each fit here is an animated zoom queued for the next frame, and a burst of them overruled the last one (the page opened on its first place)
+  const fits = !restore && o.fit !== false;
+  M.grow = coord => { M.bounds.push([coord.lat, coord.lng]); M.placed++; if (fits && (M.placed === 1 || M.placed % 5 === 0)) map.fitBounds(M.bounds, { padding: [30, 30], maxZoom: 16 }); };
   M.finish = empty => { const l = document.getElementById(containerId + '-loading'); if (l) l.remove();
     if (!M.bounds.length) { if (empty) el.insertAdjacentHTML('beforeend', `<div class="map-empty-msg">${empty}</div>`); }
-    else if (!restore) map.fitBounds(M.bounds, { padding: [30, 30], maxZoom: 16 }); };
+    else if (fits) map.fitBounds(M.bounds, { padding: [30, 30], maxZoom: 16 }); };
   return M;
 }
 // 7.1.0 (ש10): "📍 12 מתוך 40 על המפה" on a map while addresses are found - the one component; a tap explains (once, kept)

@@ -29,6 +29,9 @@ const cvMine = () => STATE.countries || {};
 const cvHasAny = () => cvTrips().length > 0 || Object.keys(cvMine()).length > 0;
 // diet-groups: "מדינות שביקרנו" needs the world's borders (read once, after the first screen) and the countries' count - both in the
 // memories group; until the group is in, the line shows its name (as it did before the borders were read) and the group comes quietly
+// countries-line-under: the line's late draw (the group in, the borders read) reaches every screen it is on - the screen on top now, and
+// a screen beneath a full screen opened meanwhile on that screen's return (it was kept as it was drawn, with the line's name)
+function cvLineLate() { screensUnderStale('.cv-line'); if (document.querySelector('#main .cv-line')) redrawSoon(); }
 function cvLineG(all) { if (groupHas('memories')) return groupFn('memories', 'cvLineHTML')(all);
-  if (!cvLineG.t) cvLineG.t = setTimeout(() => needGroup('memories').then(ok => { if (ok && document.querySelector('.cv-line')) redrawSoon(); }), 900);
+  if (!cvLineG.t) cvLineG.t = setTimeout(() => needGroup('memories').then(ok => ok && groupFn('memories', 'cvLoad')()).then(w => w !== false && cvLineLate()), 900); // the group, then the borders: the line drawn once, with its count
   return `<button type="button" class="cv-line t-wrap${all ? ' cv-top' : ''}" data-act="cv.open">${msi('language', { size: 20 })}<span>מדינות שביקרנו</span>${entGo()}</button>`; }

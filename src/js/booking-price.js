@@ -116,7 +116,7 @@ function bpPlaceFields(F, resv, price, dest) { const r = bpResv(resv), p = bpPri
     + `<div class="bp-sub" data-bp="level"${show('level')}>${fmChips(F, 'plevel', { label: 'רמת מחיר', value: p.level ? String(p.level) : '2', options: [1, 2, 3, 4].map(n => [String(n), PRICE_LEVEL[n]]) })}</div>`
     + `<div class="bp-sub" data-bp="amount"${show('amount')}><div class="sh-times">${fmText(F, 'pamt', { label: 'סכום', value: p.amount || '', inputmode: 'decimal', dir: 'ltr', max: 12, placeholder: '0' })}${bpCurField(F, 'pcur', p.currency || bpDestCur(dest))}</div>`
     + fmChips(F, 'pper', { label: 'עבור', value: p.per || 'person', options: Object.entries(PRICE_PER) })
-    + `${p.checkedAt ? `<small class="sh-hint fm-hint bp-when">נכון ל-${p.checkedAt}${SEP}משתנה כשמשנים את הסכום</small>` : ''}</div>`
+    + `${p.checkedAt ? `<small class="sh-hint fm-hint bp-when">נכון ל-${escH(p.checkedAt)}${SEP}משתנה כשמשנים את הסכום</small>` : ''}</div>`
     + fmText(F, 'pnote', { label: 'הערה על המחיר', value: p.note, para: true, rows: 2 }); }
 function bpShowKind(F, v) { const r = fmRoot(F); ['level', 'amount'].forEach(k => { const w = r.querySelector(`[data-bp="${CSS.escape(k)}"]`); if (w) w.hidden = v !== k; }); fmFit(r); }
 // what the place editor saves: { reservation, price } in the stored form, or an error { id, msg }

@@ -146,7 +146,7 @@ function cvCalc() { stashActive(); const trips = cvTrips(), mine = cvMine();
   CV.sig = sig; return (CV.calc = { list, n: list.length, conts: conts.size, has: new Set(list.map(e => e.cc)) }); }
 // the line (Q1): the trips screen's "זיכרונות" header and the top of "כל הזיכרונות"; N once the borders are read (a late read draws again)
 function cvLineHTML(all) { const C = CV.W || CV.st === 'fail' ? cvCalc() : null;
-  if (!C && !CV.t) CV.t = setTimeout(() => cvLoad().then(() => { CV.t = 0; if (document.querySelector('.cv-line')) redrawSoon(); }), 900); // once: after the first screen is drawn
+  if (!C && !CV.t) CV.t = setTimeout(() => cvLoad().then(() => { CV.t = 0; cvLineLate(); }), 900); // once: after the first screen is drawn; every screen the line is on (countries-line-under)
   if (!all && C && !C.n && !cvTrips().length) return '';
   const t = C && C.n ? (C.n === 1 ? 'ביקרנו במדינה אחת' : `ביקרנו ב־<bdi>${C.n}</bdi> מדינות`) : 'מדינות שביקרנו';
   return `<button type="button" class="cv-line t-wrap${all ? ' cv-top' : ''}" data-act="cv.open">${msi('language', { size: 20 })}<span>${t}</span>${entGo()}</button>`; }

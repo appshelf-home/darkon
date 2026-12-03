@@ -3,6 +3,12 @@ const DISC = { items: {}, searches: [], imgs: [], loaded: false };
 const DISC_CACHE = REG_BY.disc.where.cache[0], DISC_IMG_CACHE = REG_BY.disc.where.cache[1], DISC_DOC = 'https://darkon.local/disc-v1.json', DISC_IMG_MAX = 20e6, DISC_ITEMS_MAX = 6000;
 const DISC_MAPS = {}; // containerId -> { map, ctx, markers, last: {lat,lng,r}, busy }
 const DISC_LAST = {}; // 10.11.0: containerId -> the area last searched there, kept when its map is disposed (the next map of that container starts from it)
+// round18-found: containerId -> a drive's search whose map was disposed by a redraw (a cover arriving, rerenderKeepingMap, any render): the same
+// day's map drawn again in that redraw takes it (discAttach); a redraw that draws no such map (the day closed, its list view, another screen) left
+// the day - the next task of the event loop drops it, and its search, finding no map of its own, stops (alongSearch's cur())
+const DISC_KEEP = {};
+function discKeepAlong(hostId, d) { if (d.wait) { d.wait.done(); d.wait = null; } const A = d.along; DISC_KEEP[hostId] = A;
+  setTimeout(() => { if (DISC_KEEP[hostId] === A) delete DISC_KEEP[hostId]; }, 0); }
 function discOn() { return !!DEV.disc; }
 function setDiscOn(v) { devSet({ disc: !!v }); }
 async function discLoad() {
@@ -25,7 +31,8 @@ function discWikiUrlFor(p) { if (p.src && p.src.url) return p.src.url; const it 
 function discAttach(hostId, map, ctx, hostEl) {
   const host = hostEl || document.getElementById(hostId); if (!host || !map) return;
   const old = DISC_MAPS[hostId]; if (old && old.map === map) { discAlongGo(hostId); return; }
-  DISC_MAPS[hostId] = { map, ctx, markers: [], last: old ? old.last : DISC_LAST[hostId], busy: !!(old && old.along && old.along.busy), host, along: old ? old.along : null }; // along-drive: a map drawn again keeps its drive's search
+  const along = old ? old.along : DISC_KEEP[hostId] || null; delete DISC_KEEP[hostId];
+  DISC_MAPS[hostId] = { map, ctx, markers: [], last: old ? old.last : DISC_LAST[hostId], busy: !!(along && along.busy), host, along }; // along-drive: a map drawn again keeps its drive's search (round18-found: also when the old map went first - DISC_KEEP)
   discAlongGo(hostId);
   let btn = host.querySelector(':scope > .disc-btn');
   if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'disc-btn'; btn.innerHTML = msi('auto_stories'); btn.title = 'מה יש כאן'; btn.setAttribute('aria-label', 'מה יש כאן'); btn.dataset.act = 'disc.toggle'; host.appendChild(btn); mapCtl(btn); }

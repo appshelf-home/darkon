@@ -60,7 +60,7 @@ async function worldPolygons(bb) {
 function geoKey(id, kind, bb) { return `schem:${id}:${kind}:${bb.map(v => v.toFixed(3)).join(',')}`; }
 const GEO_BUSY = new Map();
 async function ensureSchemData(id, kind, items, pad) { // pad: the margin around the items (the trip picture asks its map box's corners with a small one, P8)
-  if (!items.length) return null; const bb = bboxOfItems(items, pad || (kind === 'city' ? 0.35 : 0.2)), key = geoKey(id, kind, bb);
+  items = items.filter(x => x && llOk(x.c)); if (!items.length) return null; const bb = bboxOfItems(items, pad || (kind === 'city' ? 0.35 : 0.2)), key = geoKey(id, kind, bb);
   const have = await GEO_DB.get(key);
   if (have) { // 4.37.4: a background that arrived only in part is completed later, quietly (at most every 10 minutes)
     if ((have.partial || []).length && svcOnline() && !GEO_BUSY.has(key) && Date.now() - (have.tried || have.at) > 600000) {

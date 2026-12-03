@@ -19,7 +19,9 @@ const MERC = {
   lat: y => { const n = Math.PI - 2 * Math.PI * y; return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); },
 };
 // a Web-Mercator fit of points into a w×h box (x(lng) / y(lat)); minKm (11.24.0, pic-frame-fit): the box's shorter side spans at least that
+// bad-coords (Q2, B1): only points that pass llOk count (a point of the wrong shape never makes the fit NaN); none - the fit stands on 0, 0
 function mercFit(cs, w, h, pad, maxZoom, minKm) {
+  cs = cs.filter(llOk); if (!cs.length) cs = [{ lat: 0, lng: 0 }];
   const xs = cs.map(c => MERC.x(c.lng)), ys = cs.map(c => MERC.y(c.lat));
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const Amax = 256 * Math.pow(2, maxZoom == null ? 16 : maxZoom);
@@ -29,6 +31,7 @@ function mercFit(cs, w, h, pad, maxZoom, minKm) {
   return { A, cx, cy, w, h, x: lng => w / 2 + (MERC.x(lng) - cx) * A, y: lat => h / 2 + (MERC.y(lat) - cy) * A,
     lngAt: px => MERC.lng(cx + (px - w / 2) / A), latAt: py => MERC.lat(cy + (py - h / 2) / A), kmPerPx: 40075 * Math.cos(MERC.lat(cy) * Math.PI / 180) / A };
 }
+function fitOk(f) { return !!f && [f.A, f.cx, f.cy].every(Number.isFinite); }
 function median(a) { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 // the main concentration of a city trip; points far from it don't stretch the frame
 function mainCluster(items) {
@@ -88,8 +91,10 @@ async function loadTileImg(url, svc) { const prov = svcProvOfUrl(url); if (!prov
 // the relief drawn on the phone on top, like the screen (relief-phone: reliefInto, from Mapterhorn's heights). Topographic and satellite stay the provider's own tiles. Counted in the trip's budget.
 // 9.1.1 (12ג-6): the tile grid of a drawn map picture, once - which tiles cover the box at a zoom that fits the limit, and
 // where each tile lands; the vector tiles (vtRenderInto) and the image tiles (renderTileImage) use it
+// bad-coords (Q2, B1): a fit or a zoom that is not finite gives no grid - the loop below never runs for ever (a NaN zoom never reaches z <= 1)
 function tileGrid(fit, x0, y0, w, h, z, per, limit) {
-  const wx0 = fit.cx + (x0 - fit.w / 2) / fit.A, wx1 = fit.cx + (x0 + w - fit.w / 2) / fit.A, wy0 = fit.cy + (y0 - fit.h / 2) / fit.A, wy1 = fit.cy + (y0 + h - fit.h / 2) / fit.A;
+  if (!fitOk(fit) || !Number.isFinite(z)) return { z: 0, N: 1, cells: [], px: () => 0, py: () => 0 };
+  z = Math.min(z, 30); const wx0 = fit.cx + (x0 - fit.w / 2) / fit.A, wx1 = fit.cx + (x0 + w - fit.w / 2) / fit.A, wy0 = fit.cy + (y0 - fit.h / 2) / fit.A, wy1 = fit.cy + (y0 + h - fit.h / 2) / fit.A;
   let N, tx0, tx1, ty0, ty1;
   for (;;) { N = 2 ** z; tx0 = Math.floor(wx0 * N); tx1 = Math.floor(wx1 * N); ty0 = Math.max(0, Math.floor(wy0 * N)); ty1 = Math.min(N - 1, Math.floor(wy1 * N));
     if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) * per <= limit || z <= 1) break; z--; }
@@ -111,6 +116,7 @@ async function vtRenderInto(ctx, fit, x0, y0, w, h, scale, svc, onProg, opts) {
 }
 // region [x0, x0+w] × [y0, y0+h] in the fit's own pixels, drawn at `scale` (2.4 ≈ 200dpi on A3 for a 1000-wide picture)
 async function renderTileImage(fit, x0, y0, w, h, scale, typeId, onProg, opts) {
+  if (!fitOk(fit)) return null; // bad-coords (B1): no picture for a fit that is not finite
   opts = opts || {}; const svc = opts.svc || 'picTiles', vec = typeId === 'osm' || typeId === 'relief' || typeId === 'he', relief = typeId === 'relief' || typeId === '__hs'; // hebrew-map: its picture is the same vector drawing; '__hs': the relief alone (a route background's)
   const cv = document.createElement('canvas'); cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#F2EFE9'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -157,7 +163,8 @@ function joinRings(ways) {
     rings.push(r); }
   return rings;
 }
-function bboxOfItems(items, padFrac) { const la = items.map(x => x.c.lat), ln = items.map(x => x.c.lng); let s = Math.min(...la), n = Math.max(...la), w = Math.min(...ln), e = Math.max(...ln);
+function bboxOfItems(items, padFrac) { items = items.filter(x => llOk(x.c)); if (!items.length) items = [{ c: { lat: 0, lng: 0 } }]; // bad-coords (B1): only points of the right shape
+  const la = items.map(x => x.c.lat), ln = items.map(x => x.c.lng); let s = Math.min(...la), n = Math.max(...la), w = Math.min(...ln), e = Math.max(...ln);
   const p = padFrac || 0.25, dy = Math.max(n - s, 0.01) * p, dx = Math.max(e - w, 0.01) * p; return [s - dy, w - dx, n + dy, e + dx]; }
 function heName(t) { return (t && (t['name:he'] || t.name || t['name:en'])) || ''; }
 // the same features fetchSchemData's Overpass path makes (water, park, river, road1-3, rail, metro, area / land is separate, country, city, np)

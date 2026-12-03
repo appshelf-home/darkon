@@ -68,7 +68,7 @@ async function receiveSharedFiles() {
   let names = [];
   try { const c = await regCache(REG_BY.shareInbox.where.cache[0]); const keys = await c.keys();
     for (const k of keys) { const r = await c.match(k); const nm = decodeURIComponent(r.headers.get('X-Name') || ''); names.push(nm);
-      const data = parseAppText(await r.text()).data; await c.delete(k); if (data && openIncoming(data, 'share')) return; }
+      const data = parseAppText(await r.text()).data; await c.delete(k); if (data) { openOutside(data, 'משיתוף'); return; } } // hostile-hour (Q4): only after the tap
   } catch (e) {}
   showToast(names.length ? `הקובץ ${names[0] || ''} לא נראה כמו קובץ של ${APP.appTitle}` : 'לא הגיע קובץ. אפשר לנסות שוב, או "ייבוא קובץ" במסך הטיולים');
 }
@@ -221,5 +221,18 @@ act('review.go', c => { const F = fmOf(c.el); if (!F) return; const { rows, o, f
   showUndoToast(`מוזגו ${n} עריכות מ${from}`); });
 // diet-groups (11.62.0; moved from startup.js): an app file shared as text, and files opened with the installed app (file_handlers) -
 // startup.js reaches them through the loader (the group waits before the first screen for a share start)
-function sharedTextIn(text) { const d = parseAppText(text).data; if (!d || !openIncoming(d, 'share')) showToast('הטקסט ששותף לא נראה כמו קובץ של ' + APP.appTitle); }
+// hostile-hour (decisions 2026-12-02 · Review of `quality-review-2`, Q4): an app file that arrives from outside the app - the address's ?text= (a link,
+// or Samsung Internet's GET share, which cannot be told apart) and the worker's share POST - is neither opened nor stored until the user
+// confirms it in a window naming where it came from, its kind and its name; after the tap it goes to openIncoming as before
+function inKindName(d) { const tn = id => { const t = STATE.trips[id]; return t ? String(t.name).split(' · ')[0] : ''; }, sig = String(d.signature || '').split(' · ')[0];
+  if (d.parts) return ['גיבוי', d.device || sig];
+  if (d.kind === 'memento-art') return ['גרסה מאוירת של תמונת טיול', tn((d.memento || d).tripId) || sig];
+  if (d.kind === 'proposal') return ['הצעת לו״ז', tn(d.tripId) || sig];
+  if (d.round) return ['סבב שיפור', String((d.trip || {}).name || ((d.destination || {}).meta || {}).name || sig).split(' · ')[0]];
+  if (d.kind === 'trip') return ['טיול', String((d.trip || {}).name || sig).split(' · ')[0]];
+  if (d.kind === 'destination') return ['יעד', ((d.destination || {}).meta || {}).name || sig];
+  return ['קובץ', sig]; }
+function openOutside(d, from) { const [k, n] = inKindName(d);
+  askSure({ ic: 'inbox', fill: true, ok: 'לפתוח', title: 'התקבל קובץ ' + from, text: escH(k + (n ? SEP + n : '') + '. לפתוח אותו?') }, () => openIncoming(d, 'share')); }
+function sharedTextIn(text) { const d = parseAppText(text).data; if (!d) showToast('הטקסט ששותף לא נראה כמו קובץ של ' + APP.appTitle); else openOutside(d, 'מקישור או משיתוף'); }
 async function launchFilesIn(files) { for (const fh of (files || [])) { try { const f = await fh.getFile(); const d = parseAppText(await f.text()).data; if (d && openIncoming(d, 'launch')) return; } catch (e) {} } }

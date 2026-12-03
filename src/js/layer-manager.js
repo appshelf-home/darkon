@@ -331,6 +331,9 @@ function screenRemove(e) {
   activeTab = e.prevTab; document.body.classList.toggle('screen-on', !!screenTop());
   if (e.gen !== _dataGen) { render(); requestAnimationFrame(() => { if (!screenTop()) appScroll(e.y); }); } else { renderTabs(); mapCardSync(); updateAddFab(); }
 }
+// countries-line-under: a late draw of a thing a screen beneath shows (sel, e.g. the countries line once the borders are read) - every full
+// screen whose base holds it draws that base again on its return, as after a saved change (the screen on top is redrawSoon's)
+function screensUnderStale(sel) { WIN_STACK.forEach(e => { if (e.tab && e.base && e.base.querySelector(sel)) e.gen = -1; }); }
 function screenSync() { // after a render in a screen: the frame's title from the screen's own heading (which is not repeated)
   const e = screenTop(); if (!e || e.tab !== activeTab) return;
   const m = e.el.querySelector('main'), h = m && m.querySelector(':scope > .section-head h2, :scope > .section-head:first-child h2');

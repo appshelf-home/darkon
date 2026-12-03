@@ -8,7 +8,7 @@
 // answers "nothing" there (FMAP_STUB), and the state a page starts with is FMAP_HOST - the small host of ק20 (1).
 function fileMapView(F) {
   const host = document.getElementById('fmapLive'); if (!host || !window.L) return null;
-  const c0 = (F.b && F.b[0]) || (F.items[0] ? [F.items[0].a, F.items[0].o] : [0, 0]), M = mapMake('fmapLive', { loading: false, restore: null, track: false, clusters: true, center: c0 }); if (!M) return null; const map = M.map;
+  const c0 = (F.b && F.b[0]) || (F.items[0] ? [F.items[0].a, F.items[0].o] : [0, 0]), M = mapMake('fmapLive', { loading: false, restore: null, track: false, clusters: true, center: c0, fit: false }); if (!M) return null; const map = M.map;
   if (F.fade) host.classList.add('faded');
   const card = x => openFloatCard('fmapLive', cdCard({ cls: 'mc-card mc-ro', lead: leadHTML('place', x.h ? msi('hotel', { size: 18 }) : typeIcon(x.i, { size: 18 }), x.h ? 'var(--primary)' : x.c, x.n !== '' && x.n != null ? x.n : ''), name: x.t,
     tags: x.s ? [cdMeta([x.s])] : [], desc: x.d ? `<span class="mc-desc">${x.d}</span>` : '',
@@ -20,10 +20,12 @@ function fileMapView(F) {
   (F.ph || []).forEach(x => L.marker([x.a, x.o], { keyboard: false, zIndexOffset: 800, icon: L.divIcon({ className: 'mem-ph-ic', html: `<span class="mem-ph${x.u.length > 1 ? ' mem-ph-st' : ''}"><span class="ph-cut mem-ph-bg" style="background-image:url(${x.u[0]})"></span>${x.u.length > 1 ? `<b>${x.u.length}</b>` : ''}</span>`, iconSize: [48, 48], iconAnchor: [24, 54] }) })
     .on('click', () => openFloatCard('fmapLive', cdCard({ cls: 'mc-card mc-ro', lead: '', name: x.t, tags: [], desc: `<span class="fmap-phs">${x.u.map(u => `<span role="img" aria-label="תמונה" style="background-image:url(${u})"></span>`).join('')}</span>`, acts: '' }), null, null, null)).addTo(map));
   M.finish('');
-  let line = null; const fit = b => { if (b && b.length) map.fitBounds(L.latLngBounds(b), { padding: [24, 24], maxZoom: 16 }); };
+  let line = null; const fit = (b, now) => { if (b && b.length) map.fitBounds(L.latLngBounds(b), { padding: [24, 24], maxZoom: 16, ...(now ? { animate: false } : {}) }); };
+  const seen = () => { const v = all.filter(mk => map.hasLayer(mk) && !mk._x.h).map(mk => [mk._x.a, mk._x.o]); return v.length ? v : F.b; };
+  fit(seen(), true); // round18-found: the map opens with all the page's places in view - the frame of "הכל" (the chips' own fits unchanged)
   return { filter(fn, pts) { all.forEach(mk => { const on = fn(mk._x); if (on && !map.hasLayer(mk)) mk.addTo(map); if (!on && map.hasLayer(mk)) map.removeLayer(mk); });
       if (line) { map.removeLayer(line); line = null; } if (pts && pts.length > 1) { line = L.polyline(pts, { color: '#C08A2E', weight: 4, opacity: .85 }).addTo(map); fit(pts); }
-      else { const v = all.filter(mk => map.hasLayer(mk) && !mk._x.h).map(mk => [mk._x.a, mk._x.o]); fit(v.length ? v : F.b); } } };
+      else fit(seen()); } };
 }
 const FMAP_WORDS = new Set('setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame Date ClockDate performance true false null undefined this new typeof instanceof return if else for while do const let var function class of in delete void yield await async break continue switch case default try catch finally throw'.split(' '));
 const FMAP_ACTS = ['map.full', 'map.typeMenu', 'map.type', 'map.locate', 'float.close', 'map.cr', 'map.crX']; // map-credit-line: the credit line's tap and its panel's ✕

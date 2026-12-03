@@ -173,7 +173,7 @@ async function coverFetch(id) { const t = STATE.trips[id], ds = t && coverNeed(i
   catch (e) { if (/offline/.test(String(e && e.message))) { COVER_RUN.tried.delete(id + '|' + m); return; } } // no network: nothing kept, asked again when it is back
   if (!STATE.trips[id]) return; // gone meanwhile
   const keep = !got && old && old.u && ds.includes(old.d); // nothing new fits: the picture of a destination still in the trip stays
-  await photoPut(COVER_PRE + id, got ? { ...got, m, at: Date.now() } : keep ? { ...old, m, at: Date.now() } : { none: 1, m, at: Date.now() });
+  await photoPut(COVER_PRE + id, got ? { ...got, m, s: COVER_SEARCH, at: Date.now() } : keep ? { ...old, m, s: COVER_SEARCH, at: Date.now() } : { none: 1, m, s: COVER_SEARCH, at: Date.now() });
   if (got || (old && old.u && !keep)) redrawSoon(); }
 // the picture shrunk on the phone (COVER_PX), a JPEG like every photo of the app's own; null when it did not load
 async function coverShrink(src) { const r = await svcAsk('pointImage', { key: src, build: () => ({ url: src, as: 'img' }), parse: d => d }); if (r.kind !== 'ok') return r.kind === 'offline' ? undefined : null;

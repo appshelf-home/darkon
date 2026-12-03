@@ -171,6 +171,35 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
   // 11.81.4 (cover-not-found with replay-redraw; kind z): 11.81.3 is not released, so the open entry moves to it and gains one line - a
   // destination whose name is no Wikipedia page gets its cover by a name search, then a known place around it (decisions 2026-12-01 · A cover
   // for a destination whose name is no Wikipedia page, Q1-Q5); the replay that no longer stops (replay-redraw) is a fix, unseen as a line
+  // 11.81.5 (countries-line-under; kind z): no entry - 11.81.4 below is released (1.12.2026) and stays as it is; the countries line beneath
+  // a screen opened in the app's first moments showing its count on return (decisions 2026-12-01 · Review of `crawl-archive-drop`, Q1) is a
+  // fix, unseen as a line
+  // 11.81.6 (round18-fixes; kind z): 11.81.4 is the released entry, 11.81.5 had none - an open entry of its own with one line for phone
+  // round 18's two seen changes: a way out at the draft's head (G181, Q2) and the replay's day line without the hotel (G194, Q3); a cover
+  // missed before an update asked again at once (G180) is a fix, unseen as a line
+  // 11.81.7 (brochure-round18; kind z): 11.81.6 is not released, so the open entry moves to it and its line gains the replay's route line,
+  // drawn stronger over the map (phone round 18 G194); the rest of the task is the brochure's (/about 3.3.0)
+  // 11.82.0 (suggest-more; kind y): 11.81.7 is not released, so the open entry moves to it and gains one line - the AI's suggestions reach the
+  // booking, the price, the layer and the area of a place the user set (decisions 2026-11-30 · An AI's suggestions for more of what the user set)
+  // 11.83.0 (plan-check; kind y): 11.82.0 is not released, so the open entry moves to it and gains one line - the plan's check, its door
+  // and its count (decisions 2026-12-01 · A check of a trip's plan)
+  // 11.83.1 (round18-found; kind z): 11.83.0 is not released, so the open entry moves to it and gains one short line - a page for people's live
+  // map opens with all its places in view (decisions 2026-12-02 · Review of the chain after round18-fixes, Q4); "לאורך הדרך" kept through a
+  // redraw is a fix, unseen as a line
+  // 11.83.2 (hostile-hour; kind z): 11.83.1 is not released, so the open entry moves to it and gains one short line - an illustrated picture that
+  // comes from a file or a share asks before it replaces the trip's picture (decisions 2026-12-02 · Review of `quality-review-2`, Q1, S1), and an
+  // app file from a link or a share opens only after a window naming where it came from (Q4) - one line; the escaped hours and the door's
+  // form for every time and date are unseen
+  // 11.83.3 (bad-coords; kind z): 11.83.2 is not released, so the open entry moves to it with no new line - a centre or a coordinate of the
+  // wrong shape that no longer freezes the memory screen or empties the map is a fix, unseen as a line (decisions 2026-12-02 · Review of
+  // `quality-review-2`, Q2)
+  { version: '11.83.3', date: '2.12.2026', items: [
+    'בטיוטה אפשר לזרוק את הטיוטה גם מהכפתור שבראש המסך, בלי לגלול עד הסוף. ובניגון הטיול במפת הזיכרון, מתחת ל"יום N מתוך M" מופיעים רק היום והתאריך, וקו המסלול בולט יותר על המפה.',
+    'הצעות התיקון של ה-\u2068AI\u2069 מגיעות עכשיו גם להזמנה, למחיר, לשכבה ולאזור של מקום שקבעתם: בחלון "קובץ התקבל" רואים את שלכם ואת המוצע זה מול זה, ו"לתקן" מחליף את כל השדה.',
+    'בדיקת התכנון: מסך התכנון מראה מספר כשיש לילה בלי מלון, נסיעה שלא מגיעה ליעד של המלון, תאריך מחוץ לימי הטיול או יום עמוס מדי, ונגיעה בממצא מובילה לתיקון. מה שבכוונה - "לאשר", והוא יורד מהספירה.',
+    'בדפים לחברים, המפה החיה נפתחת עם כל המקומות בתוך המסגרת.',
+    'קובץ של האפליקציה שמגיע מקישור או משיתוף נפתח רק אחרי אישור, בחלון שמראה מאיפה הגיע, מה הוא ומה שמו. וגרסה מאוירת של תמונת הטיול שואלת קודם אם להחליף את התמונה.',
+  ] },
   { version: '11.81.4', date: '1.12.2026', items: [
     'תמונה לכל טיול: בכרטיס הטיול, גם לפני הנסיעה, מופיעה התמונה של היעד הראשי מוויקיפדיה, עם שם הצלם בתחתית - נגיעה בו מציגה את הפרטים. בעריכת הטיול ← "תמונת שער" אפשר לשים תמונה משלכם ולחזור לאוטומטית. התמונה נשמרת בטלפון ומוצגת גם בלי רשת, וגם זיכרון בלי תמונות מקבל תמונה של היעד.',
     'הדף "על מחתימים דרכון" התחדש: קצר יותר, מראה כבר בהתחלה איך מתכננים עם צ\'אט ה-\u2068AI\u2069 ומה שונה באפליקציה, והתפריט שלמעלה מתקפל כשגוללים למטה וחוזר כשורה דקה עם "תוכן".',

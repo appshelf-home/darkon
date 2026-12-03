@@ -217,7 +217,9 @@
     "path": "content/whatsnew.js",
     "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest last - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
     "side": "management",
-    "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)"
+    "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)",
+    "ceiling": 83000,
+    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark"
    },
    {
     "path": "js/copyright-visibility.js",
@@ -565,8 +567,18 @@
     "side": "main"
    },
    {
+    "path": "js/plan-check.js",
+    "about": "THE PLAN'S CHECK (plan-check): the four kinds from what the trip holds, run on the plan's draw; the door's count, a finding's words, the hidden list's group of approved findings and its way back",
+    "side": "main"
+   },
+   {
     "path": "js/proposal.js",
     "about": "SCHEDULE PROPOSAL FROM CLAUDE (the AI group): the request file and its window, a proposal received, the preview and applying it",
+    "side": "proposal"
+   },
+   {
+    "path": "js/plan-check-list.js",
+    "about": "THE PLAN'S CHECK, its list (plan-check): the door's sheet by days, a tap to the fix, \"לאשר\" - in the proposal group (the plan's windows on demand)",
     "side": "proposal"
    },
    {
@@ -836,11 +848,14 @@
   "memories": "Closing, the memory screen and its maps, the trip picture, mementos, the Timeline, recommendations, pages for people, the countries and the passport book (Q4; moved by diet-groups)",
   "special-maps": "The offline maps' download screen, 3D, \"מפה בעברית\", the route's side view (Q4; moved by diet-groups); \"מפה עם תבליט\"'s drawing since diet-room; \"מה יש כאן\" left for its own group",
   "management": "Files, import and sharing, backup, reports, settings and the ⋮ screens, the guide, the tour, the text of \"מה חדש\" (Q4; moved by diet-groups; the editors left for their own group in diet-room)",
-  "proposal": "The schedule proposal's window, preview and apply (split from the AI group in diet-room - decisions 2026-11-26 · Review of `big-dest-search`, Q1)",
+  "proposal": "The plan's windows loaded on demand: the schedule proposal's window, preview and apply (split from the AI group in diet-room - decisions 2026-11-26 · Review of `big-dest-search`, Q1); the plan check's list since plan-check (decisions 2026-12-01 · A check of a trip's plan, Q9)",
   "discoveries": "\"מה יש כאן\" and \"לאורך הדרך\": the search, the pins, the cards, the list (split from special-maps in diet-room, Q1 there)",
   "pages": "Pages for people: the packed map (map-pack.js) and its icon subset, the recommendations' page and the summary's window (diet-room, Q1 there: from the main script and memories)",
   "editors": "The layer and destination editors and the destination's country and clock pickers (split from management in diet-room, Q1 there)",
   "door": "The file door's cleaning: ids, closed values with the time zones' list, references - at every file that comes in and once over the stored data when its rules change (diet-room: from the main script)"
+ },
+ "loaderNotLiteral": {
+  "js/place-search.js": "psFormBack loads a kept form's group from its PS_FORMS row (needGroup(P.group)); each row's `group: '...'` is a literal, checked as a group (quality-tools, A7; decisions/2026-12-02-review-quality-review-2.md#Q8)"
  },
  "generated": "generated",
  "generators": {

@@ -71,8 +71,8 @@ function planAsItWasHTML(M, o) { o = o || {}; // o.sv (the memory screen, map-si
   const nameOf = id => { if (typeof id === 'string') { const f = (M.td.planItems || {})[id]; return f ? { ic: msi('sticky_note_2', { cls: 'msi-in' }), n: f.name } : ''; } const p = M.pmap.get(id); return p ? { ic: typeIcon(p.icon, { cls: 'msi-in' }), n: placeLabel(p, M.t) } : ''; }; // 10.8.0: line icons
   const vis = new Set(M.td.visited || []);
   return days.map(d => { const it = (M.td.itinerary || {})[d.key] || {}, ids = ['morning', 'afternoon', 'evening', 'unassigned'].flatMap(k => it[k] || []);
-    const sch = (M.t.schedule || []).filter(x => x.date === d.date).map(x => `<li class="mp-org">${x.start ? x.start + ' ' : ''}${escH(x.title)}</li>`);
-    const mine = ids.map(i => { const n = nameOf(i); if (!n) return ''; const tm = (M.td.times || {})[d.key + '|' + i]; return `<li${vis.has(i) ? ' class="mp-vis"' : ''}>${tm && tm.start ? tm.start + ' ' : ''}${msiTie(n.ic, escH(n.n))}${vis.has(i) ? ' ✓' : ''}</li>`; }).filter(Boolean);
+    const sch = (M.t.schedule || []).filter(x => x.date === d.date).map(x => `<li class="mp-org">${x.start ? escH(x.start) + ' ' : ''}${escH(x.title)}</li>`);
+    const mine = ids.map(i => { const n = nameOf(i); if (!n) return ''; const tm = (M.td.times || {})[d.key + '|' + i]; return `<li${vis.has(i) ? ' class="mp-vis"' : ''}>${tm && tm.start ? escH(tm.start) + ' ' : ''}${msiTie(n.ic, escH(n.n))}${vis.has(i) ? ' ✓' : ''}</li>`; }).filter(Boolean);
     const sv = o.sv ? svBtnHTML(svTlRoute(M.t.id, d.date)) : ''; if (!sch.length && !mine.length && !sv) return '';
     return `<div class="mp-day"><b>${tmFmt('day', d.date)}</b>${sv ? `<div class="sv-row">${sv}</div>` : ''}${sch.length || mine.length ? `<ul>${sch.join('')}${mine.join('')}</ul>` : ''}</div>`; }).join('');
 }

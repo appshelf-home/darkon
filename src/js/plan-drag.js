@@ -134,7 +134,7 @@ function setEntryTime(day, tok, start, end) { // a new time for one of my items 
 function askDropTime(info) { layerNote(askDropTime, arguments);
   const sheet = document.getElementById('sheet'), sugg = suggestDropTime(info), esc = escH;
   const shift = t => info.end ? tmAddMin(t, ((tmMin(info.end) - tmMin(info.start)) + 1440) % 1440) : '';
-  const where = info.pT && info.nT ? `בין ${info.pT.start} ל-${info.nT.start}` : info.pT ? `אחרי ${info.pT.start}` : info.nT ? `לפני ${info.nT.start}` : 'לחלק אחר ביום';
+  const where = info.pT && info.nT ? `בין ${esc(info.pT.start)} ל-${esc(info.nT.start)}` : info.pT ? `אחרי ${esc(info.pT.start)}` : info.nT ? `לפני ${esc(info.nT.start)}` : 'לחלק אחר ביום'; // hostile-hour: stored hours, escaped
   const tm = v => `<bdi dir="ltr">${esc(v)}</bdi>`, pick = sugg ? 'sugg' : 'keep';
   const cards = [sugg ? { cap: 'מוצע', val: tm(sugg), v: 'sugg', id: 'dtSugg' } : null, { cap: 'להשאיר', val: tm(info.start), v: 'keep', id: 'dtKeep' }, { cap: 'בלי שעה', val: '—', v: 'none', id: 'dtNoTime' }].filter(Boolean);
   // 10.12.0 (design-plan, gap 4): three cards (מוצע · להשאיר · בלי שעה), the chosen one outlined, and "אישור"; another time stays as the outlined second action

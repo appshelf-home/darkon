@@ -24,8 +24,19 @@ const FILE_SETS = {
   'sched.kind': v => v in SCHED_KIND_NAME,
   'sched.mode': v => v in TRAVEL_MS, // kit-fixes (A2.5): a program line's travel mode, as a travel's
   'trip.legMain': v => v in LEG_MODES };
+// hostile-hour (decisions 2026-12-02 · Review of `quality-review-2`, Q1, X1): a time or a date keeps only its form - the kit's file format
+// (reference/file-format.md) names each; validate.py reports the same as an error. A value of another form (a non-empty string) is
+// dropped and counted, as a bad color is: the field is empty, as in a file without it. The key is the field's parent and name, as in
+// FILE_SETS (a stored trip's place in its map, a plan's times by '<day>|<id>' and a booking by its place, take 'trip', 'time' and
+// 'booking'); a name alone where the parent says nothing more (a stored trip's start, a proposal's items). A Map: no inherited name.
+const FILE_FORMS = (() => { const day = v => /^\d{4}-\d\d-\d\d$/.test(v), f = { hm: isHM, day, either: v => isHM(v) || day(v),
+    asOf: v => /^[\d./-]{4,10}$/.test(v), // a place's checkedAt d.m.yyyy, a price's and a rating's m.yyyy - digits and separators only
+    stamp: v => day(v.slice(0, 10)) && /^[\dT:.Z+ -]*$/.test(v) }, m = new Map(); // createdAt, askedAt, answeredAt (ISO)
+  Object.entries({ hm: 'sched.start sched.end time.start time.end booking.time depart arrive checkInTime checkOutTime', day: 'booking.date trip.start trip.end segment.from segment.to date checkIn checkOut',
+    either: 'start end', asOf: 'checkedAt ratingAt', stamp: 'createdAt askedAt answeredAt sentAt' }).forEach(([k, n]) => n.split(' ').forEach(x => m.set(x, f[k]))); return m; })();
+const FILE_MAP_ITEM = { times: 'time', bookings: 'booking', trips: 'trip' }; // hostile-hour: a map's entries (by '<day>|<id>', by place, by trip id) take the singular key
 const PLACE_STATUS = ['closed', 'gone', 'skip']; // a place's status in a file (isGoneStatus); 'active' lives only in my edits
-const FILE_ITEM = { layers: 'layer', travels: 'travel', schedule: 'sched', places: 'place', lodging: 'hotel', userAdds: 'place' }; // kit-fixes (A2.8): a round's returned additions pass the place's checks (icon, links, booking and price) // 11.42.0: a hotel (its price - bpFileClean) // an array's items take the singular key
+const FILE_ITEM = { layers: 'layer', travels: 'travel', schedule: 'sched', places: 'place', lodging: 'hotel', userAdds: 'place', segments: 'segment', regions: 'region' }; // kit-fixes (A2.8): a round's returned additions pass the place's checks (icon, links, booking and price) // 11.42.0: a hotel (its price - bpFileClean) // an array's items take the singular key
 // along-drive (kit 3.9.0): a drive's stops at the door - each { name, loc } with a trip place's id or a point in range, on a car; another
 // is dropped and counted with the closed values ("ערכים לא מוכרים לא נקלטו")
 function tvStopsClean(data) { const t = data && data.trip; if (!t || typeof t !== 'object' || !Array.isArray(t.travels)) return;
@@ -61,7 +72,14 @@ function fileRefsClean(data) {
   const ids = (a, f) => new Set((Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(x => x[f || 'id']));
   const placeRefs = (p, d) => { if (!p || typeof p !== 'object' || !d) return; const m = d.meta;
     if (p.layer != null && p.layer !== '' && !ids(m.layers).has(p.layer)) drop(p, 'layer');
-    if (p.region != null && p.region !== '' && !ids(m.regions).has(p.region)) drop(p, 'region'); };
+    if (p.region != null && p.region !== '' && !ids(m.regions).has(p.region)) drop(p, 'region');
+    // suggest-more (Q4): a suggested layer or area exists in the destination after the update - the file's own, or a layer the user added on
+    // this phone (its key; a trip's place: its key less the destination's base) - else dropped and counted, as any unknown value
+    if (Array.isArray(p.suggest)) { const L = ids(m.layers), dd = typeof DESTS !== 'undefined' ? DESTS[d.id] : null, b = (dd && dd.idBase) || 0;
+      const E = typeof STATE !== 'undefined' && STATE && STATE.edits ? STATE.edits.layers || {} : {};
+      Object.keys(E).forEach(k => { const e = E[k]; if (e && e.op === 'add' && e.data && e.data.dest === d.id) { L.add(Number(k)); L.add(Number(k) - b); } });
+      const n = p.suggest.length; p.suggest = p.suggest.filter(x => !x || (x.field !== 'layer' || L.has(x.value)) && (x.field !== 'region' || ids(m.regions).has(x.value)));
+      FILE_DROPPED += n - p.suggest.length; if (!p.suggest.length) delete p.suggest; } };
   dests.forEach(d => d.places.forEach(p => placeRefs(p, d)));
   trips.forEach(t => { const tp = ids(t.places), lg = ids(t.lodging);
     // a hotel or a line may point at a place of one of the trip's destinations (it moves to the trip on approval, t910 (3))
@@ -96,10 +114,12 @@ function fileClean(o, key, list) {
     if (k === 'roadDays') { if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(x => (x !== 'first' && x !== 'last') || typeof v[x] !== 'boolean')) { delete o[k]; FILE_DROPPED++; } continue; } // 11.19.0 (trip-travel-days): { first, last } booleans only
     if (key === 'meta' && k === 'country' && typeof v === 'string' && CLOSED_LISTS.obsoleteCountries.has(v)) { // 11.16.0 (Q8): an obsolete code
       const to = CLOSED_LISTS.obsoleteCountries.get(v); if (to) o[k] = to; else { delete o[k]; FILE_DROPPED++; } continue; } // its successor quietly; none - empty and counted
+    if (fileCoordClean(o, key, k, v)) continue; // bad-coords (Q2): a coordinate of the format's form only
     const set = FILE_SETS[(k === 'legMain' ? 'trip' : key) + '.' + k];
     if (set && v != null && v !== '' && (typeof v !== 'string' || !set(v))) { delete o[k]; FILE_DROPPED++; continue; }
+    const form = FILE_FORMS.get(key + '.' + k) || FILE_FORMS.get(k); if (form && typeof v === 'string' && v && !form(v)) { delete o[k]; FILE_DROPPED++; continue; } // hostile-hour (X1): a time or a date of its form only
     if (FILE_PHOTO_KEY.test(k) && typeof v === 'string') { const c = photoClean(v); if (c == null) { delete o[k]; FILE_DROPPED++; } else if (c !== v) o[k] = c; continue; } // hidden-data (H2): a stored image - JPEG or PNG only, cleaned of its metadata; anything else dropped and counted
-    if (typeof v !== 'string') { if (key === 'layerEdits') fileClean(v, 'layerEdit', Object.values(o).map(e => e && e.data).filter(Boolean)); else if (layerAdd && k === 'data') fileClean(v, 'layer', list); else fileClean(v, k === 'layers' && !Array.isArray(v) && key === 'edits' ? 'layerEdits' : k); continue; }
+    if (typeof v !== 'string') { if (key === 'layerEdits') fileClean(v, 'layerEdit', Object.values(o).map(e => e && e.data).filter(Boolean)); else if (layerAdd && k === 'data') fileClean(v, 'layer', list); else fileClean(v, k === 'layers' && !Array.isArray(v) && key === 'edits' ? 'layerEdits' : FILE_MAP_ITEM[key] || k); continue; }
     if (k === 'color' && !FILE_COLOR.test(v)) { if (key === 'layer') o[k] = (BASE_TYPES[o.type] || {}).color || layerColorPick((list || []).filter(l => l !== o)); else delete o[k]; }
     else if (key === 'theme' && (k === 'primary' || k === 'accent') && !FILE_COLOR.test(v)) delete o[k];
     else if (key === 'theme' && k === 'headingFont' && !HEADING_FONTS.includes(v)) delete o[k];

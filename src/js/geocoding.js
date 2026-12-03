@@ -160,6 +160,12 @@ function requestUserLocation() {
     );
   });
 }
+// bad-coords (decisions 2026-12-02 · Review of `quality-review-2`, Q2, B1/S3): the one test of a point - an object whose lat and lng are
+// finite numbers within ±90 / ±180. The door keeps only such points (fileClean, FILE_RULES 11.83.3); the pictures' fits (mercFit, picLayout,
+// mementoData, the schematic's box) take only points that pass it, so a bad point that slipped through never makes a fit NaN.
+function llOk(c) { return !!c && typeof c === 'object' && typeof c.lat === 'number' && typeof c.lng === 'number' && isFinite(c.lat) && isFinite(c.lng) && Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180; }
+// a destination's centre as the app keeps it ([lat, lng]) turned into a point, or null when it is not two finite numbers in range
+function centerLL(c) { const p = Array.isArray(c) && c.length === 2 ? { lat: c[0], lng: c[1] } : null; return llOk(p) ? p : null; }
 function distanceKm(a, b) {
   const R = 6371, dLat = (b.lat-a.lat)*Math.PI/180, dLng = (b.lng-a.lng)*Math.PI/180;
   const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;

@@ -111,6 +111,7 @@ function routeTick() { clearTimeout(_routeTickT); _routeTickT = setTimeout(() =>
   if (activeTab === 'itinerary') { // in place, so nothing jumps or interrupts a drag
     document.querySelectorAll('#main [data-act="leg.open"]').forEach(b => { const L = LEGS[b.dataset.v]; if (!L) return; const t = document.createElement('div'); t.innerHTML = legRowHTML(L); const nb = t.firstElementChild; if (nb.outerHTML !== b.outerHTML) b.replaceWith(nb); });
     const st = document.getElementById('legsStatus'), h = legsStatus(); if (st) { if (h) st.outerHTML = h; else st.remove(); }
+    planCheckTick(); // plan-check: a route that came in may change a day's load
     svDayRowsTick(); // map-side-view: a day's "גובה" once its legs' paths are in
     document.querySelectorAll('#main [data-act="day.toggle"]').forEach(b => { const d = TRIP_DAYS.find(x => x.key === b.closest('[data-day-item]').dataset.dayItem), sm = b.querySelector('.dh-t small'); if (d && sm) sm.innerHTML = glueText(dayHeadInfo(d).sum); }); }
   if (MEAS && MEAS.road) measDraw();

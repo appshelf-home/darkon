@@ -56,7 +56,15 @@ body.read-only .tl-vis { pointer-events: none; }
 /* 5.15.0: the plan's summary. 11.7.0 (schedule-proposal-followups, the 11.5.0 review's Q3): the summary text on its own line; under it one row -
    the legs' status at its start (the one status line, here with no bar of its own), "לו״ז מה-AI" / "סידור ימים" (the button row) at its end.
    With no room the buttons go down a line under the status; a status longer than its own line (no network, at 320 with enlarged text) wraps - it is never cut. */
-.plan-sum { margin: 6px 0 10px; font-size: var(--fs-body-small); color: var(--on-surface-variant); }
+.plan-sum { margin: 6px 0 10px; font-size: var(--fs-body-small); color: var(--on-surface-variant); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.plan-sum > .plan-sum-t { flex: 1 1 auto; min-width: 0; } .plan-sum > .plan-row { flex: 1 1 100%; margin-top: 0; } /* plan-check (Q3): the door beside the summary line, the row under both */
+.pc-door { padding-inline: 10px; color: var(--on-surface-variant); } .pc-door .pc-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--error-container); color: var(--on-error-container); font-size: var(--fs-label-small); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.pc-alone { display: flex; justify-content: flex-end; margin: 6px 0; } /* an empty plan: the door alone, only while something is found */
+.pc-day { margin: 14px 0 2px; font-size: var(--fs-label); font-weight: 600; color: var(--on-surface-variant); } /* the list of findings, by days (Q8) */
+.pc-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--outline-variant); }
+.pc-go { flex: 1 1 auto; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.pc-go > .msi:first-child { color: var(--on-surface-variant); } .pc-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; } .pc-t small { color: var(--on-surface-variant); font-size: var(--fs-body-small); }
+.pc-ok { flex: 0 0 auto; }
 .plan-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-top: 4px; } .plan-row:empty { display: none; }
 .plan-row .svc-line { flex: 1 1 auto; width: auto; margin: 0; padding: 0; background: none; min-height: 34px; } .plan-row .svc-line .sl-t { white-space: normal; overflow: visible; } /* the longest state at 320 with enlarged text takes a second line - never cut */
 .plan-row { container-type: inline-size; } @container (max-width: 17.5em) { .plan-row .svc-line { font-size: var(--fs-label-small); } .plan-row .svc-line .sl-t > .msi:first-child { display: none; } } /* phone-round-1-followups (11.16.0; the 11.14.0 review, noted): a row narrower than 17.5 of its own em (320 with +30% text) takes the status a size smaller and drops its leading icon (☁ - its words say the same), so "128 מתוך 140 קטעים · ממתין לרשת" keeps one line, wide letters too; a longer state still wraps, never cut (the narrow bar's rule, bars.css .dr-dock) */

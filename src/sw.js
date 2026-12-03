@@ -119,8 +119,13 @@ async function tileServe(e, req, host) {
     return r;
   } catch (err) { return Response.error(); }
 }
+// hostile-hour (decisions 2026-12-02 · Review of `quality-review-2`, Q1, X2): a share sheet sends no Referer; a form on another site does -
+// such a POST is refused (the share's error line), only this site's own pages or none may post here
+function shareFromElsewhere(req) { const r = req.referrer || req.headers.get('Referer') || ''; if (!r || r === 'about:client' || r === 'no-referrer') return false;
+  try { return new URL(r).origin !== location.origin; } catch (e) { return true; } }
 async function handleShare(req) {
   const scope = self.registration.scope;
+  if (shareFromElsewhere(req)) return Response.redirect(scope + '?shared=error', 303);
   try {
     const form = await req.formData(); const c = await caches.open(SHARE); let n = 0;
     for (const f of form.getAll('files')) {

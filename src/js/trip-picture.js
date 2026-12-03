@@ -85,7 +85,7 @@ function picCands(id, D, full) {
   const { cities, seq } = picCities(D);
   cities.forEach(g => out.push({ key: g.key, type: 'city', name: g.name, foreign: '', c: g.c, icon: 'city', nights: g.nights, order: seq.indexOf(g) + 1, g }));
   D.stops.forEach((st, i) => { const lod = M.stops[i]; if (!lod) return; out.push({ key: 'h:' + (lod.l.id || lod.p.id), type: 'hotel', p: lod.p, name: picClean(st.name), foreign: picForeign(lod.p), c: st.c, icon: 'lodging', nights: st.nights, order: i + 1, from: st.from }); });
-  (picOf(id).extra || []).forEach(x => out.push({ key: x.key, type: x.city ? 'city' : 'extra', name: x.name, foreign: x.foreign || '', c: { lat: x.lat, lng: x.lng }, icon: x.city ? 'city' : 'pin', extra: true, city: !!x.city }));
+  (picOf(id).extra || []).filter(x => x && llOk({ lat: x.lat, lng: x.lng })).forEach(x => out.push({ key: x.key, type: x.city ? 'city' : 'extra', name: x.name, foreign: x.foreign || '', c: { lat: x.lat, lng: x.lng }, icon: x.city ? 'city' : 'pin', extra: true, city: !!x.city })); // bad-coords (B1): an added point of the wrong shape is not drawn
   return out;
 }
 // the level a preset gives a candidate (before my changes)
@@ -215,7 +215,7 @@ function picCreditsSVG(mb, crLines, strip) { if (!crLines.length) return ''; con
 // the map credit of the base an illustrated version was drawn on: the AI always gets the schematic base (picArrangement), so its data's credit
 function picBaseCredit(id, L) { return L && L.fit ? schemCredit(picSchemNow(id, L.fit)) : ''; }
 function picLayout(m) {
-  const B = picBoxes(m), mb = B.map, city = m.kind === 'city', inP = m.pts.filter(x => x.lv !== 'out');
+  const B = picBoxes(m), mb = B.map, city = m.kind === 'city', inP = m.pts.filter(x => x.lv !== 'out' && llOk(x.c)); // bad-coords (Q2, B1): only a point of the right shape (llOk) is drawn or fitted
   const elevBand = !city && m.frame.elev && m.D.records.some(r => r[0] === '⛰️') ? 150 : 0;
   // legal-credits (Q8): the photos' credits take lines of their own at the map box's bottom (the credits strip) - kept clear of markers and the profile
   const phCr = picPhotoCredit(inP, m.lang === 'en', m.look === 'drawn'), crExtra = phCr ? 16 * picWrap(phCr, picCrCap(mb.w)).length + 6 : 0;
@@ -223,8 +223,8 @@ function picLayout(m) {
   // marked "היינו" (shown or not), the points shown and, in the route kind, the skeleton - which points are drawn is unchanged (picDefaultLv);
   // with no visited place, the shown points as before. A city is framed by the main cluster of that union (far shown points get edge arrows).
   const inK = new Set(inP.map(x => x.key)), area = inP.map(x => ({ c: x.c, name: x.text, x, shown: true }));
-  m.pts.forEach(x => { if (x.type === 'place' && x.visited && x.c && !inK.has(x.key)) area.push({ c: x.c, name: x.text, x, shown: false }); });
-  if (!city) picSkeleton(m).forEach(q => { if (q.c && !inK.has(q.key)) area.push({ c: q.c, name: '', x: null, shown: false }); });
+  m.pts.forEach(x => { if (x.type === 'place' && x.visited && llOk(x.c) && !inK.has(x.key)) area.push({ c: x.c, name: x.text, x, shown: false }); });
+  if (!city) picSkeleton(m).forEach(q => { if (llOk(q.c) && !inK.has(q.key)) area.push({ c: q.c, name: '', x: null, shown: false }); });
   let core = inP, far = [], center = null, fitAt = area;
   if (city) { const cl = mainCluster(area); fitAt = cl.core; core = cl.core.filter(q => q.shown).map(q => q.x); far = cl.far.filter(q => q.shown); center = cl.center; }
   const iw = mb.w - 40, ih = mb.h - 20 - B.topPad - elevBand - crExtra;

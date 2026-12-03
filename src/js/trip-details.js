@@ -76,10 +76,10 @@ act('trip.editLodging', c => openTripItemEditor('lodging', c.v || null));
 const TRIP_FORMS = {
   lodging: { title: 'לינה', fields: [['name','שם','text'],['address','כתובת (למפה ולניווט)','text'],['checkIn','כניסה','date'],['checkOut','יציאה','date'],['checkInTime','שעת צ׳ק-אין','time'],['checkOutTime','שעת צ׳ק-אאוט','time'],['bookingRef','מספר הזמנה','text'],['includes','מה כלול (בפסיקים: ארוחת בוקר, Wi-Fi, חניה)','text'],['guests','אורחים וחדרים','text'],['price','מחיר','price'],['phone','טלפון','text'],['whatsapp','וואטסאפ (מספר)','text'],['website','אתר','text'],['rating','דירוג (למשל 8.6 ב-Booking)','text'],['notes','הערות','text']] },
 };
-function openTripItemEditor(kind, id) { layerNote(openTripItemEditor, arguments);
+function openTripItemEditor(kind, id, pre) { layerNote(openTripItemEditor, arguments); // pre (plan-check, Q4): a new hotel's values - the night the check found with no hotel
   const list = tripLodging(), cur = id ? list.find(x => x.id === id) : null;
   const T = TRIP_FORMS[kind], sheet = document.getElementById('sheet'), trip = activeTripObj(), dated = !!trip.start, F = fmNew({ kind, id, cur });
-  const defVal = k => k === 'date' || k === 'checkIn' ? (TRIP_DAYS[0] || {}).date : (k === 'checkOut' ? (TRIP_DAYS[TRIP_DAYS.length - 1] || {}).date : '');
+  const defVal = k => pre && pre[k] != null ? pre[k] : k === 'date' || k === 'checkIn' ? (TRIP_DAYS[0] || {}).date : (k === 'checkOut' ? (TRIP_DAYS[TRIP_DAYS.length - 1] || {}).date : '');
   const hp = kind === 'lodging' && cur && cur.placeId != null ? POINTS.find(q => q.id === cur.placeId) : null;
   const val = k => k === 'address' && kind === 'lodging' ? (hp ? hp.address || '' : '') : cur ? (cur[k] == null ? '' : cur[k]) : defVal(k);
   const req = k => k === 'name';

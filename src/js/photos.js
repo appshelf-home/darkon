@@ -191,6 +191,10 @@ function tripCover(id) { const k = tripPhotoKeys(id)[0]; return k ? MEMO.get(k) 
 // (coverKick: when a card is drawn - the trips screen, the memory screen - and when the trip editor saves), through the services
 // client (pointImage); replaced only when the main destination changes; no fitting picture or no answer - tried again at most once a day.
 const COVER_RUN = { q: [], busy: false, tried: new Set() }, COVER_AFTER_MS = 8000; // an opening loads no group (t1237): the fetch waits until the app has been open 8 s
+// round18-fixes (G180; decisions 2026-12-01 · Phone round 18's follow-up): the search's version - raised by every change to coverFind (its steps,
+// its fitting rule); a kept record carries it (s), and a failure ({none}) of an older search counts as not asked, so a new search runs at once
+// after the update instead of a day later (a record with no s is of the search before 11.81.6). 1: the exact title (11.78.0); 2: the name and place searches (11.81.4)
+const COVER_SEARCH = 2;
 function coverRec(id) { const v = MEMO.get(COVER_PRE + id); return v && typeof v === 'object' ? v : null; }
 function coverAutoOf(id) { const r = coverRec(id); return r && typeof r.u === 'string' && r.cr && r.cr.lic ? r : null; } // never shown without its credit
 function coverOwnKey(id) { return (STATE.tripData[id] || {}).coverAuto ? null : tripPhotoKeys(id)[0] || null; }
@@ -202,9 +206,10 @@ function coverMeta(t, d) { return (DESTS[d] && DESTS[d].meta) || ((t.archived &&
 function coverDests(t) { const segs = t.segments || [], ids = [...new Set(segs.map(s => s.dest))].filter(d => coverMeta(t, d)), days = {};
   if (tripLen(t) && segs.some(s => s.from || s.to)) segRanges(t).forEach(r => { days[r.dest] = (days[r.dest] || 0) + r.b - r.a + 1; });
   return ids.map((d, i) => [d, i]).sort((a, b) => (days[b[0]] || 0) - (days[a[0]] || 0) || a[1] - b[1]).map(x => x[0]); }
-// Q7: does this trip need a fetch now - no photo of mine in front, and no picture for its main destination (or a failure older than a day)
+// Q7: does this trip need a fetch now - no photo of mine in front, and no picture for its main destination (or a failure older than a day,
+// or of an older search - COVER_SEARCH)
 function coverNeed(id) { const t = STATE.trips[id]; if (!t || coverOwnKey(id)) return null; const ds = coverDests(t); if (!ds.length) return null; const r = coverRec(id), m = ds[0];
-  if (r && r.m === m && (r.u || Date.now() - (r.at || 0) < DAY_MS)) return null; return COVER_RUN.tried.has(id + '|' + m) ? null : ds; }
+  if (r && r.m === m && (r.u || (r.s === COVER_SEARCH && Date.now() - (r.at || 0) < DAY_MS))) return null; return COVER_RUN.tried.has(id + '|' + m) ? null : ds; }
 // quietly, one trip at a time, never while a card is drawn (a draw writes nothing - the fetch starts after it)
 function coverKick(id) { if (svcNetDown() || COVER_RUN.q.includes(id) || !coverNeed(id)) return; COVER_RUN.q.push(id); // the fetch itself is in the memories group (js/photos-memory.js), loaded quietly
   setTimeout(() => needGroup('memories').then(ok => { if (ok) coverPump(); else COVER_RUN.q.length = 0; }), Math.max(0, COVER_AFTER_MS - performance.now())); } // a group that did not come: asked again at the next draw

@@ -107,6 +107,13 @@ async function receiveMementoArt(data) {
   const a = data.memento || data, id = a.tripId, t = STATE.trips[id];
   if (!t) { showToast('הטיול של התמונה הזו לא נמצא בטלפון'); return; }
   const svg = cleanSvg(a.svg); if (!svg) { showToast('התמונה בקובץ לא תקינה (צריך SVG שלם)'); return; }
+  // hostile-hour (decisions 2026-12-02 · Review of `quality-review-2`, Q1, S1): a picture that comes from a share or a file asks before it
+  // replaces the trip's picture, as every other kind opens its window first - nothing is written until "להחליף"
+  const had = MEMO.has('art:' + id);
+  askSure({ ic: 'palette', fill: true, ok: 'להחליף', title: had ? 'להחליף את התמונה המאוירת?' : 'להחליף את תמונת הטיול בגרסה המאוירת?',
+    text: had ? `התקבלה גרסה מאוירת חדשה של ${escH(t.name)}. הקודמת עוברת לסל.` : `התקבלה גרסה מאוירת של תמונת הטיול ${escH(t.name)}.` }, () => mementoArtIn(data, id, t, svg));
+}
+async function mementoArtIn(data, id, t, svg) {
   { const m = picModel(id), want = m ? (picLayout(m).marks || []).map(q => q.key) : [], miss = want.filter(k => !svg.includes(`data-pt="${k}"`)); // 4.44.0: my arrangement is locked
     if (want.length && miss.length && /data-pt="/.test(svg)) setTimeout(() => showToast(`${SY.warn} בגרסה המאוירת חסרות ${miss.length} מיקומים מהסידור שלכם. אפשר לשלוח שוב ל-${AI}`), 1800); }
   // undo-history (Q3): a new version sends the one before it to the trash, like a delete - the row keeps a reference, its undo restores it

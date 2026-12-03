@@ -146,8 +146,10 @@ function replayDays(M) {
     const places = [...at].filter(([, dd]) => dd === d.date).map(([id]) => M.pmap.get(id)).filter(p => p && snapCoord(p)).map(p => ({ id: p.id, c: snapCoord(p), color: rateColor((rate[p.id] || {}).r || ''), name: nm(p) }));
     let paths = segs.filter(g => g.d === d.date).map(g => ({ m: g.m, p: g.p }));
     if (!paths.length) legs.forEach((l, i) => { if (st[i + 1] && st[i + 1].from === d.date) legLine(l).forEach(p => { if (p && p.length > 1) paths.push({ m: 'move', p }); }); });
-    const stay = st.find(s => s.from <= d.date && d.date < s.to) || null, stayP = stay && M.stops.find(s => { const c = snapCoord(s.p); return c && distanceKm(c, stay.c) < 8; });
-    return { date: d.date, title: [tmFmt('day', d.date), stayP ? nm({ name: lodgingLabel(stayP.l, stayP.p, M.t) }) : ''].filter(Boolean).join(SEP), places, paths, stay: stay ? stay.c : null };
+    const stay = st.find(s => s.from <= d.date && d.date < s.to) || null;
+    // round18-fixes (G194; decisions 2026-12-01 · Phone round 18's follow-up, Q3): the line under "יום N מתוך M" is the day alone - a hotel does
+    // not represent the day (Lisbon's one hotel on all six nights read as fixed); a day has no name of its own in the trip's data, so its weekday and date
+    return { date: d.date, title: tmFmt('day', d.date), places, paths, stay: stay ? stay.c : null };
   });
 }
 act('replay.start', c => { const M = tripMemoryData(c.v), R = MAPS.memMap; if (!M || !R) return 'quiet'; replayStop(true);
@@ -164,7 +166,9 @@ function replayBarHTML() { const R = RP.R, n = R.D.length, d = R.D[R.i], b = (a,
     ${b('data-act="replay.next"', msi('skip_next', { cls: 'rp-sk' }), 'היום הבא', R.i === n - 1)}<button type="button" class="rp-b rp-sp" data-act="replay.speed" aria-label="מהירות ×${R.speed}" title="מהירות">×${R.speed}</button>`; }
 function replayBar() { const R = RP.R; if (!R) return; const bar = R.host.querySelector(':scope > .rp-bar'); if (bar) bar.innerHTML = replayBarHTML(); }
 function replayClear(k) { const R = RP.R; R.L[k].forEach(x => { try { R.map.removeLayer(x); } catch (e) {} }); R.L[k] = []; }
-function replayLine(pts, now, m) { return L.polyline(pts, { pane: 'rpLines', interactive: false, weight: now ? 5 : 3, className: `rp-line ${now ? 'rp-now' : 'rp-past'}${m === 'r' || m === 'move' ? ' rp-ride' : ''}` }).addTo(RP.R.map); }
+// brochure-round18 (phone round 18 G194: the route did not stand out over the map): each line over a dark casing, the day's own line wider
+function replayLine(pts, now, m) { const o = { pane: 'rpLines', interactive: false }, k = `${now ? 'rp-now' : 'rp-past'}${m === 'r' || m === 'move' ? ' rp-ride' : ''}`;
+  return L.layerGroup([L.polyline(pts, { ...o, weight: now ? 9 : 6, className: `rp-case ${k}` }), L.polyline(pts, { ...o, weight: now ? 6 : 3.5, className: `rp-line ${k}` })]).addTo(RP.R.map); }
 // day i: the days before it drawn whole and quiet, its own path from nothing, the map framed on it
 function replayDay(i) { const R = RP.R, map = R.map; R.i = i; R.f = 0; R.lit = false; ['past', 'now', 'pts'].forEach(replayClear);
   R.D.slice(0, i).forEach(d => d.paths.forEach(g => R.L.past.push(replayLine(g.p, false, g.m))));
@@ -173,7 +177,7 @@ function replayDay(i) { const R = RP.R, map = R.map; R.i = i; R.f = 0; R.lit = f
   d.paths.forEach(g => R.L.now.push(replayLine([g.p[0]], true, g.m))); replayBar(); }
 // f (0..1) of the day: its path drawn up to 60%, then its places and photos light up
 function replayDraw() { const R = RP.R, d = R.D[R.i], tot = d.paths.reduce((n, g) => n + g.p.length, 0); let left = Math.ceil(tot * Math.min(1, R.f / .6));
-  d.paths.forEach((g, j) => { const k = Math.max(1, Math.min(g.p.length, left)); left -= g.p.length; try { R.L.now[j].setLatLngs(g.p.slice(0, k)); } catch (e) {} });
+  d.paths.forEach((g, j) => { const k = Math.max(1, Math.min(g.p.length, left)); left -= g.p.length; try { R.L.now[j].eachLayer(l => l.setLatLngs(g.p.slice(0, k))); } catch (e) {} });
   if (R.f >= .6 && !R.lit) { R.lit = true;
     d.places.forEach(x => R.L.pts.push(L.circleMarker([x.c.lat, x.c.lng], { pane: 'rpPts', radius: 9, color: '#fff', weight: 2.5, fillColor: x.color, fillOpacity: 1, className: 'rp-pt', interactive: false }).bindTooltip(escH(x.name.slice(0, 26)), { permanent: true, direction: 'top', className: 'mem-tt', offset: [0, -9] }).addTo(R.map)));
     if (!DEV.memPhotosOff) R.L.pts.push(...memPhotoMarks(R.map, R.M, new Set(d.places.map(x => x.id)), 'rpPts')); } }

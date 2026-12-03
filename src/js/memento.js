@@ -26,7 +26,7 @@ function mementoData(id) {
   const M = tripMemoryData(id); if (!M) return null; const t = M.t, snap = M.snap || {}, dmeta = d => (snap.dests && snap.dests[d]) || (DESTS[d] && { ...DESTS[d].meta, idBase: DESTS[d].idBase }) || {};
   // stops: a stop per lodging (in order), or a stop per destination segment when lodging has no point
   let stops = M.stops.map(s => ({ name: lodgingLabel(s.l, s.p, t).replace(/\s*\(.*$/, ''), city: '', c: snapCoord(s.p), nights: nightsBetween(s.l.checkIn, s.l.checkOut) || 1, from: s.l.checkIn, dest: s.p.dest }));
-  if (!stops.length) stops = (t.segments || []).map(sg => { const m = dmeta(sg.dest); return m.center ? { name: m.name, c: { lat: m.center[0], lng: m.center[1] }, nights: Math.max(1, daysBetween(sg.from || t.start, sg.to || t.end)), from: sg.from, dest: sg.dest } : null; }).filter(Boolean);
+  if (!stops.length) stops = (t.segments || []).map(sg => { const m = dmeta(sg.dest), c = centerLL(m.center); return c ? { name: m.name, c, nights: Math.max(1, daysBetween(sg.from || t.start, sg.to || t.end)), from: sg.from, dest: sg.dest } : null; }).filter(Boolean);
   stops.forEach(s => { const m = dmeta(s.dest); s.city = m.name || ''; });
   const visited = M.visited.filter(p => snapCoord(p)), rate = M.td.rating || {};
   const keyPts = visited.filter(p => p.key || (rate[p.id] || {}).r === 'love').concat(visited.filter(p => !(p.key || (rate[p.id] || {}).r === 'love'))).slice(0, 60);
@@ -78,7 +78,7 @@ const RIDE_LABEL = ['ק״מ בנסיעות', 'km by transport']; // the one word
 const RIDE_KINDS = [['flight', 'טיסות', 'flight'], ['train', 'רכבות', 'train'], ['bus', 'אוטובוסים', 'directions_bus'], ['car', 'רכב', 'directions_car'], ['ferry', 'מעבורות', 'directions_boat'], ['city', 'נסיעות בעיר', 'commute']];
 function rideKind(mode) { return RIDE_KINDS.some(x => x[0] === mode) ? mode : 'flight'; } // a travel's kind of ride (no mode: a flight)
 function rideData(M, dmeta) { const t = M.t, T = tlRideKm(t.id, t), by = { ...T.by }, C = memTvCtx(M); let est = false;
-  const destAt = (d, last) => { const sg = (t.segments || []).filter(g => (!g.from || g.from <= d) && (!g.to || d <= g.to)), g = last ? sg[sg.length - 1] : sg[0], m = g && dmeta(g.dest); return m && m.center ? { lat: m.center[0], lng: m.center[1] } : null; };
+  const destAt = (d, last) => { const sg = (t.segments || []).filter(g => (!g.from || g.from <= d) && (!g.to || d <= g.to)), g = last ? sg[sg.length - 1] : sg[0], m = g && dmeta(g.dest); return m ? centerLL(m.center) : null; };
   const end = (f, side) => tvEndC(f, side, C) || destAt(side === 'from' ? f.date : travelLandDate(f) || f.date, side === 'to'), home = f => C.home.has(f.id + '|from') || C.home.has(f.id + '|to');
   travelsOf(t).forEach(f => { if (!f.date || T.days.has(f.date) || home(f)) return; const a = end(f, 'from'), b = end(f, 'to'); if (!a || !b) return; const km = kmBetween(a, b); if (km < 0.5) return;
     const k = rideKind(f.mode); by[k] = (by[k] || 0) + km; est = true; });
