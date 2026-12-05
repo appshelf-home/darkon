@@ -118,6 +118,22 @@ function fileCoordClean(o, key, k, v) { // true when k is a coordinate (handled 
   if (k === 'path' && (key === 'travel' || key === 'sched')) { if (!Array.isArray(v)) return drop();
     const keep = v.filter(llPair); FILE_DROPPED += v.length - keep.length; if (keep.length > 1) { if (keep.length < v.length) o[k] = keep; } else delete o[k]; return true; }
   return false; }
+// mem-all-places (Q5, item 7): a memory's copy of its destinations' places (snap.all) keeps its closed form at the door - a list of places,
+// each only id (a number), name (text), point (llOk), layer (a number), icon (the closed list), destination (an id), description (at most
+// 220 characters) and Google's id (its id or cid alone); any other field or a value of another form is dropped and counted
+const SNAP_ALL_KEYS = new Set(['id', 'name', 'coord', 'layer', 'icon', 'dest', 'description', 'gid']);
+function snapAllClean(v) { if (!Array.isArray(v)) { FILE_DROPPED++; return []; } const out = [];
+  v.slice(0, 5000).forEach(x => { if (!x || typeof x !== 'object' || Array.isArray(x) || typeof x.id !== 'number' || !isFinite(x.id)) { FILE_DROPPED++; return; } const o = { id: x.id };
+    Object.keys(x).forEach(k => { const y = x[k]; if (k === 'id') return; let ok = SNAP_ALL_KEYS.has(k);
+      if (ok && (k === 'name' || k === 'description')) { ok = typeof y === 'string'; if (ok) o[k] = k === 'name' ? y.slice(0, 300) : y.slice(0, 220); }
+      else if (ok && k === 'coord') { ok = llOk(y); if (ok) o[k] = { lat: y.lat, lng: y.lng }; }
+      else if (ok && k === 'layer') { ok = typeof y === 'number' && isFinite(y); if (ok) o[k] = y; }
+      else if (ok && k === 'icon') { ok = typeof y === 'string' && CLOSED_LISTS.placeIcons.has(y); if (ok) o[k] = y; }
+      else if (ok && k === 'dest') { ok = typeof y === 'string' && FILE_ID.test(y); if (ok) o[k] = y; }
+      else if (ok && k === 'gid') { const r = y && typeof y === 'object' && (typeof y.id === 'string' ? gidOfId(y.id) : typeof y.cid === 'string' && gidCidOk(y.cid) ? { cid: y.cid } : null); ok = !!r; if (ok) o[k] = r.id ? { id: r.id } : { cid: r.cid }; }
+      if (!ok) FILE_DROPPED++; });
+    out.push(o); });
+  FILE_DROPPED += Math.max(0, v.length - 5000); return out; }
 function fileClean(o, key, list) {
   if (Array.isArray(o)) { o.forEach(x => fileClean(x, key === 'layers' ? 'layer' : FILE_ITEM[key], key === 'layers' ? o : null)); return o; }
   if (!o || typeof o !== 'object') return o;
@@ -132,6 +148,7 @@ function fileClean(o, key, list) {
     if (k === 'suggest') { const c = sgClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 3): an AI's suggestions - a known field, a value of its form, a reason (sgDoor reads them only from an AI)
     if (k === 'aiFix') { const c = sgCleanStored(v); if (Object.keys(c).length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 5): the suggestions kept on a place (a backup's)
     if (k === 'altNames') { const c = altNamesClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // points-kit (1a): a place's other names - strings only, each one name
+    if (k === 'all' && key === 'snap') { o[k] = snapAllClean(v); continue; } // mem-all-places: a memory's copy, its closed form
     if (k === 'recId') { if (typeof v !== 'string' || !REC_ID.test(v)) { delete o[k]; FILE_DROPPED++; } continue; } // prev-recs: a trip's contribution id
     if (k === 'gid') { const g = gidClean(v); if (g) o[k] = g; else { delete o[k]; FILE_DROPPED++; } continue; } // 11.22.0 (place-gid-1): a well-formed Google id record only (a closed field)
     if (k === 'infoNA') { delete o[k]; continue; } // kit-install (5): the old "not relevant" marks (11.43.0-11.58.0) are no longer read - dropped quietly, in a file and in stored data (FILE_RULES)

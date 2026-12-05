@@ -26,7 +26,7 @@ function rebuildPoints() {
     const q = { reservation: '', price: '', transit: '', description: '', ...tp, dest: d ? d.id : '', layer: tripPlaceLayer(tp, d), tripOnly: true };
     if (tp.status) { q.status = tp.status; q.statusNote = tp.statusNote || ''; } out.push(q); });
   out.forEach(q => { const st = q.tripOnly ? null : STATE.edits.status[q.id]; if (st) { if (st.s === 'active') { delete q.status; delete q.statusNote; } else { q.status = st.s; q.statusNote = st.note || ''; } } decoratePlace(q); });
-  POINTS.length = 0; out.forEach(q => POINTS.push(q));
+  POINTS.length = 0; out.forEach(q => POINTS.push(q)); POINTS.ep = (POINTS.ep || 0) + 1; // marks-fixes (G201): new objects - the one list's cached rows of the open trip are read again (pmRows)
 }
 // 4.26.0: what the file's twin of my discovery adds: it fills only what I left empty (and a description I never rewrote);
 // my name, layer and point stay

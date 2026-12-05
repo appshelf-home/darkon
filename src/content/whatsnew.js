@@ -227,6 +227,29 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
   // gives it one line - decisions 2026-12-05 · Review of fold-choice, Q3)
   // 11.90.5 (archive-undo; kind z): a fix unseen as a line - the open entry moves to it, the general line covers it
   // 11.91.0 (ai-update-door; kind y): the open entry moves to it and gains the direct door's line (fold-choice review, Q3)
+  // 11.92.0 (mem-all-places; kind y): 11.91.0 is not released, so the open entry moves to it and gains the memory map's line
+  // (decisions 2026-12-03 · Every place of the trip's destinations on the memory map)
+  // 11.92.1 (layer-split; z): no line - the open entry moves
+  // 11.93.0 (points-gate; y): the open entry moves to it and gains the gate's line
+  // 11.94.0 (points-one-path; y): the open entry moves to it and gains the one lookup's line
+  // 11.95.0 (points-candidates; y): the open entry moves to it and gains the candidates' line
+  // 11.95.1 (points-dest-area; z): the open entry moves to it and gains the destination's area line
+  // 11.95.2 (points-memory-fix; z): the open entry moves to it and gains the memory's fix line
+  // 11.95.3 (points-link-row; z): the open entry moves to it and gains the row's Google link and map line
+  // 11.95.4 (points-none-kept; z): the open entry moves to it and gains the AI's "none:" and the kept old point's line
+  // 11.95.5 (marks-fixes; z): the open entry moves to it and gains the row's tap and the map's label line
+  { version: '11.95.5', date: '5.12.2026', items: [
+    'במפת הזיכרון, "גם מקומות שלא היינו בהם" בסינון מראה עכשיו את כל המקומות של היעדים של הטיול, באפור ומקובצים כשצפוף. ובסיכום הטיול אפשר לבחור לצרף אותם למפה.',
+    'מקום שנמצא בשמו אבל רחוק מהיום שלו בטיול לא מונח יותר על המפה כבטוח: הוא מסומן "לבדיקה", עם המקום שנראה נכון יותר לידו.',
+    'מיקום נמצא באותה דרך בכל מדינה, וה-\u2068AI\u2069 כותב לכל מקום גם את שמו בשפת המדינה, כדי שיימצא לפיו.',
+    'ברשימת המקומות שלא על המפה, מקום לבדיקה או בלי מיקום מראה עד שלושה מקומות אפשריים על מפה קטנה, ו"זה המקום" קובע אותו בנגיעה. "אישור כולם" קובע בבת אחת את מי שיש לו מקום אחד ברור.',
+    'מקום שאינו ביום של הטיול נבדק מול שטח היעד, ומה שנמצא מחוץ לו מסומן "לבדיקה". וכתובת שהיא מקום בעצמה, כמו טרמינל בשדה התעופה, נבדקת מול המקום הזה.',
+    'גם מקום בזיכרון שאין לו מיקום, או שהמיקום שלו לבדיקה, אפשר לתקן ביד מהרשימה: לבחור מקום אפשרי, לחפש או לבחור על המפה.',
+    'מכל שורה ברשימה אפשר להדביק קישור מגוגל מפות, והמקום נמצא לפיו במפה. מקום שהמפה לא מכירה נשמר עם הקישור, "מקושר לגוגל · בלי נקודה". ו"על המפה" נפתח על המקומות של אותו יום.',
+    'מקום שה-\u2068AI\u2069 כתב שאין לו נקודה אחת, כמו רכס הרים, נהר או אוסף פזור בעיר, כבר לא מונח על המפה לפי החיפוש: מה שנמצא מסומן "לבדיקה" עם הסיבה שה-\u2068AI\u2069 כתב. ומיקום ישן שהבדיקה מחדש לא מצאה לא נמחק: הוא נשאר "לבדיקה" במקומו הקודם, עד שמאשרים.',
+    'ברשימת המקומות שלא על המפה, נגיעה בשורה מביאה אל המקום: מקום לבדיקה נפתח במפה עם הכרטיס שלו, ומקום בלי מיקום בכרטיס שלו ביום שלו, ו"חזרה" מחזירה לרשימה. והתווית בראש המפה סופרת גם מקומות לבדיקה.',
+  ] },
+  // 11.91.0 released: split off by shared/whatsnew/close_entry.py with exactly its 13 released lines (darkon/dist/release.json at 70bb51b9b)
   { version: '11.91.0', date: '5.12.2026', items: [
     'מקומות נמצאים על המפה גם כשהם רחוקים מהמלון, לפי הכתובת המלאה או השם עם העיר. ומיקום שהאפליקציה לא בטוחה בו כבר לא מוצג כאילו הוא בטוח: מקום שלא נמצא בוודאות נשאר בלי מיקום, ומיקומים שנמצאו קודם נבדקים פעם אחת מחדש.',
     'מיקומים חסרים נמצאים ברקע בכל הטיולים והזיכרונות; טבעת בסרגל העליון אומרת כמה נותרו.',

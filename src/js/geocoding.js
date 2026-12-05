@@ -1,61 +1,31 @@
 // 7.1.0 (ש8): stored as {lat, lng, at} or {none: 1, at}; the screens read a clean view - a place, or null for "not found";
 // a "not found" older than 30 days leaves the view, so the address is asked again (once a month, within Nominatim's terms)
 const GEO_NONE_AT = {};
+const GEO_NONE_CAND = {}; // points-candidates: an address not found - the candidates its lookup scored, kept with its "not found" ({none, at, cand})
 function loadGeocodeCache() {
   const c = regRead('geocode'), v = {};
   Object.keys(c).forEach(k => { const e = c[k]; if (!e || typeof e !== 'object') return;
-    if (e.none) { if (svcFresh('geocode', e)) { v[k] = null; GEO_NONE_AT[k] = e.at; } }
+    if (e.none) { if (svcFresh('geocode', e)) { v[k] = null; GEO_NONE_AT[k] = e.at; if (Array.isArray(e.cand)) GEO_NONE_CAND[k] = e.cand; } }
     else if (isFinite(e.lat) && isFinite(e.lng)) v[k] = e; });
   return v;
 }
 const GEO_EP = { n: 0 }; // points-mark: every write of the address cache counts, so the marks read again (pmRows)
 function saveGeocodeCache(cache) { GEO_EP.n++;
   const out = {}; Object.keys(cache).forEach(k => { const e = cache[k];
-    if (e == null) out[k] = { none: 1, at: GEO_NONE_AT[k] || (GEO_NONE_AT[k] = Date.now()) };
+    if (e == null) out[k] = { none: 1, at: GEO_NONE_AT[k] || (GEO_NONE_AT[k] = Date.now()), ...(GEO_NONE_CAND[k] ? { cand: GEO_NONE_CAND[k] } : {}) };
     else if (isFinite(e.lat) && isFinite(e.lng)) out[k] = e.at ? e : { lat: +e.lat, lng: +e.lng, at: Date.now(), ...(e.how ? { how: e.how } : {}) }; }); // points-lookup: how it was found
   regWrite('geocode', out);
 }
 let GEOCODE_CACHE = MAP_AVAILABLE ? loadGeocodeCache() : {};
-function geocodeForget() { GEOCODE_CACHE = {}; Object.keys(GEO_NONE_AT).forEach(k => { delete GEO_NONE_AT[k]; }); regDrop('geocode'); } // storage (Q5 🌐): the addresses found are cleared - looked up again when needed
-// one question to the address service; first = the provider asked first (the other answers when it is busy).
-// Returns a place, null (a real "not found"), or throws GEO_NO (no network, busy, an error): nothing is kept then.
+function geocodeForget() { GEOCODE_CACHE = {}; [GEO_NONE_AT, GEO_NONE_CAND].forEach(o => Object.keys(o).forEach(k => { delete o[k]; })); regDrop('geocode'); } // storage (Q5 🌐): the addresses found are cleared - looked up again when needed
+// a service that did not answer (no network, busy, an error) - nothing is kept then, the address is asked again later
 const GEO_NO = new Error('geocode: no answer');
-async function geoOne(first, q, center, bounded, address, half) { // half: a clue's box, half its side in degrees (big-dest-search)
-  const r = await svcAsk('geocode', { key: address, order: first === 'photon' ? ['photon', 'nominatim'] : ['nominatim', 'photon'],
-    build: prov => { if (prov === 'nominatim') { // 4.2.2: a destination's center biases the search to its area (viewbox, not bounded); 4.47.7: bounded - only inside it
-        const d = bounded ? half || 1.2 : 0.7, vb = center ? `&viewbox=${center[1] - d},${center[0] + d},${center[1] + d},${center[0] - d}${bounded ? '&bounded=1' : ''}` : '';
-        return { url: 'https://nominatim.openstreetmap.org/search?format=json&limit=1' + vb + '&q=' + encodeURIComponent(q), init: { headers: { 'Accept-Language': 'en' } } }; }
-      const c = center || curDest().meta.center; return { url: 'https://photon.komoot.io/api/?limit=1&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q) }; },
-    parse: (data, prov) => { if (prov === 'nominatim') { if (!Array.isArray(data)) throw new Error('answer'); return data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), cls: (data[0].category || data[0].class || '') + ':' + (data[0].type || ''), name: data[0].name || '' } : SVC_EMPTY; }
-      if (!data || !Array.isArray(data.features)) throw new Error('answer'); const f = data.features[0]; if (!f) return SVC_EMPTY; const [lng, lat] = f.geometry.coordinates, pr = f.properties || {}; return { lat, lng, cls: (pr.osm_key || '') + ':' + (pr.osm_value || ''), name: pr.name || '' }; } });
-  if (r.kind === 'ok') return r.value; if (r.kind === 'empty') return null; throw GEO_NO;
-}
-function nominatimQuery(q, center, bounded, address, half) { return geoOne('nominatim', q, center, bounded, address, half); }
-function photonQuery(q, center, address) { return geoOne('photon', q, center, false, address); }
-const HU_STREET_RE = /((?:[A-ZÁÉÍÓÖŐÚÜŰ][\wÁÉÍÓÖŐÚÜŰáéíóöőúüű'\.]*\s+){0,3}(?:utca|tér|út|körút|krt\.?|rakpart|sétány|híd|köz|udvar|fasor))\s*(\d{1,4})?/;
-function extractStreetToken(address) {
-  const m = address.match(HU_STREET_RE);
-  if (!m) return null;
-  return (m[1] + (m[2] ? ' ' + m[2] : '')).trim();
-}
 async function geocodeAddress(address, center, name) { try { return await geocodeAddress_(address, center, name); } catch (e) { if (e === GEO_NO) return undefined; throw e; } }
 // name: the place itself (points-lookup: its foreign name, kind and address are read) or, from an older caller, its name
 async function geocodeAddress_(address, center, name) { // undefined (above): no answer this time - nothing is kept, asked again later
-  // 4.2.2: Budapest addresses keep the tuned Hungarian search; any other destination: the three checked sources (geoLook, points-lookup)
-  const isHU = /budapest|hungary|magyarorsz/i.test(address) || !!extractStreetToken(address);
-  if (!isHU) return geoLook(address, whOf(center), name && typeof name === 'object' ? name : { name: name || '', address });
-  const withCountry = /hungary/i.test(address) ? address : address + ', Hungary';
-  const streetToken = extractStreetToken(address);
-  const attempts = [withCountry];
-  if (streetToken) attempts.push(streetToken + ', Budapest, Hungary');
-  else {
-    const words = address.replace(/,?\s*Budapest\s*$/i, '').split(' ').filter(Boolean);
-    if (words.length > 2) attempts.push(words.slice(1).join(' ') + ', Budapest, Hungary');
-  }
-  let coord = null;
-  for (let i = 0; i < attempts.length && !coord; i++) coord = geoNotArea(await nominatimQuery(attempts[i], null, false, address), address);
-  if (!coord) coord = geoNotArea(await photonQuery(streetToken ? streetToken + ', Budapest' : withCountry, null, address), address);
-  return coord ? { lat: coord.lat, lng: coord.lng, how: 'address' } : coord;
+  // points-one-path (decisions 2026-12-04 · Review of points-context, Q2): every address, whatever its country, through the one lookup and
+  // its context gate - no path, rule or constant for one country or city (spec finding-a-place.md "One lookup for every country"; t1291 (O))
+  return geoLook(address, whOf(center), name && typeof name === 'object' ? name : { name: name || '', address });
 }
 
 // how far from a destination's center a found address may be: a city 150 km, a destination with regions (a country) 700
@@ -81,6 +51,9 @@ function queueGeocode(address, onDone, center, name, bg) {
   } else if (!bg) { const q = _geocodeQueue.find(x => x.address === address); if (q) q.bg = false; }
   if (onDone) _geocodeInFlight[address].then(onDone);
 }
+// an answer as the address cache keeps it: its point, when, how it was found; two (2d), ex (3b); gate and cand (points-gate: "לבדיקה" - why, and the candidates;
+// points-candidates: clear - one candidate the scorer alone places, for "אישור כולם")
+function geoKeep(c) { return c ? { lat: c.lat, lng: c.lng, at: Date.now(), how: c.how || 'address', ...(c.two ? { two: 1 } : {}), ...(c.ex ? { ex: c.ex } : {}), ...(c.gate ? { gate: c.gate, cand: c.cand || [], ...(c.clear ? { clear: 1 } : {}) } : {}) } : null; }
 async function runQueue() {
   if (_queueRunning) return;
   _queueRunning = true;
@@ -89,7 +62,7 @@ async function runQueue() {
     if (address in GEOCODE_CACHE) { resolve(GEOCODE_CACHE[address]); delete _geocodeInFlight[address]; continue; }
     let w = center; try { if (typeof w === 'function') w = w(); } catch (e) { w = null; } // big-dest-search: the chain read when its turn comes (the hotels go first)
     const ck = address.startsWith(GEO_CHECK), coord = await geocodeAddress(ck ? address.slice(GEO_CHECK.length) : address, w, ck ? geoCheckOf(name) : name);
-    if (coord !== undefined) { GEOCODE_CACHE[address] = coord ? { lat: coord.lat, lng: coord.lng, at: Date.now(), how: coord.how || 'address', ...(coord.two ? { two: 1 } : {}), ...(coord.ex ? { ex: coord.ex } : {}) } : null; if (!coord) GEO_NONE_AT[address] = Date.now(); saveGeocodeCache(GEOCODE_CACHE); } // 7.1.0 (ש4, ש9): no answer is not "not found"
+    if (coord !== undefined) { GEOCODE_CACHE[address] = geoKeep(coord); if (!coord) GEO_NONE_AT[address] = Date.now(); saveGeocodeCache(GEOCODE_CACHE); } // 7.1.0 (ש4, ש9): no answer is not "not found"
     resolve(coord === undefined ? null : coord);
     delete _geocodeInFlight[address];
   }

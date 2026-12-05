@@ -76,7 +76,7 @@ if(s>${FMAP_NOLIVE_MS}&&R.dataset.fmap==='wait'){no.hidden=false;R.dataset.fmap=
 start(false);if(!done){window.addEventListener('load',function(){start(false);setTimeout(function(){start(true);},2500);});}})();<\/script>` : ''}${o.script ? `<script>${o.script}<\/script>` : ''}</body></html>`;
 }
 // the page's data for the map: one item per pin
-function fmapData(items, pic, opt) { return { items: items.map(x => ({ a: +x.lat.toFixed(5), o: +x.lng.toFixed(5), c: x.color, n: x.n == null ? '' : x.n, t: escH(x.name), s: escH(x.sub || ''), d: escH(x.desc || ''), q: x.q || '', l: x.love ? 1 : 0, h: x.hotel ? 1 : 0, v: escH(x.nav || ''), g: x.group || '', i: x.icon || '' })),
+function fmapData(items, pic, opt) { return { items: items.map(x => ({ a: +x.lat.toFixed(5), o: +x.lng.toFixed(5), c: x.color, n: x.n == null ? '' : x.n, t: escH(x.name), s: escH(x.sub || ''), d: escH(x.desc || ''), q: x.q || '', l: x.love ? 1 : 0, h: x.hotel ? 1 : 0, v: escH(x.nav || ''), g: x.group || '', i: x.icon || '', ...(x.un ? { u: 1 } : {}) })), // mem-all-places (Q6): u - a place not visited (grey, no name, clustered)
   b: pic.bounds, r: (opt && opt.route) || [], fade: !!(opt && opt.fade),
   ph: ((opt && opt.photos) || []).map(x => ({ a: +x.c.lat.toFixed(5), o: +x.c.lng.toFixed(5), t: escH(x.name), u: x.u.filter(u => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) })).filter(x => x.u.length) }; }
 // 11.38.2 (privacy-server): the same addresses and integrity hashes as the app's own (LEAF_SRC, map-library.js); page-look: inside the page when read (pageLeafReady)

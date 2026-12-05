@@ -31,12 +31,12 @@ act('recommend.send', c => { const F = fmOf(c.el); if (!F) return; const id = F.
   deliverText(text, '💬 ההמלצות הועתקו. מדביקים בוואטסאפ').then(ok => { if (ok === null) return; logEvent('נשלחו המלצות (הודעה): ' + t.name, true); closeSheet(); }); });
 // ק10: the trip summary - options in the same shape; checked = what went in before, so without touching the same summary goes out
 function openSummaryWin(id) { layerNote(openSummaryWin, arguments);
-  const t = STATE.trips[id], F = fmNew({ id }), items = [{ k: 'pic', label: 'תמונת הטיול והמפה', always: true }, { k: 'plan', label: 'התוכנית כפי שהייתה' }, { k: 'words', label: 'המילים שכתבתי' }, { k: 'photos', label: 'התמונות', sub: 'משפיעות על גודל הקובץ' }, { k: 'bad', label: 'לכלול גם 👎', sub: 'מה שסימנתם ״לא מומלץ״' }];
+  const t = STATE.trips[id], F = fmNew({ id }), items = [{ k: 'pic', label: 'תמונת הטיול והמפה', always: true }, { k: 'plan', label: 'התוכנית כפי שהייתה' }, { k: 'words', label: 'המילים שכתבתי' }, { k: 'photos', label: 'התמונות', sub: 'משפיעות על גודל הקובץ' }, { k: 'bad', label: 'לכלול גם 👎', sub: 'מה שסימנתם ״לא מומלץ״' }, { k: 'unvisited', label: 'גם מקומות שלא היינו בהם', sub: 'משפיע על גודל הקובץ' }]; // mem-all-places (Q6): last, unchecked
   partsWin(F, { key: 'openSummaryWin', title: `📖 סיכום הטיול${SEP}${escH(String(t.name).split(' · ')[0])}`, intro: 'דף אחד למזכרת: התמונה, המפה, רגעי השיא, מה אהבנו והמספרים.',
     body: [pageWaHTML(), fmChecks(F, 'opts', { label: 'מה בפנים', items, value: ['plan', 'words', 'photos', 'bad'] })], send: { act: 'summary.send', label: '📤 שליחה' } });
 }
 act('summary.send', c => { const F = fmOf(c.el); if (!F) return; const id = F.opts.id, o = fmGet(F, 'opts') || []; closeSheet();
-  groupFn('memories', 'sendTripSummary')(id, { plan: o.includes('plan'), words: o.includes('words'), photos: o.includes('photos'), bad: o.includes('bad') }); });
+  groupFn('memories', 'sendTripSummary')(id, { plan: o.includes('plan'), words: o.includes('words'), photos: o.includes('photos'), bad: o.includes('bad'), unvisited: o.includes('unvisited') }); });
 // 4.36.0: the trip's plan, day by day, with only the recommended places (for the page's day filter)
 function recPlanDays(id, R) {
   const M = R.M, t = M.t, ids = new Set([].concat(...[...R.groups.values()]).map(x => x.p.id)), out = [];

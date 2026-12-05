@@ -21,8 +21,8 @@ function whRegionCenter(d, rid) { const r = d && rid ? destRegions(d).find(x => 
   const med = a => { a = a.slice().sort((x, y) => x - y); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
   return [med(cs.map(c => c.lat)), med(cs.map(c => c.lng))]; }
 // that night's lodging with a point (a night: checkIn <= date < checkOut)
-function whNight(t, iso) { const l = iso && (t.lodging || []).find(x => x && x.checkIn && x.checkOut && x.checkIn <= iso && iso < x.checkOut); if (!l || l.placeId == null) return null;
-  const p = (t.places || []).find(x => x.id === l.placeId) || POINTS.find(x => x.id === l.placeId); return p ? whLL(routeCoordOf(p)) : null; }
+function whNight(t, iso, sure) { const l = iso && (t.lodging || []).find(x => x && x.checkIn && x.checkOut && x.checkIn <= iso && iso < x.checkOut); if (!l || l.placeId == null) return null;
+  const p = (t.places || []).find(x => x.id === l.placeId) || POINTS.find(x => x.id === l.placeId); return p ? sure ? geoSureLL(p) : whLL(routeCoordOf(p)) : null; } // sure (points-gate): not a "לבדיקה" point
 // the days a trip place is scheduled on: the organized schedule, and in the open trip my plan too
 function whDays(t, id) { if (id == null || !t) return []; const ds = (t.schedule || []).filter(s => s && s.placeId === id && s.date).map(s => s.date);
   if (t === activeTripObj()) TRIP_DAYS.forEach(d => { if (d.date && isInDay(d.key, id)) ds.push(d.date); }); return [...new Set(ds)].sort(); }
@@ -31,7 +31,7 @@ function placeWhere(x) { x = x || {}; const d = whDestOf(x); if (!d || !d.meta) 
   const add = (k, c) => { if (c && !out.some(o => distanceKm({ lat: o.c[0], lng: o.c[1] }, { lat: c[0], lng: c[1] }) < 20)) out.push({ k, c }); };
   if (t && !(t.segments || []).length || t && (t.segments || []).some(g => g.dest === d.id)) { const date = x.date || whDays(t, x.id)[0]; add('lodging', whNight(t, date)); }
   add('region', whRegionCenter(d, x.region)); add('dest', whLL(d.meta.center));
-  return { clues: out, cc: String(d.meta.country || '').toUpperCase(), dc: whLL(d.meta.center), did: d.id, ...(t ? whDayPts(t, x) : {}) }; }
+  return { clues: out, cc: String(d.meta.country || '').toUpperCase(), dc: whLL(d.meta.center), did: d.id, dn: String(d.meta.name || ''), ...(t ? whDayPts(t, x) : {}) }; }
 // points-context (decisions 2026-12-03 · A place known by its context, Q1 (2)): the points of a place's day - the other places of its
 // days in the program (not a travel's line) that have a point, and the hotels of that night and of the night before - read by geoLook.
 // dayFar: the day may refuse a far candidate only when its ends are known - the hotel of the night before and of that night both have a
@@ -41,8 +41,8 @@ function whDayPts(t, x) { const ds = x.date ? [x.date] : whDays(t, x.id), out = 
   const go = ds.some(dt => (t.travels || []).some(v => v && v.date === dt) || (t.schedule || []).some(s => s && s.date === dt && (s.mode || s.kind === 'flight' || s.kind === 'transfer')));
   let ends = !!ds.length; ds.forEach(dt => { if (!whNight(t, dt) || !whNight(t, isoAdd(dt, -1))) ends = false; });
   ds.forEach(dt => { (t.schedule || []).forEach(s => { if (!s || s.date !== dt || s.placeId == null || s.placeId === x.id || s.mode || s.kind === 'flight' || s.kind === 'transfer') return;
-      const q = (t.places || []).find(y => y.id === s.placeId) || POINTS.find(y => y.id === s.placeId); if (q && String(q.address || '') !== me) add(whLL(routeCoordOf(q))); });
-    add(whNight(t, dt)); add(whNight(t, isoAdd(dt, -1))); });
+      const q = (t.places || []).find(y => y.id === s.placeId) || POINTS.find(y => y.id === s.placeId); if (q && String(q.address || '') !== me) add(geoSureLL(q)); });
+    add(whNight(t, dt, 1)); add(whNight(t, isoAdd(dt, -1), 1)); });
   return { day: out, dayFar: ends && out.length > 1 && !go && x.icon !== 'lodging' && !(t.lodging || []).some(l => l && l.placeId === x.id) }; }
 // the background pass's chain for a place (points-pass.js; the memories' check, snapAgain): a memory's place reads its snapshot's destination when the destination left the phone
 function ptWhere(c) { const p = c.p, t = c.t;
@@ -102,10 +102,9 @@ function geoFarWhy(p) { if (p && p.manualCoord && /^\s*doubtful\b/i.test(p.coord
   return distanceKm(p.manualCoord, v) > Math.max(geoKindKm(p), v.ex || 0) ? 'נמצא רחוק מהנקודה שבקובץ' : v.two ? 'יש שני מקומות בשם הזה' : ''; }
 function geoDoubt(p, all) { if (p && p.doubt && !p.manualCoord) return String(p.doubt); // a memory's old point the recheck did not confirm (snapAgain)
   const how = geoHow(p); if (!how || how === 'hand') return '';
-  if (how === 'file') return geoFarWhy(p);
+  if (how === 'file') return geoFarWhy(p); const v = p.address && GEOCODE_CACHE[p.address]; if (v && v.gate) return String(v.gate); // points-gate: the two judges disagree
   const c = routeCoordOf(p), same = (all || []).filter(q => q !== p && q.address !== p.address && !q.manualCoord && (q => q && distanceKm(c, q) < 0.05)(routeCoordOf(q))).length;
   return same ? `אותה נקודה כמו ${same === 1 ? 'מקום אחד' : same + ' מקומות'}` : ''; }
-function geoNotArea(c, a) { return c && (GEO_AREA_CLS.test(c.cls || '') || GEO_ROAD_CLS.test(c.cls || '') && !geoSameName(c.name, String(a || '').split(',')[0])) ? null : c; }
 // the place's names: its foreign name, its name, and the address's first part when it names the place (not a house number and its street:
 // a number at its start or end; "17-Mile Drive Pacific Grove Gate" names the place)
 // a name with another in brackets is both ("Heavenly Lake (Tianchi)": "Heavenly Lake" and "Tianchi")
@@ -146,7 +145,7 @@ function geoSameName(n, m) { const x = psNorm(n), y = psNorm(m); return x.length
 function geoSame(x, o, all) { return geoResNames(x, all).some(n => o.names.some(m => geoSameName(n, m))); }
 // a result's fit to a place (geoFit): o - { names, own (the place's own names, for a town), town, kind (the place's kind's classes),
 // cc, parts, near (no country: the destination's centre and limit), box (the first clue's box), km (the place's kind's distance), list (the results of the search) }
-function geoFit(x, o) { if (!x || !x.coord) return '';
+function geoFit(x, o) { if (!x || !x.coord) return ''; if (o.softs) o.softs.delete(x);
   if (o.cc && x.cc !== o.cc) return ''; // the destination's country (a result with no country is not taken)
   if (!o.cc && o.near && distanceKm({ lat: o.near[0], lng: o.near[1] }, x.coord) > o.lim) return ''; // no country known: near the destination only
   const nm = geoResNames(x), area = GEO_AREA_CLS.test(x.cls || ''); // a name's own part ("Pura Luhur Uluwatu, Pecatu, Bali")
@@ -172,7 +171,7 @@ function geoFit(x, o) { if (!x || !x.coord) return '';
     // clue (a bridge across two prefectures; the statue 366 km off is not)
     const out = (o.last || []).length && o.parts.length > 1 && !!near && !o.last.some(s => has(where, s)), whole = s => s === city || s === psNorm(x.district);
     const inCity = o.parts.some(s => out ? whole(s) : has(near, s) || (city.length >= 3 && has(s, city))), inRegion = !out && o.parts.some(s => has(where, s));
-    if (two ? !inBox : !(inCity || inRegion) && !(one && (!out || !!o.c && distanceKm({ lat: o.c[0], lng: o.c[1] }, x.coord) <= GEO_OUT_KM))) return '';
+    if (two ? !inBox : !(inCity || inRegion) && !(one && (!out || !!o.c && distanceKm({ lat: o.c[0], lng: o.c[1] }, x.coord) <= GEO_OUT_KM))) { if (two || road || !o.softs) return ''; o.softs.add(x); } // points-gate: the text test alone never refuses - the gate judges it
     wide = !two && !inCity && o.parts.length > 1; inC = inCity; }
   if (road) return inC ? 'road' : 'way'; // a road outside the address's city: its middle is taken (geoLook)
   const kind = !!o.kind && o.kind.test(x.cls || '');
@@ -198,9 +197,10 @@ async function geoLook(address, W, p) { p = p || {}; const cc = W && W.cc || '',
   const near = !cc ? (W && W.dc) || (geoCentersNow()[0]) || null : null;
   const o = { ck: p.check && p.manualCoord, nr: !!p.noRoad, last, names, own: own.length ? own : names.slice(0, 1), town: GEO_TOWN_ICONS.has(p.icon), kind: GEO_KIND_CLS[p.icon] || null, only: GEO_KIND_ONLY.has(p.icon), cc, parts, near, c, lim: near ? geoLimitKm(near) : Infinity, box: first ? whBox(first) : null, km: geoKindKm(p),
     skip: new Set(parts.flatMap(t => t.split(' '))), hn: (String(address || '').match(/\b\d+[a-z]?\b/gi) || []).map(psNorm), addr: geoAbbr(address),
-    inn: own.some(n => GEO_INN.test(psNorm(n))), day: (W && W.day) || [], dayFar: !!(W && W.dayFar) };
+    inn: own.some(n => GEO_INN.test(psNorm(n))), day: (W && W.day) || [], dayFar: !!(W && W.dayFar), softs: p.check ? null : new Set() };
+  const lists = [], gate = async h => p.check ? h : geoGate(p, address, await geoDestArea(W, lists), lists, h); let loose = null; // points-gate: every answer kept for the second judge (points-dest-area: with the destination's area)
   const ask = async q => { const r = await placeSearch(q, c, { explicit: true, limit: 10, prio: 'bg', skipBusy: true, anywhere: true, cc: cc || undefined, noHe: true, from: c || undefined, byKm: !!c });
-    if (r === null) throw GEO_NO; return r; };
+    if (r === null) throw GEO_NO; lists.push(r); return r; };
   // the fitting results in the search's order (the nearest to the first clue first); one with the very name of the place before the others
   // ("Hoover Dam" before "Home of Hoover Dam"), and of the place's own kind before another kind
   // points-strict: a house found by the full address's number before a result that fits by fewer words of the name (the Meiji shrine
@@ -211,8 +211,10 @@ async function geoLook(address, W, p) { p = p || {}; const cc = W && W.cc || '',
   // those of one rank; one farther from all of the day than the day's own spread (at least GEO_DAY_KM, a region's size) and the place's
   // kind's distance is doubtful - not taken (a namesake elsewhere in the country); never a looser fit (a check of a file's point: the order only)
   const dd = c => Math.min(...o.day.map(q => distanceKm({ lat: q[0], lng: q[1] }, c))), dl = o.day.length ? geoSpread(o.day) + o.km : 0;
-  const take = r => { o.list = r; let fs = r.map(x => [x, geoFit(x, o)]).filter(y => y[1]); if (o.dayFar && !o.ck) fs = fs.filter(y => dd(y[0].coord) <= dl);
-    let b = fs.reduce((b, y) => !b || rank(y) > rank(b) || o.day.length && rank(y) === rank(b) && dd(y[0].coord) < dd(b[0].coord) ? y : b, null); if (!b) return null;
+  const take = (r, how) => { o.list = r; let fs = r.map(x => [x, geoFit(x, o)]).filter(y => y[1]); if (o.dayFar && !o.ck) fs = fs.filter(y => dd(y[0].coord) <= dl);
+    if (!o.softs) return best(fs); const firm = fs.filter(y => !o.softs.has(y[0])); // points-gate: a fit only the text test refused is kept aside - the later queries first
+    if (!firm.length && !loose) { const l = best(fs); if (l) loose = { ...l, how, soft: 1 }; } return best(firm); };
+  const best = fs => { let b = fs.reduce((b, y) => !b || rank(y) > rank(b) || o.day.length && rank(y) === rank(b) && dd(y[0].coord) < dd(b[0].coord) ? y : b, null); if (!b) return null;
     if (b[1] === 'way') { const w = fs.filter(y => y[1] === 'way').map(y => y[0].coord), m = { lat: w.reduce((s, c) => s + c.lat, 0) / w.length, lng: w.reduce((s, c) => s + c.lng, 0) / w.length };
       b = [w.reduce((b, c) => distanceKm(c, m) < distanceKm(b, m) ? c : b)]; return { lat: b[0].lat, lng: b[0].lng }; }
     // 2d: a check of a file's point (o.ck - the point) tells when the search found two places of the very name and of one kind, apart, and the
@@ -220,17 +222,17 @@ async function geoLook(address, W, p) { p = p || {}; const cc = W && W.cc || '',
     const sm = fs.filter(y => y[1] !== 'road' && y[1] !== 'way' && geoSame(y[0], o)), h = o.km / 2;
     const two = o.ck && o.ck.lat != null && distanceKm(o.ck, b[0].coord) > h && sm.some(y => sm.some(z => z !== y && z[0].cls === y[0].cls && distanceKm(y[0].coord, z[0].coord) > h));
     const ex = GEO_LONG_CLS.test(b[0].cls || '') && b[0].ext ? distanceKm({ lat: b[0].ext.s, lng: b[0].ext.w }, { lat: b[0].ext.n, lng: b[0].ext.e }) / 2 : 0; // 3b: a place kilometres long
-    return { lat: b[0].coord.lat, lng: b[0].coord.lng, ...(two ? { two: 1 } : {}), ...(ex > geoKindKm(p) ? { ex: Math.round(ex * 10) / 10 } : {}) }; };
+    return { lat: b[0].coord.lat, lng: b[0].coord.lng, n: b[0].name, k: b[0].cls, ...(two ? { two: 1 } : {}), ...(ex > geoKindKm(p) ? { ex: Math.round(ex * 10) / 10 } : {}) }; }; // points-candidates: its name and kind, for a row's candidates
   // (b) the full address, anywhere in the country
-  let hit = address ? take(await ask(address)) : null; if (hit) return { ...hit, how: 'address' };
+  let hit = address ? take(await ask(address), 'address') : null; if (hit) return gate({ ...hit, how: 'address' });
   // (c) the name with the address's city and the country, then the name alone (in the country)
   const nm = names[0] || '', city = String(address || '').split(',').slice(1).map(s => s.trim()).find(s => s.length >= 3 && !/\d/.test(s) && s !== ctry) || '';
   // points-kit (1a): then each of the place's other names the file gives (altNames - its local name in its own script, other spellings), alone
   // in the country (the search keeps to it and ranks by the first clue); the first GEO_ALT_ASK of them
   const alt = geoAlt(p).map(x => x.trim()).filter(x => x.length >= 2 && x !== nm).slice(0, GEO_ALT_ASK);
   for (const q of [[nm, city, cc ? ctry : ''].filter(Boolean).join(', '), cc ? nm : '', ...alt].filter((q, i, a) => q && q !== address && a.indexOf(q) === i)) {
-    hit = take(await ask(q)); if (hit) return { ...hit, how: 'name' }; }
-  return null; }
+    hit = take(await ask(q), 'name'); if (hit) return gate({ ...hit, how: 'name' }); }
+  return gate(loose); }
 const GEO_ALT_ASK = 5;
 const GEO_DAY_KM = 150; // points-context: a day's own spread at least a region's size (WH_KM.region) - a namesake beyond it is not the place
 function geoSpread(cs) { let m = 0; cs.forEach((a, i) => cs.slice(i + 1).forEach(b => { m = Math.max(m, distanceKm({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] })); })); return Math.max(m, GEO_DAY_KM); }
@@ -245,24 +247,3 @@ const GEO_INN = /\b(hotel|motel|hostel|hostal|lodge|inn|resort|ryokan|guest ?hou
 // Jl. / Jalan ...), so a house the map has is found by its number - a closed list, whole words only ("st" never Saint: only the street word is written out)
 const GEO_ABBR = { avenida: 'av', avenue: 'av', ave: 'av', avda: 'av', street: 'st', road: 'rd', boulevard: 'blvd', bd: 'blvd', drive: 'dr', lane: 'ln', place: 'pl', square: 'sq', highway: 'hwy', jalan: 'jl', jln: 'jl', calle: 'c', rua: 'r', strasse: 'str', piazza: 'p', via: 'v' };
 function geoAbbr(t) { return psNorm(t).split(' ').map(w => GEO_ABBR[w] || w).join(' '); }
-// ---- Q3: stored points checked again (a row of the migration register: pointsAgain; it took in big-dest-search's geoAgain) ----
-// Once: every place on the phone whose point came from the app's lookup before the checked rules (an answer with no `how`) or that it did
-// not find - in every trip (a closed one too: its places), every destination - is looked up again, one at a time through the services' own
-// queues, each with its own chain; its old answer stays until the new one comes. A point that fails the rules is dropped to "not found" (a wrong point is worse than none);
-// one message with the counts; upkeep.pointsAgain and its counts. With the mark set it asks nothing again.
-async function pointsAgain() { const u = regRead('upkeep'); if (u.pointsAgain || !MAP_AVAILABLE) return; const todo = [], seen = new Set();
-  const take = (p, w) => { if (!p || !p.address || p.manualCoord || p.quiet || seen.has(p.address) || !(p.address in GEOCODE_CACHE)) return; const v = GEOCODE_CACHE[p.address];
-    if (v && v.how) return; seen.add(p.address); todo.push({ p, w, old: v }); }; // an answer of the checked rules (how) stays
-  Object.values(STATE.trips || {}).forEach(t => (t.places || []).forEach(p => take(p, () => placeWhere({ ...p, t }))));
-  Object.values(DESTS).forEach(d => (d.places || []).forEach(p => take(p, () => placeWhere({ ...p, d }))));
-  // one at a time, the old answer left in place until the new one comes (the map never loses a point while it waits); no answer - kept as it was
-  const n = { of: todo.length, found: 0, fixed: 0, dropped: 0, left: 0 };
-  for (const x of todo) { let w = x.w; try { w = w(); } catch (e) { w = null; } const c = await geocodeAddress(x.p.address, w, x.p); if (c === undefined) { n.left++; continue; }
-    const o = x.old; GEOCODE_CACHE[x.p.address] = c ? { lat: c.lat, lng: c.lng, at: Date.now(), how: c.how || 'address' } : null; if (c) delete GEO_NONE_AT[x.p.address]; else GEO_NONE_AT[x.p.address] = Date.now();
-    if (c && !o) n.found++; else if (c && o && distanceKm(o, c) > geoKindKm(x.p)) n.fixed++; else if (!c && o) n.dropped++; }
-  saveGeocodeCache(GEOCODE_CACHE);
-  // a place with no answer this time (no network, busy) is asked at the next opening: the mark waits until every one answered
-  const u2 = regRead('upkeep'); regWrite('upkeep', { ...u2, pointsAgain: n.left ? '' : APP_VERSION, pointsAgainOf: (u2.pointsAgainOf || 0) + n.of - n.left, pointsAgainFound: (u2.pointsAgainFound || 0) + n.found, pointsAgainFixed: (u2.pointsAgainFixed || 0) + n.fixed, pointsAgainDropped: (u2.pointsAgainDropped || 0) + n.dropped });
-  const msg = pointsAgainText(n); if (msg) { showToast(msg); redrawSoon(); } return n; }
-function pointsAgainText(n) { const t = [n.fixed && `${n.fixed} תוקנו`, n.found && `${n.found} נמצאו`, n.dropped && `${n.dropped} הוסרו כי לא אומתו`].filter(Boolean); return t.length ? 'בדקנו שוב את המיקומים: ' + t.join(SEP) : ''; }
-migRun('pointsAgain', () => { setTimeout(() => { pointsAgain().catch(e => errNote('pointsAgain', e)); }, 4000); }); // after the opening's own lookups have started

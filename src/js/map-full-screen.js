@@ -133,7 +133,7 @@ function openPick(o) {
     if (psSpecial(q)) { const r = await psReadLink(q); if (!FS_PICK) return; if (r && r.coord) { FS_PICK.found = { name: r.name, sub: '', coord: r.coord }; go(r.coord); const a = $('#fspAddr'); a.textContent = r.name || ''; a.hidden = !r.name; } else showToast(PS_NO_POINT); return; }
     psRun(ps, q, 'explicit');
   };
-  ctl.search = () => { search(); }; $('#fspQ').dataset.actEnter = 'pick.search';
+  ctl.search = () => { search(); }; $('#fspQ').dataset.actEnter = 'pick.search'; if (o.q) { $('#fspQ').value = o.q; search(); } // o.q: opened on a search (a memory's "חיפוש")
   ctl.me = async () => { const b = $('#fspMe'); b.innerHTML = msi('hourglass_top'); const pos = await requestUserLocation(); b.innerHTML = msi('my_location'); if (pos) go(pos, 17); else showToast('לא הצלחנו לקבל מיקום - בדוק שהאיתור פעיל במכשיר'); };
   ctl.close = () => closePick();
   ctl.ok = () => {

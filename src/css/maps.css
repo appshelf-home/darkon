@@ -203,6 +203,7 @@ body.map-card-open .wk-rows { display: none; } /* a pin's card (its walk from th
 .meas-banner > span:not(.msi) { flex: 1; min-width: 0; } .meas-banner .icon-btn { background: none; border: none; color: inherit; }
 .clu-b { border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--outline); box-shadow: var(--elev-1); cursor: pointer; } /* 10.10.0 (design-maps, gap 1): a ring in the layers' colors, the card's surface in the middle */
 .clu-b > span { width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 50%; background: var(--surface-container); color: var(--on-surface); display: flex; align-items: center; justify-content: center; gap: 1px; font: 500 var(--fs-label) 'Rubik', system-ui, sans-serif; }
+.clu-b.quiet { background: var(--outline-variant); opacity: .8; box-shadow: none; } .clu-b.quiet > span { width: calc(100% - 6px); height: calc(100% - 6px); color: var(--on-surface-variant); font-size: var(--fs-label-small); } /* mem-all-places (Q4): the places not visited, small and quiet */
 .clu-b.one .msi { font-size: var(--pin-ic); color: var(--lc, currentColor); }
 .clu-b.disc { background: var(--discover-ring); } .clu-b.disc > span { background: var(--discover-container); color: var(--on-discover); } .clu-b.disc .msi { font-size: var(--pin-ic); color: var(--on-discover); }
 .pin-marker.fanned, .fanned > * { outline: 2px solid #fff; }

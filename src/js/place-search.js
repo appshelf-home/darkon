@@ -81,7 +81,7 @@ function psAltNames(nd) { const out = []; Object.keys(nd || {}).forEach(k => { i
 function psFromNominatim(r, q) { const nd = r.namedetails || {}, a = r.address || {}, local = nd.name || r.name || String(r.display_name || '').split(',')[0];
   return { name: psName(nd, local) || q, names: [nd['name:he'], nd['name:en'], local], alt: psAltNames(nd), sub: [a.road && (a.road + (a.house_number ? ' ' + a.house_number : '')), a.suburb || a.neighbourhood, a.city || a.town || a.village].filter(Boolean).join(', '),
     city: a.city || a.town || a.village || '', state: a.state || '', country: a.country || '', coord: { lat: parseFloat(r.lat), lng: parseFloat(r.lon) }, ic: psIcon(r.category, r.type),
-    key: r.osm_type && r.osm_id ? String(r.osm_type)[0].toUpperCase() + r.osm_id : '', cc: String(a.country_code || '').toUpperCase(), cls: (r.category || r.class || '') + ':' + (r.type || ''),
+    key: r.osm_type && r.osm_id ? String(r.osm_type)[0].toUpperCase() + r.osm_id : '', cc: String(a.country_code || '').toUpperCase(), cls: (r.category || r.class || '') + ':' + (r.type || ''), imp: +r.importance || 0, // imp: points-gate's tie-break
     ext: psExtNominatim(r.boundingbox), area: psAreaKind((r.category || r.class || '') + ':' + (r.type || ''), r.addresstype), hn: a.house_number || '', street: a.road || '', district: [a.suburb, a.neighbourhood, a.quarter, a.city_district].filter(Boolean).join(' ') }; }
 // merged without duplicates: the same map object, or the same name within 150 m; the Hebrew name wins where one side has it
 // 11.28.0 (area-search): in an area list, the same name in the same country with one point inside the other's extent is one area
@@ -91,8 +91,8 @@ function psAreaDedup(list) { const out = [];
   list.forEach(x => { if (!out.some(y => y.cc === x.cc && ns(x).some(n => ns(y).includes(n)) && (psInExt(x.coord, y.ext) || psInExt(y.coord, x.ext)))) out.push(x); }); return out; }
 function psMerge(a, b) { const out = a.slice();
   b.forEach(x => { const i = out.findIndex(y => (x.key && x.key === y.key) || (distanceKm(x.coord, y.coord) < 0.15 && x.names.concat(x.name).some(n => n && y.names.concat(y.name).some(m => m && psNameMatch(n, m)))));
-    if (i < 0) { out.push(x); return; } const alt = (out[i].alt || []).concat((x.alt || []).filter(n => !(out[i].alt || []).includes(n))); // points-names: the other names of both answers
-    if (HEB_CH.test(x.name) && !HEB_CH.test(out[i].name)) out[i] = { ...out[i], name: x.name, names: out[i].names.concat(x.names), alt }; else out[i] = { ...out[i], alt }; });
+    if (i < 0) { out.push(x); return; } const alt = (out[i].alt || []).concat((x.alt || []).filter(n => !(out[i].alt || []).includes(n))), n = (out[i].n || 1) + 1, imp = Math.max(out[i].imp || 0, x.imp || 0); // points-names: the other names of both answers; points-gate: n - both services named it
+    if (HEB_CH.test(x.name) && !HEB_CH.test(out[i].name)) out[i] = { ...out[i], name: x.name, names: out[i].names.concat(x.names), alt, n, imp }; else out[i] = { ...out[i], alt, n, imp }; });
   return out; }
 // placeSearch(q, near, o) -> [{name, sub, city, state, country, coord, ic, km}] (maybe empty; .more: there may be more, .boxed: inside the
 // destination's box) or null with PLACE_SEARCH_WHY saying why. o: { explicit (Nominatim too), anywhere (no box), page, limit, prio,

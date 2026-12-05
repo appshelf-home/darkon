@@ -14,6 +14,7 @@ function fileMapView(F) {
     tags: x.s ? [cdMeta([x.s])] : [], desc: x.d ? `<span class="mc-desc">${x.d}</span>` : '',
     acts: `<div class="tl-acts mc-acts">${x.v ? `<a class="tl-act a-nav" href="${x.v}" target="_blank" rel="noopener" aria-label="ניווט">${actIc('navigation')}</a>` : ''}<a class="tl-act a-g" href="https://www.google.com/search?q=${encodeURIComponent(x.q || x.t)}" target="_blank" rel="noopener" aria-label="חיפוש ב-Google">${actIc('travel_explore')}</a></div>` }), null, null, null);
   const all = F.items.map((x, i) => { const p = { id: 'f' + i, color: x.h ? 'var(--hotel-pin)' : x.c, icon: x.i || '', name: x.t };
+    if (x.u) { const mk = L.circleMarker([x.a, x.o], { radius: 5, color: '#fff', weight: 1, fillColor: x.c, fillOpacity: .45, opacity: .6, bubblingMouseEvents: false }).on('click', () => card(x)).addTo(map); mk._x = x; cluItem('fmapLive', 'u' + i, mk, 'u'); return mk; } // mem-all-places (Q6): a place not visited, as on the memory map
     const mk = M.pin(p, { lat: x.a, lng: x.o }, x.h ? {} : { numbered: x.n !== '' && x.n != null, number: x.n !== '' && x.n != null ? x.n : (x.l ? '❤️' : null) }, () => card(x)); mk._x = x; M.grow({ lat: x.a, lng: x.o }); return mk; });
   if (F.r && F.r.length > 1) L.polyline(F.r, { color: '#1C2B33', weight: 3, opacity: .55, dashArray: '6 6' }).addTo(map);
   // memory-photos (Q4-Q5): the memory's photos at their highlights' places, as the phone's choice was when the page was made (F.ph); a tap shows them in the card
@@ -21,7 +22,7 @@ function fileMapView(F) {
     .on('click', () => openFloatCard('fmapLive', cdCard({ cls: 'mc-card mc-ro', lead: '', name: x.t, tags: [], desc: `<span class="fmap-phs">${x.u.map(u => `<span role="img" aria-label="תמונה" style="background-image:url(${u})"></span>`).join('')}</span>`, acts: '' }), null, null, null)).addTo(map));
   M.finish('');
   let line = null; const fit = (b, now) => { if (b && b.length) map.fitBounds(L.latLngBounds(b), { padding: [24, 24], maxZoom: 16, ...(now ? { animate: false } : {}) }); };
-  const seen = () => { const v = all.filter(mk => map.hasLayer(mk) && !mk._x.h).map(mk => [mk._x.a, mk._x.o]); return v.length ? v : F.b; };
+  const seen = () => { const v = all.filter(mk => map.hasLayer(mk) && !mk._x.h && !mk._x.u).map(mk => [mk._x.a, mk._x.o]); return v.length ? v : F.b; };
   fit(seen(), true); // round18-found: the map opens with all the page's places in view - the frame of "הכל" (the chips' own fits unchanged)
   return { filter(fn, pts) { all.forEach(mk => { const on = fn(mk._x); if (on && !map.hasLayer(mk)) mk.addTo(map); if (!on && map.hasLayer(mk)) map.removeLayer(mk); });
       if (line) { map.removeLayer(line); line = null; } if (pts && pts.length > 1) { line = L.polyline(pts, { color: '#C08A2E', weight: 4, opacity: .85 }).addTo(map); fit(pts); }

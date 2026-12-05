@@ -70,9 +70,29 @@ function touchedIds(td, t) {
 }
 function snapPlace(q) {
   const out = {}; ['id', 'name', 'dest', 'layer', 'layer_name', 'color', 'icon', 'description', 'address', 'manualCoord', 'region', 'key', 'price', 'reservation', 'transit', 'status', 'statusNote', 'src', 'tripOnly', 'userAdded', 'gid', 'altNames'].forEach(k => { if (q[k] != null && q[k] !== '') out[k] = JSON.parse(JSON.stringify(q[k])); });
-  const c = q.manualCoord || (q.address && GEOCODE_CACHE[q.address]); if (c && isFinite(c.lat)) { out.coord = { lat: c.lat, lng: c.lng }; if (!q.manualCoord && c.how) out.how = c.how; /* points-names: how the lookup found it */ const el = knownElev(c); if (el != null) out.elev = el; } // 4.30.0: height for the memento
+  const c = q.manualCoord || (q.address && GEOCODE_CACHE[q.address]); if (c && isFinite(c.lat)) { out.coord = { lat: c.lat, lng: c.lng }; if (!q.manualCoord && c.how) out.how = c.how; /* points-names: how the lookup found it */ if (!q.manualCoord && c.gate) { out.doubt = c.gate; out.cand = c.cand; } /* points-gate: "לבדיקה" */ const el = knownElev(c); if (el != null) out.elev = el; } // 4.30.0: height for the memento
   return out;
 }
+// mem-all-places (decisions 2026-12-03 · Every place of the trip's destinations on the memory map, Q1, Q2, Q9, Q10): a slim copy of every place
+// the trip's places screen shows and the trip did not touch - never a hidden one (isHiddenPoint: 👎 / hidden, a hidden layer, closed for good),
+// no trip's own place, no plan-only line or travel. Per place: id, name, point (when it has one), layer, icon, destination, about 220
+// characters of description and Google's id; the layer's name and colour are the snapshot's layers. Its own field (snap.all), never in
+// snap.places: only the memory map's "גם מקומות שלא היינו בהם" and the trip summary's check read it. Run inside withTrip.
+const SNAP_ALL_DESC = 220;
+function snapAllPlace(q) { const o = { id: q.id, name: placeLabel(q), layer: q.layer, dest: q.dest }, c = q.manualCoord || (q.address && GEOCODE_CACHE[q.address]), g = gidOf(q);
+  if (q.icon) o.icon = q.icon; if (llOk(c)) o.coord = { lat: c.lat, lng: c.lng };
+  if (q.description) o.description = String(q.description).slice(0, SNAP_ALL_DESC); if (g) o.gid = g.id ? { id: g.id } : { cid: g.cid };
+  return o; }
+function snapAllList(skip, dests) { const ds = new Set(dests || tripDests(activeTripObj()));
+  return POINTS.filter(q => q && !skip.has(q.id) && ds.has(q.dest) && !q.tripOnly && !q.travel && !q.planOnly && !q.quiet && !isHiddenPoint(q)).map(snapAllPlace); }
+// Q3: a memory closed before this version gets its copy once, from the destinations on the phone now (a destination not here gives none; a
+// memory none of whose destinations is here stays as it was); never refreshed after. The register's row memAll.
+function snapAllFill() { let n = 0;
+  Object.values(STATE.trips || {}).forEach(t => { const s = t && t.archived && t.archived.snap; if (!s || Array.isArray(s.all)) return;
+    const have = Object.keys(s.dests || {}).filter(d => DESTS[d] && !DESTS[d].ghost); if (!have.length) return;
+    s.all = withTrip(t.id, () => snapAllList(new Set([...(s.places || []).map(p => p.id), ...touchedIds(STATE.tripData[t.id] || {}, activeTripObj())]), have)); n++; });
+  if (n) persist(true); regWrite('upkeep', { ...regRead('upkeep'), memAll: APP_VERSION }); return n; }
+migRun('memAll', () => { if (!regRead('upkeep').memAll) snapAllFill(); });
 function buildTripSnapshot(id) {
   return withTrip(id, () => {
     const t = activeTripObj(); stashActive(); const td = STATE.tripData[id] || {}, ids = touchedIds(td, t);
@@ -84,7 +104,7 @@ function buildTripSnapshot(id) {
       return { layer: l.id, name: l.name, icon: l.icon, color: l.color, total: all.length, found: all.filter(q => STATE.visited.has(q.id)).map(q => q.id) }; });
     // places of the trip's destinations near the stops, for the memento's city picture (only the few closest key places)
     const keys = POINTS.filter(q => q.key && !ids.has(q.id)).slice(0, 40).map(snapPlace);
-    return { at: Date.now(), v: APP_VERSION, places, keys, dests, layers, collections };
+    return { at: Date.now(), v: APP_VERSION, places, keys, dests, layers, collections, all: snapAllList(ids) };
   });
 }
 function archiveTrip(id, reason, opts) {

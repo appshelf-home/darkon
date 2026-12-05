@@ -53,10 +53,19 @@ function ptEndText(n) { return n === 1 ? 'נמצא מיקום אחד' : n ? `נ�
 function ptSnapSync() { const keys = [];
   Object.values(STATE.trips || {}).forEach(t => { const s = t && t.archived && t.archived.snap; if (!s) return; let ch = false;
     [].concat(s.places || [], s.keys || []).forEach(p => { if (!p || !p.address || p.manualCoord || p.quiet || llOk(p.coord)) return; const c = GEOCODE_CACHE[p.address];
-      if (llOk(c)) { p.coord = { lat: c.lat, lng: c.lng }; if (c.how) p.how = c.how; ch = true; } }); // points-names: with how it was found
+      if (llOk(c)) { p.coord = { lat: c.lat, lng: c.lng }; if (c.how) p.how = c.how; if (c.gate) { p.doubt = c.gate; p.cand = c.cand; } ch = true; } }); // points-names: with how it was found; points-gate: "לבדיקה"
+    if (snapAllPts(s)) ch = true;
     if (ch) keys.push(hKey(['t', t.id])); });
   if (keys.length) { persist(true); try { hAbsorb(keys); } catch (e) {} }
   return keys.length; }
+// mem-all-places (Q10): a place of a memory's copy (snap.all) with no point takes one when the same place of its destination, still on the
+// phone, has one (a point picked by hand or the lookup's answer to its address) - the copy never asks a lookup itself; read again only when
+// the addresses found or the data changed since the last look (PT.allSig)
+function snapAllPts(s) { const need = (s.all || []).filter(p => p && !llOk(p.coord)); if (!need.length) return false;
+  const sig = Object.keys(GEOCODE_CACHE).length + ':' + _dataGen; if ((PT.allSig || {})[s.at] === sig) return false; (PT.allSig = PT.allSig || {})[s.at] = sig;
+  const live = new Map(destPlacesRead(Object.keys(s.dests || {})).map(q => [q.id, q])); let ch = false;
+  need.forEach(p => { const q = live.get(p.id), c = q && (q.manualCoord || (q.address && GEOCODE_CACHE[q.address])); if (llOk(c)) { p.coord = { lat: c.lat, lng: c.lng }; ch = true; } });
+  return ch; }
 // the mark in the top bar (Q7): a ring filling as the places are answered, the count left inside it; its name and the list's line say the words
 function ptLeftN(list) { return (list || ptPlaces()).filter(ptLeft).length; }
 function ptWords(n) { return `מחפשים מיקומים${SEP}${n} נותרו`; }

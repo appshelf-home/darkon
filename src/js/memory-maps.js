@@ -54,9 +54,21 @@ function memItems(M, withUnvisited) {
   const hotels = M.stops.map(s => ({ p: s.p, c: snapCoord(s.p), name: name(lodgingLabel(s.l, s.p, M.t)), kind: 'hotel', nights: nightsBetween(s.l.checkIn, s.l.checkOut) || 1 }));
   const seen = new Set(hotels.map(h => h.p.id));
   const places = out.filter(x => !seen.has(x.p.id));
-  const extra = withUnvisited ? (M.places || []).filter(p => !vis.has(p.id) && !seen.has(p.id) && snapCoord(p)).map(p => ({ p, c: snapCoord(p), r: '', color: UNRATED_COLOR, name: name(p), kind: 'missed' })) : [];
+  // mem-all-places (Q4): with "גם מקומות שלא היינו בהם" every place not visited - the snapshot's and its copy's (snap.all) - grey, no name; the card
+  // tells "לא הגענו" (in the plan or marked so) from "לא היה בתוכנית" (every other)
+  const plan = withUnvisited ? memPlanned(M) : null, why = p => plan.has(p.id) ? 'לא הגענו' : 'לא היה בתוכנית';
+  const extra = withUnvisited ? (M.places || []).filter(p => !vis.has(p.id) && !seen.has(p.id) && snapCoord(p)).map(p => ({ p, c: snapCoord(p), r: '', color: UNRATED_COLOR, name: name(p), kind: 'missed', why: why(p) })) : [];
+  if (withUnvisited) { const had = new Set(M.places.map(p => p.id)), L = new Map((M.layers || []).map(l => [l.id, l]));
+    memAllOf(M).forEach(q => { const c = snapCoord(q); if (!c || had.has(q.id) || seen.has(q.id)) return; const l = L.get(q.layer) || {};
+      extra.push({ p: { ...q, layer_name: l.name || '', color: l.color || UNRATED_COLOR, icon: q.icon || l.icon }, c, r: '', color: UNRATED_COLOR, name: String(q.name || ''), kind: 'missed', why: 'לא היה בתוכנית', all: true }); }); }
   return { places, hotels, extra };
 }
+// the places a memory's plan held (its days, its program's lines) and those marked "לא הגענו"
+function memPlanned(M) { const s = new Set(M.td.notReached || []);
+  Object.values(M.td.itinerary || {}).forEach(d => Object.values(d || {}).forEach(a => (a || []).forEach(x => { if (typeof x === 'number') s.add(x); })));
+  (M.t.schedule || []).forEach(x => { if (x && x.placeId != null) s.add(x.placeId); }); return s; }
+// the copy of a memory (snap.all); a trip not closed yet reads its destinations now, by the same rule
+function memAllOf(M) { if (!M.all) M.all = M.snap ? (M.snap.all || []) : withTrip(M.t.id, () => snapAllList(new Set(M.places.map(p => p.id)))); return M.all; }
 // arrows on the edge of a static picture for places outside its frame: name and distance from the frame's centre
 function edgeArrowsSVG(fit, box, far, center, color, fs) {
   if (!far.length || !center) return '';

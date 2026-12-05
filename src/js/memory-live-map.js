@@ -2,18 +2,18 @@
 var MEM_UNVISITED = false;
 const MEM_MAP_VIEW = {};
 function memLegendHTML(withMissed) {
-  return `<div class="mem-legend"><span><i style="background:${RATE_COLOR.love}"></i>❤️ אהבנו</span><span><i style="background:${RATE_COLOR.like}"></i>👍 היה טוב</span><span><i style="background:${RATE_COLOR.dislike}"></i>👎</span><span><i style="background:${UNRATED_COLOR}"></i>בלי דירוג</span><span>${msi('hotel', { size: 16 })} לינה</span>${withMissed ? `<span><i style="background:${UNRATED_COLOR};opacity:.45"></i>לא הגענו</span>` : ''}</div>`;
+  return `<div class="mem-legend"><span><i style="background:${RATE_COLOR.love}"></i>❤️ אהבנו</span><span><i style="background:${RATE_COLOR.like}"></i>👍 היה טוב</span><span><i style="background:${RATE_COLOR.dislike}"></i>👎</span><span><i style="background:${UNRATED_COLOR}"></i>בלי דירוג</span><span>${msi('hotel', { size: 16 })} לינה</span>${withMissed ? `<span><i style="background:${UNRATED_COLOR};opacity:.45"></i>אפור${SEP}לא היינו</span>` : ''}</div>`;
 }
 function memMapBlockHTML(M) {
   const D = mementoData(M.t.id); if (!D || (!D.visited.length && !D.stops.length)) return '';
-  const missed = (M.places || []).some(p => !(M.td.visited || []).includes(p.id) && snapCoord(p));
+  const missed = MEM_UNVISITED && memItems(M, true).extra.length > 0; // mem-all-places (Q4, Q8): the legend's grey row while the switch shows them
   const body = MAP_AVAILABLE ? `<div class="map-container mem-live" id="memMap"></div>` : memoryMapSVG(M, 360, 260);
   const fn = MEM_F.rates.size + (MEM_F.hotels ? 0 : 1) + (MEM_UNVISITED ? 1 : 0) + (MEM_F.path || !tlPaths(M.t.id).length ? 0 : 1) + (DEV.memPhotosOff && memPhotoSpots(M).length ? 1 : 0); // 10.3.0 (design-3): one filter chip; its small sheet holds the ratings and the switches (tl-paths Q3: "המסלול שהלכנו")
   // 11.6.0 (the 11.4.0 review's Q5): a city trip's map says nothing about far places - the edge arrows show them (name, km, a tap fits)
   const hint = [MAP_AVAILABLE ? 'נגיעה במקום מראה את השם והדירוג.' : '', memKind(D) === 'city' ? '' : 'כל המסלול, והלינות לפי הסדר.'].filter(Boolean).join(' ');
   // along-time-field item 10 (G123): the filter chip above the map (it sat under the legend, out of sight); nav-short-page (G138): in the block's
   // title row, at its far end - as the trip picture's full-screen button sits in its title row
-  return `<div class="mem-block"><h3 class="mem-fhead">${msi('map', { size: 20 })} איפה ${TX.visited}${MAP_AVAILABLE ? `<button type="button" class="fpick mem-fchip" id="memFilter" data-act="memory.mf" data-active="${fn > 0}">${FUNNEL_SVG}<span>סינון${SEP}${fn ? fn + ' פעילים' : 'הכל'}</span>${msi('arrow_drop_down', { size: 18, cls: 'fp-caret' })}</button>` : ''}</h3>${body}${memLegendHTML(MEM_UNVISITED && missed)}
+  return `<div class="mem-block"><h3 class="mem-fhead">${msi('map', { size: 20 })} איפה ${TX.visited}${MAP_AVAILABLE ? `<button type="button" class="fpick mem-fchip" id="memFilter" data-act="memory.mf" data-active="${fn > 0}">${FUNNEL_SVG}<span>סינון${SEP}${fn ? fn + ' פעילים' : 'הכל'}</span>${msi('arrow_drop_down', { size: 18, cls: 'fp-caret' })}</button>` : ''}</h3>${body}${memLegendHTML(missed)}
     ${hint ? `<small class="sh-hint">${hint}</small>` : ''}</div>`;
 }
 // 4.38.1: the travels between the stays of a remembered trip, drawn like the route map: a flight as an arc, a bus or car on
@@ -38,23 +38,28 @@ function memLegLines(l) { if (l.chain) return l.chain.map(sg => ({ pts: sg.pts, 
 // 5.9.0 (decision מ3): a point of a past trip - the same floating card in its third state, read only: the small line with the
 // rating, 🧭 and 🔍 in their fixed places (the ⭐ and 📏 slots stay empty so nothing moves); a tap opens the details window read
 // only (no ✏️, "היינו" instead of the scheduling line). Ratings do not change here - an archived trip is read only.
-function memSmall(x) { return [x.kind === 'hotel' ? `${x.nights === 1 ? 'לילה אחד' : x.nights + ' לילות'}` : x.kind === 'missed' ? 'לא הגענו' : TX.visited, x.r ? RATE[x.r] : '', x.w ? '"' + escH(x.w) + '"' : '', x.hi ? msiT('celebration', 'רגע שיא') : ''].filter(Boolean); } // 10.15.0 (design-review Q14): celebration (✨ is Claude's)
+function memSmall(x) { return [x.kind === 'hotel' ? `${x.nights === 1 ? 'לילה אחד' : x.nights + ' לילות'}` : x.kind === 'missed' ? x.why || 'לא הגענו' : TX.visited, x.r ? RATE[x.r] : '', x.w ? '"' + escH(x.w) + '"' : '', x.hi ? msiT('celebration', 'רגע שיא') : ''].filter(Boolean); } // 10.15.0 (design-review Q14): celebration (✨ is Claude's)
+function memSearch(x) { return x.all ? gidMapsUrl(x.p) || googleInfoUrl(x.p.name, '') : googlePlaceUrl(x.p); } // mem-all-places (Q9): a copy's place has no address - its Google id, else its name
 function memNav(x) { return navUrl(x.c.lat.toFixed(6) + ',' + x.c.lng.toFixed(6)); }
 function memCard(x) {
   const p = x.p, esc = escH;
   const html = cdCard({ cls: 'mc-card mc-ro', lead: x.kind === 'hotel' ? leadHTML('place', msi('hotel', { size: 18 }), 'var(--primary)') : leadHTML(x.kind === 'missed' ? 'grey' : 'place', typeIcon(p.icon, { size: 18 }), x.color || p.color), name: esc(x.name),
     tags: [cdMeta(memSmall(x))], desc: p.description ? `<span class="mc-desc">${esc(p.description)}</span>` : '',
-    acts: `<div class="tl-acts mc-acts">${linkBtn('tl-act a-nav', memNav(x), actIc('navigation'), 'ניווט')}${linkBtn('tl-act a-g', googlePlaceUrl(p), actIc('travel_explore'), 'חיפוש ב-Google')}</div>` });
+    acts: `<div class="tl-acts mc-acts">${linkBtn('tl-act a-nav', memNav(x), actIc('navigation'), 'ניווט')}${linkBtn('tl-act a-g', memSearch(x), actIc('travel_explore'), 'חיפוש ב-Google')}</div>` });
   openFloatCard('memMap', html, null, null, () => { closeFloatCard('memMap'); openCandWin({ lead: x.kind === 'hotel' ? leadHTML('place', msi('hotel', { size: 18 }), 'var(--primary)') : leadHTML('place', typeIcon(p.icon, { size: 18 }), x.color || p.color), name: x.name, other: nameOther(p, x.name), // name-lead (Q8): the other name too
-    pick: { label: memSmall(x)[0], disabled: true }, small: memSmall(x).slice(1), nav: memNav(x), search: googlePlaceUrl(p), searchLabel: 'שעות, אתר וביקורות ב-Google',
+    pick: { label: memSmall(x)[0], disabled: true }, small: memSmall(x).slice(1), nav: memNav(x), search: memSearch(x), searchLabel: 'שעות, אתר וביקורות ב-Google',
     what: () => p.description ? `<p class="iw-desc open">${esc(p.description)}</p>` : '' }); });
 }
+// marks-fixes (5): the one list's row of a memory's place - the map on its point, with its card (a place with no point: the map as it is)
+function memFocus(id, pid) { const mm = document.getElementById('memMap'), R = MAPS.memMap, M = tripMemoryData(id), I = M && memItems(M, MEM_UNVISITED); if (mm) reveal(mm);
+  const x = I && [].concat(I.places || [], I.hotels || [], I.extra || []).find(z => z && z.p && String(z.p.id) === String(pid)); if (!x || !R) return;
+  try { R.map.setView([x.c.lat, x.c.lng], 16, { animate: false }); } catch (e) {} memCard(x); }
 function initMemMap(M) {
   const host = document.getElementById('memMap'); if (!host) return;
   const id = M.t.id, D = mementoData(id), I = memItems(M, MEM_UNVISITED), kind = memKind(D);
   if (MEM_F.rates.size) I.places = I.places.filter(x => MEM_F.rates.has(x.r || 'none')); if (!MEM_F.hotels) I.hotels = []; // 10.3.0: the filter chip's choices
   // 5.9.0: the one map component (◎, ⛶, the map type, 📏 and the floating card like every map); the memory keeps its own frame and view
-  const MM = mapMake('memMap', { loading: false, restore: null, track: false, pm: id }); if (!MM) return; const map = MM.map;
+  const MM = mapMake('memMap', { loading: false, restore: null, track: false, pm: id, clusters: true }); if (!MM) return; const map = MM.map;
   const fr = memFrame(I.places.concat(I.hotels), kind), view = MEM_MAP_VIEW[id];
   if (view) map.setView(view.c, view.z); else if (fr.core.length) map.fitBounds(L.latLngBounds(fr.core.map(x => [x.c.lat, x.c.lng])), { padding: [26, 26], maxZoom: 16 });
   map.on('moveend', () => { MEM_MAP_VIEW[id] = { c: map.getCenter(), z: map.getZoom() }; });
@@ -73,7 +78,9 @@ function initMemMap(M) {
   // 4.38.1: the places sit above the hotels (their own pane), and are a little bigger when the map is zoomed far out
   try { if (!map.getPane('memPts')) { map.createPane('memPts'); map.getPane('memPts').style.zIndex = 650; } } catch (e) {}
   const dots = [];
-  I.extra.forEach(x => { const mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', radius: 5, color: '#fff', weight: 1, fillColor: UNRATED_COLOR, fillOpacity: .45, opacity: .6, bubblingMouseEvents: false }).on('click', () => memCard(x)).addTo(map); dots.push({ mk, r: 5 }); });
+  // mem-all-places (Q4): the places not visited cluster when crowded (the map component's clustering, a quiet grey bubble of their own - group 'u');
+  // the visited places, the hotels and the photos are never handed to it, so they never cluster
+  I.extra.forEach((x, i) => { const mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', radius: 5, color: '#fff', weight: 1, fillColor: UNRATED_COLOR, fillOpacity: .45, opacity: .6, bubblingMouseEvents: false }).on('click', () => memCard(x)).addTo(map); dots.push({ mk, r: 5 }); cluItem('memMap', 'u' + i, mk, 'u'); });
   I.places.slice().sort((a, b) => (a.hi || a.key ? 1 : 0) - (b.hi || b.key ? 1 : 0)).forEach(x => {
     const big = x.hi || x.key || x.r === 'love', mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', radius: big ? 9 : 6, color: '#fff', weight: 2, fillColor: x.color, fillOpacity: 1, bubblingMouseEvents: false }); dots.push({ mk, r: big ? 9 : 6 });
     mk.on('click', () => memCard(x)); // 5.9.0 (decision מ3): the floating card, read only
@@ -115,7 +122,7 @@ const MEM_RATES = [['love', 'אהבנו'], ['like', 'היה טוב'], ['dislike'
 function openMemFilter(id) { const ctl = {}; layerNote(openMemFilter, arguments); const sheet = document.getElementById('sheet'); MEM_F.trip = id || null;
   const sw = (k, on, label) => `<div class="fm-f fm-togrow"><button type="button" class="fm-tog t-wrap" role="switch" aria-checked="${on}" data-act="memFilter.mt" data-mt="${k}"><span class="fm-sw" aria-hidden="true"></span><span class="fm-togl">${label}</span></button></div>`;
   const draw = () => { sheet.innerHTML = `${fmHead(msi('tune') + ' סינון המפה', 'mfClose')}<div class="fsec"><div class="fsec-h">דירוג</div>${choiceSetHTML([{ v: '', html: 'הכל', on: !MEM_F.rates.size }].concat(MEM_RATES.map(([v, l]) => ({ v, html: l, on: MEM_F.rates.has(v) }))), { as: 'chips', act: 'memFilter.mr' })}</div>
-    <div class="fsec">${sw('hotels', MEM_F.hotels, 'הלינות')}${sw('missed', MEM_UNVISITED, 'גם מה שלא הגענו אליו')}${MEM_F.trip && tlPaths(MEM_F.trip).length ? sw('path', MEM_F.path, 'המסלול שהלכנו') : ''}${MEM_F.trip && memTripHasPhotoSpots(MEM_F.trip) ? sw('photos', !DEV.memPhotosOff, 'תמונות') : ''}</div>`; };
+    <div class="fsec">${sw('hotels', MEM_F.hotels, 'הלינות')}${sw('missed', MEM_UNVISITED, 'גם מקומות שלא היינו בהם')}${MEM_F.trip && tlPaths(MEM_F.trip).length ? sw('path', MEM_F.path, 'המסלול שהלכנו') : ''}${MEM_F.trip && memTripHasPhotoSpots(MEM_F.trip) ? sw('photos', !DEV.memPhotosOff, 'תמונות') : ''}</div>`; };
   const redo = () => { draw(); redrawSoon(); };
   ctl.mr = b => { const v = b.dataset.v; if (!v) MEM_F.rates.clear(); else if (MEM_F.rates.has(v)) MEM_F.rates.delete(v); else MEM_F.rates.add(v); if (MEM_F.rates.size === MEM_RATES.length) MEM_F.rates.clear(); redo(); };
   ctl.mt = b => { const k = b.dataset.mt; if (k === 'hotels') MEM_F.hotels = !MEM_F.hotels; else if (k === 'path') MEM_F.path = !MEM_F.path; else if (k === 'photos') devSet({ memPhotosOff: !DEV.memPhotosOff }); else MEM_UNVISITED = !MEM_UNVISITED; redo(); };

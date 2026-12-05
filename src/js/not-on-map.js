@@ -44,7 +44,7 @@ function draftCheckFiles(all) { if (!MAP_AVAILABLE) return; all.forEach(x => { c
     PM_C.dr = setTimeout(() => { if (DRAFT && document.querySelector('#main .draft-sum')) viaGroup('ai', 'renderDraftScreen'); }, 400); }, () => draftWhereOf(x), p, true); }); }
 // points-kit (3): a draft's places whose file point the search found far from it - "לבדיקה", as a trip's file points (geoFar)
 function draftDoubt(D) { return draftItems(D).filter(x => !D.off[x.key] && (x.scope === 'dest' || x.scope === 'trip') && x.p.coordSource !== 'תיקון ידני' && geoFar(x.p)); }
-function draftOffMap(D) { return draftItems(D).filter(x => !D.off[x.key] && (x.scope === 'dest' || x.scope === 'trip')).map(x => { const w = offMapWhy(x.p); return w && { p: x.p, ref: x.scope === 'dest' ? '@' + x.key : x.p.id, dest: x.scope === 'dest' ? x.src : x.p.dest, ...w }; }).filter(Boolean); }
+function draftOffMap(D) { return draftItems(D).filter(x => !D.off[x.key] && (x.scope === 'dest' || x.scope === 'trip')).map(x => { const w = offMapWhy(x.p); return w && { p: x.p, key: x.key, ref: x.scope === 'dest' ? '@' + x.key : x.p.id, dest: x.scope === 'dest' ? x.src : x.p.dest, ...w }; }).filter(Boolean); }
 // the file's field: only the two reasons that need fixing (not found, no address) and package-relative references
 function unlocatedOut(list) { return list.filter(x => x.fix).map(x => ({ ref: x.ref, name: x.p.name || '', address: x.p.address || '', dest: x.p.dest || x.dest || '', reason: x.p.address ? 'not-found' : 'no-address' })); }
 // the list's wider scopes and its running line: the points' pass's (js/points-pass.js sets them), read here without naming it
@@ -63,7 +63,8 @@ function pmOf(p, all) { if (!snapCoord(p)) { const w = offMapWhy(p) || { why: '�
   const d = geoDoubt(p, all); return d ? { k: 'doubt', why: d } : null; }
 const pmShown = p => p && !p.planOnly && !p.travel && !p.quiet;
 // a trip's marks, each with its first day in the plan (as the places' order "לפי ימים"); a memory's - its snapshot's places, no days
-function pmRows(id) { const t = STATE.trips[id], k = pmKey(), c = PM_C[id]; if (!t || !MAP_AVAILABLE) return []; if (c && c.k === k) return c.r;
+// (marks-fixes, G201: the open trip's rows are its POINTS' own objects - any rebuild, a withTrip of another trip's line too, reads them again)
+function pmRows(id) { const t = STATE.trips[id], k = pmKey() + (id === STATE.activeTrip ? '|' + POINTS.ep : ''), c = PM_C[id]; if (!t || !MAP_AVAILABLE) return []; if (c && c.k === k) return c.r;
   const s = t.archived && t.archived.snap, of = (ps, day) => ps.map(p => { const m = pmOf(p, ps), d = day && day.get(p.id); return m && { p, m, d: d && d.label, i: d ? d.i : 1e9 }; }).filter(Boolean).sort((a, b) => a.i - b.i);
   const r = s ? of((s.places || []).filter(pmShown)) : withTrip(id, () => { const day = new Map();
     TRIP_DAYS.forEach((d, i) => { try { dayPlaces(d.key).ids.forEach(x => { if (!day.has(x)) day.set(x, { label: 'יום ' + (i + 1) + (t.start ? SEP + d.label : ''), i }); }); } catch (e) {} });
@@ -74,15 +75,17 @@ function pmHere() { const k = pmKey() + (DEST_VIEW ? '|v' : ''), c = PM_C['']; i
   const ps = POINTS.filter(pmShown), m = new Map(); ps.forEach(p => { const x = pmOf(p, ps); if (x) m.set(p.id, x); });
   PM_C[''] = { k, m }; return m; }
 function pmN(rows) { const n = { miss: 0, doubt: 0, wait: 0 }; rows.forEach(x => n[x.m.k]++); if (!pmRun()) n.wait = 0; return n; } // a place still to answer is no "בלי מיקום": it is looked up (the list names its wait)
-function pmText(n) { return n.wait ? 'מחפשים מיקומים…' : [n.miss && `${n.miss} ${TX.noPoint}`, n.doubt && `${n.doubt} ${TX.doubt}`].filter(Boolean).join(SEP); }
+// points-candidates (E3.2): a draft's - a list to confirm, not a failure: "M לאישור · N בלי מיקום"
+function pmText(n, dr) { return n.wait ? 'מחפשים מיקומים…' : (dr ? [n.doubt && `${n.doubt} לאישור`, n.miss && `${n.miss} ${TX.noPoint}`] : [n.miss && `${n.miss} ${TX.noPoint}`, n.doubt && `${n.doubt} ${TX.doubt}`]).filter(Boolean).join(SEP); }
 // the line: "N בלי מיקום · M לבדיקה ›" in the warning look, only when there are such; its tap - the trip's list
 function pmLineHTML(id, cls) { const tx = MAP_AVAILABLE ? pmText(pmN(pmRows(id))) : '';
   return tx ? `<button type="button" class="pm-line t-wrap${cls ? ' ' + cls : ''}" data-act="pm.list" data-v="trip:${escH(id)}">${warnIc()}<span>${tx} ›</span></button>` : ''; }
 // (Q5 e) a draft: the same line at its top, before the approval (its places by the draft's own lookup - "מחפשים מיקומים…" while it runs)
-function pmDraftHTML(D) { const r = MAP_AVAILABLE && D ? draftOffMap(D) : [], n = { miss: r.filter(x => x.fix).length, doubt: MAP_AVAILABLE && D ? draftDoubt(D).length : 0, wait: r.some(x => !x.fix) }, tx = r.length || n.doubt ? pmText(n) : '';
+function pmDraftHTML(D) { const r = MAP_AVAILABLE && D ? draftOffMap(D) : [], n = { miss: r.filter(x => x.fix).length, doubt: MAP_AVAILABLE && D ? draftDoubt(D).length : 0, wait: r.some(x => !x.fix) }, tx = r.length || n.doubt ? pmText(n, 1) : '';
   return tx ? `<button type="button" class="pm-line pm-top t-wrap" id="drPm" data-act="pm.list" data-v="draft">${warnIc()}<span>${tx} ›</span></button>` : ''; }
-// the map's floating label at its top: "N מקומות לא על המפה ›" (a place with no point cannot be on the map - the label is its only presence)
-function pmFltText(id) { const k = id && MAP_AVAILABLE ? pmN(pmRows(id)).miss : 0; return k ? `${k === 1 ? 'מקום אחד' : k + ' מקומות'} לא על המפה ›` : ''; }
+// the map's floating label at its top (a place with no point cannot be on the map - the label is its only presence; a doubtful one is its dashed pin)
+// (marks-fixes, G202: the doubtful places too, in the line's words - "N בלי מיקום · M לבדיקה ›")
+function pmFltText(id) { const n = id && MAP_AVAILABLE ? pmN(pmRows(id)) : 0, t = n ? pmText({ ...n, wait: 0 }) : ''; return t ? t + ' ›' : ''; }
 function pmFltHTML(id) { const t = pmFltText(id); return t ? `<button type="button" class="pm-flt" data-act="pm.list" data-v="trip:${escH(id)}">${t}</button>` : ''; }
 // a place's own mark on every card and its details window: "בלי מיקום" or "לבדיקה"; its tap - the list of that place, with its fixes
 function pmTagHTML(p) { const m = p && MAP_AVAILABLE && !p.travel && pmHere().get(p.id); if (!m || m.k === 'wait') return '';

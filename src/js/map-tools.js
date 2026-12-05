@@ -318,11 +318,12 @@ function cluRun(id) {
       const by = {}; c.items.forEach(it => { const k = String(it.layer); (by[k] = by[k] || { n: 0, color: it.color, ic: it.lic }).n++; });
       const parts = Object.values(by), n = c.items.length; let acc = 0;
       // 10.10.0 (design-maps, gap 1, design-gaps Q1): each layer's share of the ring with a thin gap between segments; one layer - a full ring and its line icon before the count; discoveries - the violet ring and the book
-      const gap = parts.length > 1 ? 4 : 0, ring = g === 'disc' ? '' : `conic-gradient(${parts.map(x => { const a = acc; acc += x.n / n * 360; return `var(--surface-container) ${a}deg ${a + gap}deg,${x.color} ${a + gap}deg ${acc}deg`; }).join(',')})`;
-      const one = g === 'disc' ? msi('auto_stories') : parts.length === 1 ? parts[0].ic : '';
-      const px = n >= 50 ? 46 : n >= 10 ? 40 : 34;
-      const b = L.marker([lat, lng], { zIndexOffset: 500, icon: L.divIcon({ className: '', iconSize: [px, px], iconAnchor: [px / 2, px / 2],
-        html: `<div class="clu-b${g === 'disc' ? ' disc' : ''}${one && g !== 'disc' ? ' one' : ''}" style="width:${px}px;height:${px}px;${ring ? `background:${ring};` : ''}${one && g !== 'disc' ? `--lc:${parts[0].color}` : ''}"><span>${one}${n}</span></div>` }) }).addTo(map);
+      const gap = parts.length > 1 ? 4 : 0, ring = g === 'disc' || g === 'u' ? '' : `conic-gradient(${parts.map(x => { const a = acc; acc += x.n / n * 360; return `var(--surface-container) ${a}deg ${a + gap}deg,${x.color} ${a + gap}deg ${acc}deg`; }).join(',')})`;
+      // mem-all-places (Q4): the places not visited ('u') - a small quiet grey bubble, its count alone, under the map's own marks
+      const one = g === 'disc' ? msi('auto_stories') : g === 'u' ? '' : parts.length === 1 ? parts[0].ic : '';
+      const px = g === 'u' ? (n >= 10 ? 30 : 26) : n >= 50 ? 46 : n >= 10 ? 40 : 34;
+      const b = L.marker([lat, lng], { zIndexOffset: g === 'u' ? 0 : 500, icon: L.divIcon({ className: '', iconSize: [px, px], iconAnchor: [px / 2, px / 2],
+        html: `<div class="clu-b${g === 'disc' ? ' disc' : g === 'u' ? ' quiet' : ''}${one && g !== 'disc' ? ' one' : ''}" style="width:${px}px;height:${px}px;${ring ? `background:${ring};` : ''}${one && g !== 'disc' ? `--lc:${parts[0].color}` : ''}"><span>${one}${n}</span></div>` }) }).addTo(map);
       b._cluKeys = c.items.map(it => it.key);
       b.on('click', e => { if (e && e.originalEvent && L.DomEvent) L.DomEvent.stopPropagation(e.originalEvent);
         const bb = L.latLngBounds(c.items.map(it => it.m.getLatLng()));

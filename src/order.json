@@ -218,8 +218,8 @@
     "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest last - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
     "side": "management",
     "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)",
-    "ceiling": 84700,
-    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark. Raised 83,000 -> 83,700 under the standing rule: decisions/2026-12-05-plan-check-fixes-room.md#Q1 (plan-check-fixes); 83,700 -> 84,200 under the standing rule: decisions/2026-12-05-replay-lines-room.md#Q1 (replay-lines); 84,200 -> 84,700 under the standing rule: decisions/2026-12-05-ai-update-door-room.md#Q1 (ai-update-door)"
+    "ceiling": 88300,
+    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark. Raised 83,000 -> 83,700 under the standing rule: decisions/2026-12-05-plan-check-fixes-room.md#Q1 (plan-check-fixes); 83,700 -> 84,200 under the standing rule: decisions/2026-12-05-replay-lines-room.md#Q1 (replay-lines); 84,200 -> 84,700 under the standing rule: decisions/2026-12-05-ai-update-door-room.md#Q1 (ai-update-door); 84,700 -> 85,000 under the standing rule: decisions/2026-12-05-mem-all-places-room.md#Q1 (mem-all-places); 85,000 -> 85,300 under the standing rule: decisions/2026-12-05-points-gate-room.md#Q1 (points-gate); 85,300 -> 85,700 by the owner's word: decisions/2026-12-05-release-11-91-0-room.md#Q1 (11.91.0's release record); 85,700 -> 86,100 under the standing rule: decisions/2026-12-05-points-candidates-room.md#Q2 (points-candidates); 86,100 -> 86,500 under the standing rule: decisions/2026-12-05-points-dest-area-room.md#Q1 (points-dest-area); 86,500 -> 86,900 under the standing rule: decisions/2026-12-05-points-memory-fix-room.md#Q2 (points-memory-fix); 86,900 -> 87,300 under the standing rule: decisions/2026-12-05-points-link-row-room.md#Q2 (points-link-row); 87,300 -> 87,800 under the standing rule: decisions/2026-12-05-points-none-kept-room.md#Q1 (points-none-kept); 87,800 -> 88,300 under the standing rule: decisions/2026-12-05-marks-fixes-room.md#Q1 (marks-fixes)"
    },
    {
     "path": "js/copyright-visibility.js",
@@ -358,7 +358,17 @@
    },
    {
     "path": "js/layer-manager.js",
-    "about": "ONE LAYER MANAGER - the stack of windows, sheets, menu screens and the back button",
+    "about": "ONE LAYER MANAGER - the stack of windows, sheets, menu screens and their history; unsaved changes and the one dialog (its head in js/window-frame.js, the back handler in js/layer-back.js - split in layer-split)",
+    "side": "main"
+   },
+   {
+    "path": "js/window-frame.js",
+    "about": "THE ONE FRAME - every window's head (title, line icon, back arrow, ✕ or שמירה), a bottom sheet's handle, menu rows and buttons framed with line icons - split from layer-manager.js in layer-split",
+    "side": "main"
+   },
+   {
+    "path": "js/layer-back.js",
+    "about": "THE WAYS OUT - the one back handler (popstate), Escape, the first touch, pulling a sheet, a tap outside; popup menus closed first and their one height rule (popFit); the page lock under a dialog - split from layer-manager.js in layer-split",
     "side": "main"
    },
    {
@@ -408,7 +418,12 @@
    },
    {
     "path": "js/place-where.js",
-    "about": "WHERE THE TRAVELLERS ARE (11.67.0, big-dest-search): one chain of clues for every search with a context - that night's lodging, the region's centre, the destination's centre, the whole country (placeWhere, whBox, the country step's fit); the one-time second lookup of places not found (geoAgain; since 11.84.0 points-lookup: a point is right or none - geoLook, geoFit, pointsAgain)",
+    "about": "WHERE THE TRAVELLERS ARE (11.67.0, big-dest-search): one chain of clues for every search with a context - that night's lodging, the region's centre, the destination's centre, the whole country (placeWhere, whBox, the country step's fit); since 11.84.0 points-lookup: a point is right or none - geoLook, geoFit",
+    "side": "main"
+   },
+   {
+    "path": "js/place-check.js",
+    "about": "THE LOOKUP'S POINT CHECKED (split from place-where.js by points-dest-area, 11.95.1): the context gate (points-gate - gatePick, geoGate, gateJoin, gateCand), a place with no day judged by its destination's own area and an address naming its own place (points-dest-area - geoDestArea, gateOwn, gateOut), the stored points checked again (pointsAgain, pointsOnePath)",
     "side": "main"
    },
    {
