@@ -124,7 +124,7 @@ act('map.typeMenu', c => { const b = c.el, host = b.parentElement;
   // 3d-find: "תלת־ממד" the last row on the maps that have it (m3Row, js/map-full-screen.js); while it is shown it is the one checked
   const r3 = m3Row(host.id) || '', cur = /data-active="true"/.test(r3) ? '3d' : baseMapId();
   m.innerHTML = shown.map(([k, v]) => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-act="map.type" data-v="${k}" data-active="${k === cur}">${msi(BASE_MAP_MS[k] || 'map', { cls: 'ly-ic' })}<span class="ly-t"><b>${v.label}</b><small>${v.sub || ''}</small></span>${k === cur ? msi('check', { cls: 'ly-ck' }) : ''}</button>`).join('') + r3;
-  host.appendChild(m); mapCtl(m);
+  host.appendChild(m); mapCtl(m); popFit(m); // menu-scroll: the one height rule
   setTimeout(() => touchAny('down', function off(ev) { if (!m.contains(ev.target) && ev.target !== b) { m.remove(); touchAny('down', off, false); } }), 0); // a tap elsewhere closes it
   return 'quiet'; });
 act('map.type', c => { c.el.closest('.ly-menu').remove(); if (M3.id) groupFn('special-maps', 'm3Close')(); setBaseMap(c.v); return 'quiet'; }); // the maps redraw their tiles themselves; 3d-find: a type chosen in 3D returns to the 2D map

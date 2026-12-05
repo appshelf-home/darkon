@@ -109,11 +109,12 @@ act('map.measureFrom', c => { const x = c.ref && c.ref.obj, p = x && (x.place ||
 function pinDivIcon(p, opts) { // 10.2.0 (design-2): the place's type icon; a numbered pin (the day map) is a circle with the card's order badge on its top-left corner
   // off-map-areas (11.47.0): `round` - the same circle with only its number inside (an offline area too small to draw), `cls` its own classes
   opts = opts || {};
-  const cls = 'pin-marker' + (opts.numbered || opts.round ? ' numbered' : '') + (opts.unassigned ? ' unassigned' : '') + (opts.cls ? ' ' + opts.cls : '');
+  const dq = !opts.round && pmDoubt(p); // points-mark (Q5 b): a doubtful point - the one dashed pin with "?" (css .pin-doubt)
+  const cls = 'pin-marker' + (opts.numbered || opts.round ? ' numbered' : '') + (opts.unassigned ? ' unassigned' : '') + (opts.cls ? ' ' + opts.cls : '') + (dq ? ' pin-doubt' : '');
   const icon = opts.round ? '' : p && p.travel ? msi(TRAVEL_MS[p.travel] || 'flight', { size: 16 }) : typeIcon(p && p.icon, { size: 16 });
   const content = opts.round ? `<span>${opts.number}</span>` : opts.numbered ? `<span>${icon}</span><b class="pin-num">${opts.number}</b>` : `<span>${opts.number != null ? opts.number : icon}</span>`;
   return L.divIcon({
-    className: '', html: `<div class="${cls}" style="background:${p.color};--lc:${p.color}${opts.numbered ? numInkStyle(p.color) : ''}">${content}</div>`,
+    className: '', html: `<div class="${cls}" style="background:${p.color};--lc:${p.color}${opts.numbered ? numInkStyle(p.color) : ''}">${content}${dq ? '<i class="pin-q" aria-hidden="true">?</i>' : ''}</div>`,
     iconSize: [30,30], iconAnchor: opts.numbered || opts.round ? [15,15] : [15,30], popupAnchor: [0,-28],
   });
 }

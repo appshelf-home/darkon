@@ -99,6 +99,7 @@ function hTake() {
     (R.keys || Object.keys(o)).forEach(k => { if (o[k] === undefined || (R.skip && R.skip(o[k]))) return; hFlat(j, [r, k], o[k], R.depth - 1); }); });
   (STATE.trash || []).forEach(x => j.set(hKey(['x', String(x.kind || 'place'), String(x.id)]), JSON.stringify(x)));
   H_VIEW.forEach(k => j.delete(k)); // toast-swipe: view choices are in no row
+  if (ARCHIVE_VIEW) { const k = hKey(['s', 'activeTrip']); if (ARCHIVE_VIEW.prev == null) j.delete(k); else j.set(k, JSON.stringify(ARCHIVE_VIEW.prev)); } // archive-undo (B3): the trip open outside the view, as persist stores it - no row ever records a viewed (closed) trip as the open one
   return { j, m: new Map(MEMO), z: new Map(DEST_DB.mem) };
 }
 function hRebase() { if (typeof DRAFT === 'undefined') return; H_BASE = hTake(); } // after a change the app made on its own, and at startup
@@ -242,6 +243,7 @@ async function hUndoTo(id, mode) {
   const range = L.slice(0, i + 1), target = range[range.length - 1]; H_BUSY = true;
   try {
     const rows = []; for (const e of range) { const r = await hRow(e.u); if (!r) { showToast('אי אפשר לבטל: המידע לביטול כבר נמחק'); return null; } rows.push(r); }
+    if (ARCHIVE_VIEW) archiveViewEnd(); // archive-undo (B3; decisions 2026-12-02 · Review of `quality-review-2`, Q6): an undo inside a memory's full view ends it first, by the one explicit end - the base and the new row see the trip really open, the undo restores it as anywhere else
     H_BASE = hTake(); const keys = new Set(); H_MUTE++;
     try { rows.forEach(r => hApply(r.s).forEach(k => keys.add(k))); hAfter([...keys]); } finally { H_MUTE--; }
     const ol = range.length === 1 || mode === 'step' ? (target.x ? (target.ol || String(target.text).replace(/^(בוטל|הוחזר): /, '')) : target.text) : `${range.length} פעולות`;

@@ -88,12 +88,15 @@ function dayTimelineHTML(d) { // parts of the day as thin lines; my items and th
       if (swAfter && swAfter === tk) h += clockDiv(CK.sw.label); });
     h += '</div>';
   });
-  const lod = tripLodging().find(l => l.checkIn <= d.date && d.date < l.checkOut);
   if (legs.to) h += legRowHTML(legs.to);
   _SCH_LINKS = null;
-  if (lod && !LK.nightShown) h += `<button type="button" class="tl-night" data-act="lodging.go" data-v="${lod.id}">${msi('hotel', { size: 18 })}<span>הלילה: ${escH(lodgingLabel(lod))}</span>${msi('chevron_right', { size: 20 })}</button>`;
+  if (!LK.nightShown) h += nightRowHTML(d);
   return h;
 }
+// plan-check-fixes (G195): the day's night - "הלילה: <hotel>" at the day's end, a tap to the hotel; drawn in every day whose night has a
+// hotel, an empty day too (renderItineraryTab, under its empty line); a night with no hotel shows nothing here (the plan check names it)
+function nightRowHTML(d) { const lod = d.date && tripLodging().find(l => l.checkIn <= d.date && d.date < l.checkOut);
+  return lod ? `<button type="button" class="tl-night" data-act="lodging.go" data-v="${lod.id}">${msi('hotel', { size: 18 })}<span>הלילה: ${escH(lodgingLabel(lod))}</span>${msi('chevron_right', { size: 20 })}</button>` : ''; }
 // 5.15.0 (ד2): the plan's one summary line - "23 ימים · 24.12–15.1 · 3 יעדים", or "📝 23 ימים, בלי תאריכים"
 function planSummaryText() { const t = activeTripObj(), n = TRIP_DAYS.length, k = tripDests(t).length;
   if (!t.start) return `${n} ימים, בלי תאריכים`;
@@ -157,7 +160,7 @@ function renderItineraryTab() {
     html += `<div class="accordion-item day-item${info.past ? ' past' : ''}${info.today ? ' today' : ''}" data-day-item="${d.key}" data-ref="day:${d.key}" data-open="${dayOpen}">
       <button class="accordion-header day-head t-wrap" data-act="day.toggle"><span class="dh-t"><b>${info.past ? msi('check', { cls: 'msi-in dh-past' }) + '\u00a0' : ''}${glueText(escH(info.title))}</b><small>${glueText(info.sum)}</small></span><span class="dh-wx" data-dwx="${d.date}"></span><span class="dh-more" role="button" tabindex="0" data-act="day.menu" aria-label="פעולות על היום">${msi('more_horiz')}</span><span class="accordion-arrow">${msi('expand_more')}</span></button>
       <div class="accordion-body">`; // 4.23.0: the favorites of the day moved into ＋ מקום
-    if (!total && !schedN) html += noPlan ? '' : emptyHTML(msi('event_note'), `＋ מקום למטה, או ${msi('calendar_month', { cls: 'msi-in' })} בכרטיס של כל מקום.`, '', 'היום ריק');
+    if (!total && !schedN) html += (noPlan ? '' : emptyHTML(msi('event_note'), `＋ מקום למטה, או ${msi('calendar_month', { cls: 'msi-in' })} בכרטיס של כל מקום.`, '', 'היום ריק')) + nightRowHTML(d); // plan-check-fixes (G195): the night in an empty day too
     else {
       const dayViewKey = 'day_' + d.key, dayMode = getViewMode(dayViewKey);
       const mapN = total + scheduleOf(d.date).filter(x => x.placeId != null && x.placeId !== '').length; // 4.46.3: a day with only the organized schedule has a map too

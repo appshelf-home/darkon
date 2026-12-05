@@ -92,3 +92,13 @@ function gidOpenKnown(r, lk) { let q = hasTrip() && r ? gidPlaceOf(r) : null;
   if (!q && (q = gidPlaceNear(lk))) { const g = gidOf(q); if (r && (r.cid || r.id)) errNote('gid.same', `same place, other id: shared ${r.cid || r.id}${SEP}kept ${g ? (g.cid || g.id) + ' (' + g.src + ')' : 'none'}`); }
   if (!q) return false; const it = planItem(q.id); if (!it) return false;
   goTab('all'); setTimeout(() => { openPlaceSheet(it); showToast('המקום כבר ברשימה'); }, 80); return true; }
+// a Google Maps link or a pasted point -> { coord, name, url, short } (main-room, 11.89.2: from place-editor.js - the place search reads it too)
+function parseMapsLink(t) {
+  t = (t || '').trim(); if (!t) return null;
+  const dec = (() => { try { return decodeURIComponent(t); } catch (e) { return t; } })();
+  let m = dec.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || dec.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || dec.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || dec.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)$/);
+  const name = (dec.match(/\/place\/([^/@]+)/) || [])[1];
+  const url = (t.match(/https?:\/\/\S+/) || [])[0] || '';
+  const textName = url ? t.replace(url, '').trim().split('\n')[0].trim() : '';
+  return { coord: m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null, name: name ? name.replace(/\+/g, ' ') : (textName || ''), url, short: /goo\.gl|maps\.app|share\.google/.test(url) }; // 11.21.6 (P2): Google Search's share (share.google) is a short link too
+}

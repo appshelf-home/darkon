@@ -1,15 +1,7 @@
 // ================= PLACE EDITOR (2.0.0) =================
 // Add or edit a place. Location: search by name/address, my location (GPS), a Google Maps link,
 // or a point on the map (long press on the map screen / drag the pin). Name, layer and location are required.
-function parseMapsLink(t) {
-  t = (t || '').trim(); if (!t) return null;
-  const dec = (() => { try { return decodeURIComponent(t); } catch (e) { return t; } })();
-  let m = dec.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || dec.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || dec.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || dec.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)$/);
-  const name = (dec.match(/\/place\/([^/@]+)/) || [])[1];
-  const url = (t.match(/https?:\/\/\S+/) || [])[0] || '';
-  const textName = url ? t.replace(url, '').trim().split('\n')[0].trim() : '';
-  return { coord: m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null, name: name ? name.replace(/\+/g, ' ') : (textName || ''), url, short: /goo\.gl|maps\.app|share\.google/.test(url) }; // 11.21.6 (P2): Google Search's share (share.google) is a short link too
-}
+// main-room (11.89.2): parseMapsLink lives in place-gid.js, srcLinkText in disc-door.js and fmSwap in forms.js - the main script uses them; this editor loads on demand (editors)
 // 11.20.0 (place-search-upgrade): the one place search (placeSearch, its window and the Google Maps share) lives in place-search.js
 // 4.34.0: accents and punctuation ignored, and also a place at the same spot; dup-both-names: the typed names (name, local name) against
 // both names of every place (placeNameMatch 'loose'); `by` is the place's name it was found by
@@ -26,8 +18,6 @@ function similarPlaces(names, selfId, coord) {
 //  - an addition to a draft (opts.draftAdd: a new one from "📚 מה יש כאן"; opts.draftKey "add:..." edits it)
 // Visible: name, layer (a button - the list grouped by destination, the place's own first), location. Collapsed: details,
 // booking and price, classification (region, belongs to, the key point - מ10), status. Red row: delete / hide / remove from draft.
-// 10.15.0 (design-review F17): a place's source link - the discovery's line icon (auto_stories / account_balance), not 📚 🏛️
-function srcLinkText(src) { return src.type === 'osm' ? msi('account_balance', { cls: 'msi-in' }) + ' OpenStreetMap' : msi('auto_stories', { cls: 'msi-in' }) + ' ויקיפדיה'; }
 function peCtx(opts) {
   if (opts.draftKey != null || opts.draftAdd) {
     const D = DRAFT; if (!D) return null; D.add = D.add || []; D.addLayers = D.addLayers || []; D.fix = D.fix || {}; D.off = D.off || {};
@@ -130,7 +120,6 @@ function peOpenKeep(opts) { const o = {}; opts = opts || {};
   return o; }
 // the destination a place belongs to (11.42.0: its currency is the price's default)
 function peDestOf(C, opts) { return C.kind === 'place' ? (C.cur ? C.cur.dest : (opts && opts.dest) || '') : C.kind === 'add' ? (C.a0 && C.a0.dest) || '' : (C.x && C.x.dp && C.x.dp.id) || ''; }
-function fmSwap(F, id, html) { const w = fmW(F, id); if (!w) return; const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (!n) return; w.replaceWith(n); fmFit(fmRoot(F)); }
 // dup-both-names: a row found by the place's other name says that name after the one shown ("גבעת סנטה לוסיה · Cerro Santa Lucía")
 function peDupBy(p, by) { return by && by !== p.name ? `<small class="pe-dupn">${SEP}<bdi>${escH(by)}</bdi></small>` : ''; }
 function peDup(F) { const C = F.opts.C; if (C.dup) fmDup(F, 'name', C.dup(F)); F.dupOk = false; }

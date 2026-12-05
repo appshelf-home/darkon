@@ -46,7 +46,7 @@
   /* text-size (Q3): what holds a text grows with it and never shrinks below today's touch size - max(today's px, the same in rem) */
   --h-chip: max(28px, 1.75rem); --h-btn: max(36px, 2.25rem); --h-field: max(48px, 3rem); --h-icon-btn: max(40px, 2.5rem); --h-top: 56px; --h-nav: 80px;
   /* elevation: cards none; only the floating card, menus and the + FAB */
-  --elev-float: 0 4px 18px rgba(0,0,0,.18);
+  --elev-float: 0 4px 18px rgba(0,0,0,.18); --elev-more: inset 0 -16px 12px -12px color-mix(in srgb, var(--on-surface) 28%, transparent);
   /* design-tokens: the other steps - marks on a map (1), controls floating over a map or a picture (2), an item lifted by a drag, the half sheet's upward edge */
   --elev-1: 0 1px 4px rgba(0,0,0,.25); --elev-2: 0 2px 8px rgba(0,0,0,.2); --elev-lift: 0 10px 26px rgba(0,0,0,.28); --elev-sheet: 0 -6px 24px rgba(0,0,0,.25);
   /* design-tokens: the route's numbers (stops, past stops, the current stop and the key point) and the self-location dot */
@@ -91,7 +91,7 @@
     --map-pin: #E53935;
     --cover-sky-top: 50% 17%; --cover-sky-low: 55% 34%; --cover-sun: hsl(30 75% 60%); --cover-hill-far: 38% 22%; --cover-hill-near: 38% 13%;
     --sched: #7CCBC6; --sched-bg: #1C3130;
-    --elev-float: 0 4px 18px rgba(0,0,0,.5);
+    --elev-float: 0 4px 18px rgba(0,0,0,.5); --elev-more: inset 0 -16px 12px -12px color-mix(in srgb, var(--on-surface) 28%, transparent);
     --elev-1: 0 1px 4px rgba(0,0,0,.5); --elev-2: 0 2px 8px rgba(0,0,0,.45); --elev-lift: 0 10px 26px rgba(0,0,0,.6); --elev-sheet: 0 -6px 24px rgba(0,0,0,.55);
     --route-stop: #B9B2F2; --route-past: #8F8BB8; --route-now: #E8B562; --on-route: #1B1C20; --on-route-now: #1B1C20; /* 10.15.0 (F28): the past stop lighter, not faded */ --self-loc: #64B5F6;
     --walk-10: rgba(94, 234, 212, .34); --walk-20: rgba(94, 234, 212, .22); --walk-30: rgba(94, 234, 212, .12); --walk-line: #5EEAD4; --walk-pt: #5EEAD4; --on-walk-pt: #0B2B28; /* walk-time */
@@ -126,7 +126,7 @@
     --map-pin: #E53935;
     --cover-sky-top: 50% 17%; --cover-sky-low: 55% 34%; --cover-sun: hsl(30 75% 60%); --cover-hill-far: 38% 22%; --cover-hill-near: 38% 13%;
     --sched: #7CCBC6; --sched-bg: #1C3130;
-    --elev-float: 0 4px 18px rgba(0,0,0,.5);
+    --elev-float: 0 4px 18px rgba(0,0,0,.5); --elev-more: inset 0 -16px 12px -12px color-mix(in srgb, var(--on-surface) 28%, transparent);
     --elev-1: 0 1px 4px rgba(0,0,0,.5); --elev-2: 0 2px 8px rgba(0,0,0,.45); --elev-lift: 0 10px 26px rgba(0,0,0,.6); --elev-sheet: 0 -6px 24px rgba(0,0,0,.55);
     --route-stop: #B9B2F2; --route-past: #8F8BB8; --route-now: #E8B562; --on-route: #1B1C20; --on-route-now: #1B1C20; /* 10.15.0 (F28): the past stop lighter, not faded */ --self-loc: #64B5F6;
     --walk-10: rgba(94, 234, 212, .34); --walk-20: rgba(94, 234, 212, .22); --walk-30: rgba(94, 234, 212, .12); --walk-line: #5EEAD4; --walk-pt: #5EEAD4; --on-walk-pt: #0B2B28; /* walk-time */

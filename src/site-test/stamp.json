@@ -1,0 +1,20 @@
+{
+ "note": "written by shared/site/testmarks.py write - never by hand (task testmarks-kept)",
+ "from": {
+  "manifest.json": "aa4e3f9219126f48bd04342cf185c26193fe3007d6981b538f0b655b24fd9b30",
+  "icons": {
+   "apple-touch-icon.png.b64": "fd1ce43a9e5e5fbb7f9cebfaae2c24d32daef95a2b432a36cfcd6a9a8e6745f8",
+   "icon-192.png.b64": "8fcff0ce7c4611fd7f49fe01ae27f2daeca3d623dfeca9c95fa3fede6358fd04",
+   "icon-512.png.b64": "cda3f6cf4f5ddebab305bb958e393cad62875b4b5fd15b1dddb3c2eb8d4e0738",
+   "icon-maskable-512.png.b64": "9e2dbb3e571241b5c9a87ae08fcfd13e836bab380cce3bb629b2a045c066944c"
+  },
+  "testmarks.py": "19779e6449248f04e22c48b7591c803689024a15f43760f43654772e946aa5f6"
+ },
+ "files": {
+  "apple-touch-icon.png.b64": "c630ddbb116affe846f99785474e92043bc4d0b754d5141162a552a8a6fad260",
+  "icon-192.png.b64": "889e1ea05b4ffa69339fe00fc14762fa1f9432a72ea46174962cc9cc0907a0a2",
+  "icon-512.png.b64": "c79205e04551ce7025bb7e6c18d7e6bec26f7211d17b2fa914c5fd52d8d0611f",
+  "icon-maskable-512.png.b64": "f64d1d59795f42b9451e03e449111a1f3347c451d98b4e54eb8a93fa80d5b45f",
+  "manifest.json": "605c5fc0ef87bb99584ed4440d5b82884e98b5fc0c541f2a782610939bf2cf4a"
+ }
+}

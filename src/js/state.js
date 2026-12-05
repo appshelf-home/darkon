@@ -88,6 +88,8 @@ function inTrip() { return !!STATE.trips[STATE.activeTrip] && !DEST_VIEW; } // a
 STATE.trips = STATE.trips || {};
 STATE.tripData = STATE.tripData || {};
 migRun('planItems', () => Object.values(STATE.tripData).forEach(planItemsUp)); // 10.0.0: the stored key renamed once
+const tripVersionUp = t => { if (t && typeof t === 'object' && !(Number.isInteger(t.version) && t.version >= 1)) t.version = 1; }; // harness-gaps (2): every trip has its version (1 for a new one; an AI's update raises it)
+migRun('tripVersion', () => Object.values(STATE.trips).forEach(tripVersionUp));
 migrate('state');
 STATE.destBases = STATE.destBases || {}; // 4.2.1: destination id -> its numbering on this device, reused if it comes back
 Object.values(DESTS).forEach(d => { STATE.destBases[d.id] = d.idBase || 0; });
@@ -120,7 +122,7 @@ function daysFromFileFields(t) {
   if (t.weekday != null && t.wd == null) { const w = { 'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'שישי': 5, 'שבת': 6 }[t.weekday]; t.wd = w != null ? w : Number(t.weekday); delete t.weekday; }
 }
 function normalizeTrip(t, filePlaces) {
-  if (!t) return t;
+  if (!t) return t; if (filePlaces) tripVersionUp(t); // harness-gaps (2): a trip from a file with no version (an older app's)
   t.places = Array.isArray(t.places) ? t.places : []; t.schedule = Array.isArray(t.schedule) ? t.schedule : [];
   t.schedule.forEach((x, i) => { if (x && (x.id == null || x.id === '')) x.id = 'auto-' + (x.date || '') + '-' + i; }); // 4.22.0: my changes to an item are kept by its id
   t.travels = t.travels || []; t.lodging = t.lodging || []; t.segments = t.segments || [];

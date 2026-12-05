@@ -23,6 +23,14 @@ let _CURN = null;
 function curNameHe(code) { try { if (!_CURN) _CURN = new Intl.DisplayNames(['he'], { type: 'currency', fallback: 'none' }); return _CURN.of(String(code).toUpperCase()) || ''; } catch (e) { return ''; } }
 function countryCur(cc) { const v = COUNTRY_CUR[String(cc || '').toUpperCase()]; if (!v) return null; // "NEW/OLD": a code a browser may not know yet, then the one it replaced
   const codes = v.split('/'), code = codes.find(curNameHe) || codes[0]; return { code, name: curNameHe(code) || code }; }
+// harness-gaps (3; FILE_RULES 11.89.3): a destination's currency with no code of the list (the 11.13.0 editor took any three letters -
+// "NIS", dropped by fileClean) gets its code once: from its name (the currency's Hebrew name, or the start of it - "שקל" for "שקל חדש" -
+// when only one currency has it), else from the destination's country (countryCur); one that cannot be told stays without
+function curOfName(n) { n = String(n || '').trim(); if (!n) return ''; const all = [...CLOSED_LISTS.currencies];
+  const eq = all.filter(c => c === n.toUpperCase() || curNameHe(c) === n); if (eq.length === 1) return eq[0];
+  const pre = all.filter(c => curNameHe(c).startsWith(n + ' ')); return pre.length === 1 ? pre[0] : ''; }
+function curCodeFill(m) { const c = m.currency; if (!c || typeof c !== 'object' || Array.isArray(c) || CLOSED_LISTS.currencies.has(c.code)) return;
+  const code = curOfName(c.name) || (countryCur(m.country) || {}).code; if (code && CLOSED_LISTS.currencies.has(code)) m.currency = { ...c, code }; }
 function countryList() { const out = []; for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const cc = String.fromCharCode(a, b); if (NOT_COUNTRY.has(cc)) continue; const n = countryName(cc); if (n) out.push({ cc, n }); }
   return out.sort((x, y) => x.n.localeCompare(y.n, 'he')); }
 function destFlag(id) { return DESTS[id] ? destFlagMeta(DESTS[id].meta) : ''; }

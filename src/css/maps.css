@@ -12,6 +12,9 @@
 .pin-marker.numbered { border-radius: 50%; transform: none; --lead-fg: color-mix(in srgb, var(--lc) var(--tone-mix), var(--tone-ink)); } /* phone-round-1-fixes P17 (11.14.0): the order badge (.pin-num) is the card's badge - its fill is the layer's tone (--lead-fg, which only the card's circle defined: on a pin the fill was empty and the white number stood on the map); 4.5:1 with --on-badge in both modes for every color of the palette and the day colors */
 .pin-marker.numbered > span { transform: none; font-size: var(--pin-num); font-weight: 700; color: #fff; font-family: 'Rubik', system-ui, sans-serif; } /* P10: the child only - on the icon inside, Rubik replaced the icon font and the glyph was drawn as a missing-glyph box */
 .pin-marker.unassigned { opacity: 0.55; }
+.pin-marker.pin-doubt { border-style: dashed; border-color: var(--on-today); } /* points-mark (Q5 b): a doubtful point - dashed, a "?" on its corner */
+.pin-q { position: absolute; top: -7px; right: -7px; width: 16px; height: 16px; border-radius: 50%; background: var(--today-container); color: var(--on-today); border: 1px solid var(--on-today); transform: rotate(45deg); font-family: Rubik, system-ui, sans-serif; font-size: var(--fs-micro); font-weight: 700; line-height: 14px; font-style: normal; text-align: center; }
+.pm-flt { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 1040; max-width: calc(100% - 124px); min-height: 32px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--on-today) 35%, transparent); border-radius: var(--r-chip); background: var(--today-container); color: var(--on-today); font: inherit; font-size: var(--fs-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--elev-1); cursor: pointer; } /* points-mark (Q5 b): the map's floating label */
 
 
 
@@ -224,7 +227,7 @@ body.map-card-open .wk-rows { display: none; } /* a pin's card (its walk from th
 .ly-menu button[data-active="true"] { background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 500; } .ly-menu .ly-ck { flex: none; }
 .pe-map .ly-btn { top: 54px; }
 .pe-map .ly-menu { top: 54px; }
-.ly-menu.fm-menu { position: fixed; right: auto; z-index: 3300; max-height: 60vh; overflow-y: auto; } /* 11.4.0: a choice field's menu, anchored to its field (fmSelect) over every layer */
+.ly-menu.fm-menu { position: fixed; right: auto; z-index: 3300; } /* 11.4.0: a choice field's menu, anchored to its field (fmSelect) over every layer; its height by the one rule (popFit, menu-scroll) */
 .elev-badge { white-space: nowrap; }
 
 /* 4.19.2: the pin in the middle of the small map of the place editor */

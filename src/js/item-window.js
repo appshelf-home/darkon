@@ -57,6 +57,7 @@ function placeMarks(p, bookId) {
   const tg = bookTag(bookingOf(bookId != null ? bookId : p.id), reservationClass(p.reservation)); if (tg) m.push(tg);
   m.push(statusBadgesHTML(p));
   m.push(sgTagHTML(p)); // ai-fix-mine (item 5): "הצעת תיקון" while an AI's suggestion on it waits - a tap opens it
+  m.push(pmTagHTML(p)); // points-mark (Q5 c): "בלי מיקום" / "לבדיקה" - a tap opens its list with the fixes (a page for people: a stub)
   return m.filter(Boolean);
 }
 function iwTagsHTML(it) { // the expanded card's tags row - the card's own tags, with the booking spelled out
@@ -214,7 +215,7 @@ function iwEdit(it) {
   if (it.sched) { openSchedSheet(it.sched.id); return; }
   if (it.hotel && it.lodging[0]) { openTripItemEditor('lodging', it.lodging[0].id); return; }
   if (it.kind === 'note') { openNoteEditSheet(String(it.ref)); return; }
-  if (it.place) openPlaceEditor({ id: it.place.id });
+  if (it.place) openPlaceEd({ id: it.place.id });
 }
 // 🗺️ במפה: a full-screen map over the window (a 'full' layer of the stack); ✕ or the phone's back return to the window.
 // From the plan: the day of the instance with its numbered stops in order; elsewhere: the place, centered and marked.

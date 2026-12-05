@@ -5,7 +5,8 @@
   python3 build.py SRC/index.html OUT.html
 10.15.1 (split-source): SRC_DIR may be the source of parts (darkon/src with order.json): the parts are joined first (shared/split,
 in memory, no "do not edit" line) and the ZIP takes index.html (built), sw.js, manifest.json, _headers, the icons, netlify.toml and netlify/functions (11.20.0) (.png.b64
-decoded to .png), and site-test/ (test-address: the test address's manifest and marked icons, shared/site/testmarks.py). SRC/index.html may be the joined page of the work folder (its "do not edit" line is dropped).
+decoded to .png), and site-test/ (test-address: the test address's manifest and marked icons, shared/site/testmarks.py; since testmarks-kept
+copied from src/site-test/, kept and stamped there - the build draws nothing and never imports Pillow). SRC/index.html may be the joined page of the work folder (its "do not edit" line is dropped).
 
 The readable source stays the working copy (kept on the shelf). The build:
  1. packs rarely needed blocks into PACKED (9.1.0: only the instructions; the guide and "מה חדש" are small and stay plain) (gzip + base64), unpacked by the app in the background:
@@ -13,7 +14,8 @@ The readable source stays the working copy (kept on the shelf). The build:
  2. minifies the main script and the style with esbuild (whitespace, syntax, local names; global names stay)
  3. drops the indentation of the page's markup (no visible change)
 and checks: round trip of every packed block, no '</script' inside the script, the version is there.
-Needs node and esbuild ESBUILD_VERSION exactly (the ESBUILD env var, PATH or ESBUILD_TOOLS; installed there when missing, another refused),
+Needs node and esbuild ESBUILD_VERSION exactly (the ESBUILD env var, PATH or ESBUILD_TOOLS; installed there when missing - with pako, in one
+install, compress.ensure_npm_tools - another refused),
 and pako compress.PAKO_VERSION exactly in PAKO_TOOLS (shared/build/compress.py: every gzip and ZIP entry; another or none refused).
 """
 import base64, gzip, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile
@@ -48,9 +50,11 @@ def esbuild_bin():
     cands = [env] if env else [p for p in dict.fromkeys((shutil.which('esbuild'), '/home/claude/.npm-global/lib/node_modules/tsx/node_modules/esbuild/bin/esbuild', tools_bin)) if p and os.path.exists(p)]
     found = [(p, esbuild_version(p)) for p in cands]
     good = [p for p, v in found if v == ESBUILD_VERSION]
-    if not good and not found:  # none at all: install exactly the fixed version into the tools folder
-        r = subprocess.run(['npm', 'i', '--prefix', ESBUILD_TOOLS, '--silent', '--no-save', f'esbuild@{ESBUILD_VERSION}'], capture_output=True, text=True)
-        if r.returncode or esbuild_version(tools_bin) != ESBUILD_VERSION: sys.exit(f'esbuild {ESBUILD_VERSION} is missing and could not be installed into {ESBUILD_TOOLS}: {(r.stderr or r.stdout)[-500:]}')
+    if not good and not found:  # none at all: install exactly the fixed version into the tools folder - with pako, in one install
+        # (npm-tools-together: an install of esbuild alone with --no-save removes the pako beside it, compress.ensure_npm_tools)
+        try: compress.ensure_npm_tools(ESBUILD_TOOLS, {'esbuild': ESBUILD_VERSION, 'pako': compress.PAKO_VERSION})
+        except compress.NpmToolsMissing as e: sys.exit(f'esbuild {ESBUILD_VERSION} is missing and could not be installed: {e}')
+        if esbuild_version(tools_bin) != ESBUILD_VERSION: sys.exit(f'esbuild {ESBUILD_VERSION} is missing and could not be installed into {ESBUILD_TOOLS}')
         good = [tools_bin]
     if not good:
         sys.exit('the build uses exactly esbuild ' + ESBUILD_VERSION + ' (build.py ESBUILD_VERSION); found only '
@@ -595,14 +599,17 @@ def main():
             for fn in (sorted(os.listdir(ldir)) if os.path.isdir(ldir) else []):
                 if fn.endswith(('.mjs', '.js')): z.write(os.path.join(ldir, fn), 'netlify/lib/' + fn)
         # test-address: the test address's own files (shared/site/testmarks.py) - the manifest named "<short name> בדיקה" and the icons
-        # with the orange strip, under site-test/; shared/site/site_push.py puts them over the root on the test branch only, never on live
+        # with the orange strip, under site-test/; shared/site/site_push.py puts them over the root on the test branch only, never on live.
+        # testmarks-kept (decisions 2026-12-03 · The test marks kept, Q1): copied from src/site-test/, made once by testmarks.py write and
+        # stamped - never drawn here (Pillow's bytes and the font differ by environment); a stamp that does not fit the sources stops the build
         if parts:
-            icons = {n[:-4]: base64.b64decode(open(os.path.join(srcdir, n)).read()) for n in names if n.endswith('.png.b64')}
-            for n, b in testmarks.marks(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read(), icons).items():
-                z.writestr('site-test/' + n, related_test(srcdir, b.decode('utf-8')).encode('utf-8') if n == 'manifest.json' else b)
+            tm = testmarks.kept(srcdir, 'darkon')
+            man_icons = [ic['src'].lstrip('./') for ic in json.loads(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read()).get('icons', [])]
+            z.writestr('site-test/manifest.json', related_test(srcdir, tm['manifest.json'].decode('utf-8')).encode('utf-8'))
+            for n in man_icons: z.writestr('site-test/' + n, tm[n])
             # round13-fixes: Samsung's manifest named as the test one; the iPhone's icon (items 1, 4) with the same strip
             z.writestr('site-test/manifest-samsung.json', related_test(srcdir, testmarks.test_manifest(samsungmanifest.samsung_manifest(open(os.path.join(srcdir, 'manifest.json'), encoding='utf-8').read()))).encode('utf-8'))
-            if 'apple-touch-icon.png' in icons: z.writestr('site-test/apple-touch-icon.png', testmarks.mark_icon(icons['apple-touch-icon.png']))
+            if testmarks.TOUCH in tm and testmarks.TOUCH not in man_icons: z.writestr('site-test/' + testmarks.TOUCH, tm[testmarks.TOUCH])
         perrs = pages_check(sw, [n for n, _d in z.entries])  # quality-tools (A5): the worker's pages are the site's pages
         if perrs: sys.exit('the site\'s pages and the worker\'s PAGES differ:\n' + '\n'.join(perrs))
         with open(out, 'wb') as f: f.write(z.bytes())

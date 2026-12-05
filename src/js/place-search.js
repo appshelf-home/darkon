@@ -70,11 +70,16 @@ function psPhoton(q, c, box, lim, kind, lang) { const area = kind === 'area';
 function psNominatim(q, box, lim, cc) { return 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=' + lim + (cc ? '&countrycodes=' + cc.toLowerCase() : '')
   + (box ? '&viewbox=' + [box.w, box.n, box.e, box.s].map(v => v.toFixed(4)).join(',') + '&bounded=1' : '') + '&q=' + encodeURIComponent(q); }
 function psFromPhoton(f, q) { const pr = f.properties || {};
-  return { name: pr.name || q, names: [pr.name], sub: [pr.street && (pr.street + (pr.housenumber ? ' ' + pr.housenumber : '')), pr.district, pr.city].filter(Boolean).join(', '), city: pr.city || '', state: pr.state || '', country: pr.country || '',
+  return { name: pr.name || q, names: [pr.name], alt: psAltNames(pr.extra), sub: [pr.street && (pr.street + (pr.housenumber ? ' ' + pr.housenumber : '')), pr.district, pr.city].filter(Boolean).join(', '), city: pr.city || '', state: pr.state || '', country: pr.country || '',
     coord: { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }, ic: psIcon(pr.osm_key, pr.osm_value), key: pr.osm_type && pr.osm_id ? String(pr.osm_type)[0].toUpperCase() + pr.osm_id : '', cc: String(pr.countrycode || '').toUpperCase(), cls: (pr.osm_key || '') + ':' + (pr.osm_value || ''), // cc, cls: 11.23.2 (P11) - a travel end's proposal checks the country and the kind
     ext: psExtPhoton(pr.extent), area: psAreaKind((pr.osm_key || '') + ':' + (pr.osm_value || ''), pr.type), hn: pr.housenumber || '', street: pr.street || '', district: [pr.district, pr.locality].filter(Boolean).join(' ') }; } // hn, street, district: place-find (Q1) - a building, the street, the district words // ext, area: 11.28.0 (area-search) - the extent the small map fits, the kind word
+// points-names (decisions 2026-12-03 · Review of points-lookup, Q2 (3)): every other name the map gives an object - name and name:* in every
+// language, alt_name, old_name, official_name, int_name, short_name (and their language forms), ';' apart - kept apart (alt), read only by
+// the background lookup's name fit (geoResNames); never Nominatim's names of the parents (_place_name*), a brand or a ref
+const PS_ALT_KEY = /^(name|alt_name|old_name|official_name|int_name|short_name)(:[\w-]+)?$/;
+function psAltNames(nd) { const out = []; Object.keys(nd || {}).forEach(k => { if (PS_ALT_KEY.test(k)) String(nd[k] || '').split(';').forEach(v => { v = v.trim(); if (v && !out.includes(v)) out.push(v); }); }); return out; }
 function psFromNominatim(r, q) { const nd = r.namedetails || {}, a = r.address || {}, local = nd.name || r.name || String(r.display_name || '').split(',')[0];
-  return { name: psName(nd, local) || q, names: [nd['name:he'], nd['name:en'], local], sub: [a.road && (a.road + (a.house_number ? ' ' + a.house_number : '')), a.suburb || a.neighbourhood, a.city || a.town || a.village].filter(Boolean).join(', '),
+  return { name: psName(nd, local) || q, names: [nd['name:he'], nd['name:en'], local], alt: psAltNames(nd), sub: [a.road && (a.road + (a.house_number ? ' ' + a.house_number : '')), a.suburb || a.neighbourhood, a.city || a.town || a.village].filter(Boolean).join(', '),
     city: a.city || a.town || a.village || '', state: a.state || '', country: a.country || '', coord: { lat: parseFloat(r.lat), lng: parseFloat(r.lon) }, ic: psIcon(r.category, r.type),
     key: r.osm_type && r.osm_id ? String(r.osm_type)[0].toUpperCase() + r.osm_id : '', cc: String(a.country_code || '').toUpperCase(), cls: (r.category || r.class || '') + ':' + (r.type || ''),
     ext: psExtNominatim(r.boundingbox), area: psAreaKind((r.category || r.class || '') + ':' + (r.type || ''), r.addresstype), hn: a.house_number || '', street: a.road || '', district: [a.suburb, a.neighbourhood, a.quarter, a.city_district].filter(Boolean).join(' ') }; }
@@ -86,7 +91,8 @@ function psAreaDedup(list) { const out = [];
   list.forEach(x => { if (!out.some(y => y.cc === x.cc && ns(x).some(n => ns(y).includes(n)) && (psInExt(x.coord, y.ext) || psInExt(y.coord, x.ext)))) out.push(x); }); return out; }
 function psMerge(a, b) { const out = a.slice();
   b.forEach(x => { const i = out.findIndex(y => (x.key && x.key === y.key) || (distanceKm(x.coord, y.coord) < 0.15 && x.names.concat(x.name).some(n => n && y.names.concat(y.name).some(m => m && psNameMatch(n, m)))));
-    if (i < 0) out.push(x); else if (HEB_CH.test(x.name) && !HEB_CH.test(out[i].name)) out[i] = { ...out[i], name: x.name, names: out[i].names.concat(x.names) }; });
+    if (i < 0) { out.push(x); return; } const alt = (out[i].alt || []).concat((x.alt || []).filter(n => !(out[i].alt || []).includes(n))); // points-names: the other names of both answers
+    if (HEB_CH.test(x.name) && !HEB_CH.test(out[i].name)) out[i] = { ...out[i], name: x.name, names: out[i].names.concat(x.names), alt }; else out[i] = { ...out[i], alt }; });
   return out; }
 // placeSearch(q, near, o) -> [{name, sub, city, state, country, coord, ic, km}] (maybe empty; .more: there may be more, .boxed: inside the
 // destination's box) or null with PLACE_SEARCH_WHY saying why. o: { explicit (Nominatim too), anywhere (no box), page, limit, prio,
@@ -94,9 +100,12 @@ function psMerge(a, b) { const out = a.slice();
 async function placeSearch(q, near, o) {
   o = o || {}; if (o.kind === 'area' && !o.noWiki && HEB_CH.test(q)) return psAreaHe(q, near, o); // 11.28.2 (area-search-he): a Hebrew area name also through Wikidata
   const area = o.kind === 'area', c = psCenterOf(near), box = o.box || (o.anywhere || area ? null : psBox(c)) /* place-find: o.box - a box given (a city's, for a link) */, lim = Math.min(50, (o.limit || PS_PAGE) * ((o.page || 0) + 1)), nlim = Math.min(40, lim);
-  const ask = (prov, url, parse) => svcAsk('placeSearch', { order: [prov], prio: o.prio, build: p => p === prov ? { url, init: prov === 'nominatim' ? { headers: { 'Accept-Language': 'en' } } : undefined } : null, parse });
-  const rs = await Promise.all([ask('photon', psPhoton(q, c, box, lim, o.kind, o.lang), d => { if (!d || !Array.isArray(d.features)) throw new Error('answer'); return d.features.map(f => psFromPhoton(f, q)); }),
-    o.explicit ? ask('nominatim', psNominatim(q, box, nlim, o.cc), d => { if (!Array.isArray(d)) throw new Error('answer'); return d.map(r => psFromNominatim(r, q)); }) : null]);
+  const ask = (prov, url, parse) => svcAsk('placeSearch', { order: [prov], prio: o.prio, noWait: !!o.skipBusy && !!o.explicit, build: p => p === prov ? { url, init: prov === 'nominatim' ? { headers: { 'Accept-Language': 'en' } } : undefined } : null, parse });
+  // points-lookup (11.84.0): the background lookup (o.skipBusy) asks only the provider that is not waiting when the other one is (a busy
+  // Nominatim waits 30 s to 30 min) - the next answers meanwhile, as the old address lookup's order did (t810)
+  const busy = prov => !!o.skipBusy && o.explicit && SVC.p[prov].pauseUntil > svcT() && !['photon', 'nominatim'].every(x => SVC.p[x].pauseUntil > svcT());
+  const rs = await Promise.all([busy('photon') ? null : ask('photon', psPhoton(q, c, box, lim, o.kind, o.lang), d => { if (!d || !Array.isArray(d.features)) throw new Error('answer'); return d.features.map(f => psFromPhoton(f, q)); }),
+    o.explicit && !busy('nominatim') ? ask('nominatim', psNominatim(q, box, nlim, o.cc), d => { if (!Array.isArray(d)) throw new Error('answer'); return d.map(r => psFromNominatim(r, q)); }) : null]);
   const ok = rs.filter(r => r && r.kind === 'ok');
   if (!ok.length) { const off = rs.some(r => r && r.kind === 'offline'); PS_LAST = off ? 'offline' : 'busy'; PLACE_SEARCH_WHY = off ? SVC_MSG.offline : SVC_MSG.busy; return null; }
   PS_LAST = '';
@@ -347,10 +356,10 @@ function psRestore(F, k) { if (!F || !k) return; const v = k.vals || {};
   Object.entries(k.urls || {}).forEach(([id, u]) => { if (F.locs && F.locs[id]) { F.locs[id].url = u; fmLocShow(F, id); } });
   Object.entries(k.gids || {}).forEach(([id, s]) => { const L0 = F.locs && F.locs[id]; if (!L0 || !L0.gidOn || !s) return; L0.gid = s.gid ? gidClean(s.gid) : null; L0.relink = !!s.relink; fmGidRow(F, id); }); }
 const PS_FORMS = {
-  place: { ok: o => o.id == null || POINTS.some(p => p.id === o.id),
-    open: o => { if (o.id != null) { openPlaceEditor({ id: o.id }); return; } const op = psPlaceOpen(o); psPlaceScreen(op); openPlaceEditor(op); }, after: F => { peNeedLayer(F); peDup(F); } },
+  place: { group: 'editors', ok: o => o.id == null || POINTS.some(p => p.id === o.id), // main-room (11.89.2): the place editor is the editors group's
+    open: o => { const pe = groupFn('editors', 'openPlaceEditor'); if (o.id != null) { pe({ id: o.id }); return; } const op = psPlaceOpen(o); psPlaceScreen(op); pe(op); }, after: psPeAfter },
   dplace: { ok: o => !!(DRAFT && DRAFT.at === o.dat) && (o.key == null ? !!o.add : String(o.key).startsWith('add:') ? (DRAFT.add || []).some(a => a.key === o.key) : draftItems(DRAFT).some(x => x.key === o.key)),
-    open: o => { goTab('draft'); openPlaceEditor(o.key != null ? { draftKey: o.key } : { draftAdd: o.add }); }, after: F => { peNeedLayer(F); peDup(F); } },
+    group: 'editors', open: o => { goTab('draft'); groupFn('editors', 'openPlaceEditor')(o.key != null ? { draftKey: o.key } : { draftAdd: o.add }); }, after: psPeAfter },
   dest: { group: 'editors', ok: o => o.id == null || !!DESTS[o.id], open: o => { goTab('trips'); groupFn('editors', 'openDestEditor')(o.id || null); }, after: F => groupFn('editors', 'deBack')(F) },
   travel: { ok: o => o.dat != null ? !!(DRAFT && DRAFT.at === o.dat && o.id != null && draftTravelTrip() && travelById(o.id, draftTravelTrip()))
       : hasTrip() && STATE.activeTrip === o.tid && (o.id == null || !!travelById(o.id, activeTripObj())),
@@ -358,6 +367,7 @@ const PS_FORMS = {
   pic: { group: 'memories', ok: o => !!STATE.trips[o.id], open: () => {} }, // diet-groups: the memento's own check in psMemBack (memories)
   // closing-where (11.26.0, Q6): "＋ עוד מקום שהיינו בו" - back in the closing (it resumes at its step) or in the memory's review window
   where: { group: 'memories', ok: o => !!STATE.trips[o.id] && (o.door === 'closing' ? !STATE.trips[o.id].archived : !!STATE.trips[o.id].archived), open: () => {} } };
+function psPeAfter(F) { groupFn('editors', 'peNeedLayer')(F); groupFn('editors', 'peDup')(F); } // the place editor's marks after a kept form's values came back (its group is in: psFormBack waited for it)
 // form-keep-context: a new place reopens with its whole opening (peOpenKeep) - a day's "＋ מקום" in the same trip on that day's plan, its
 // day and slot kept for the save (a day gone by then: no day, as afterSave always did); else on the places tab. A form stored by 11.21.x
 // (no opening): as then.
@@ -390,10 +400,10 @@ async function psShareIn(text) { try { await REG_READY; } catch (e) {} const o =
   // network (a short link, or one with no point) - "מקום חדש" opens at once with the share's name, and the link is read inside it with the
   // "in progress" indicator (fmLocLinkRead, waitOn): "קוראים את הקישור…", then "מחפשים את המקום…"; a place already in the trip found by
   // it closes the window and opens its own (psShareKnown); the point fills and the map frames it, or the usual failure line
-  const r0 = parseMapsLink(text);
-  if (r0 && !(r0.coord && !r0.short)) { goTab('all'); openPlaceEditor({ noGuess: true, name: r0.name ? String(r0.name).split(',')[0].trim() : '', sharedText: text, share: true }); return; }
+  const r0 = parseMapsLink(text), pe = async () => { if (await needGroup('editors')) return groupFn('editors', 'openPlaceEditor'); showToast(GROUP_FAIL); return null; }; // main-room (11.89.2): the place editor's group first
+  if (r0 && !(r0.coord && !r0.short)) { const P = await pe(); if (!P) return; goTab('all'); P({ noGuess: true, name: r0.name ? String(r0.name).split(',')[0].trim() : '', sharedText: text, share: true }); return; }
   const r = await psReadLink(text); if (r && (r.rec || r.coord) && gidOpenKnown(r.rec, r)) return; // 11.22.0 (Q9 (1)): a place already in the trip opens its window; place-find (G67): also one at the same point with a fitting name
   const d = r && r.coord ? psDestNear([r.coord.lat, r.coord.lng], ids && ids.length ? ids : null) : null;
-  goTab('all'); openPlaceEditor({ noGuess: true, dest: d ? d.id : undefined, name: r ? r.name : '', coord: r && r.coord ? r.coord : undefined, mapsUrl: r ? r.url : '', gid: r && r.rec ? gidNew(r.rec, 'user') : undefined, sharedText: r && r.coord ? undefined : text, sharedRead: r });
+  const P = await pe(); if (!P) return; goTab('all'); P({ noGuess: true, dest: d ? d.id : undefined, name: r ? r.name : '', coord: r && r.coord ? r.coord : undefined, mapsUrl: r ? r.url : '', gid: r && r.rec ? gidNew(r.rec, 'user') : undefined, sharedText: r && r.coord ? undefined : text, sharedRead: r });
   if (r && r.byText) { const F = layerTop() && layerTop().form; if (F && F.kinds.loc) { fmLocPickNote(F, 'loc', true); if (r.found) fmLocFound(F, 'loc', r.found); } } } // 11.21.6 (P2): a point found by the link's name and address is a search pick; place-find (Q1): what was found
 const HEB_CH = /[\u0590-\u05FF]/;

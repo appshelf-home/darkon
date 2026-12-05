@@ -39,15 +39,21 @@ function gidNeed(g, today) {
 function gidPlaces() {
   const out = [], seen = new Set(), add = (w, trip, p, dest) => { const k = (w === 'dest' ? 'd:' : w + ':' + trip + ':') + p.id; if (seen.has(k)) return; seen.add(k);
     out.push({ k, w, trip, id: p.id, name: p.name || '', dest: dest || p.dest, ll: draftCoord(p), g: p.gid, quiet: !!p.quiet }); };
+  placesInOrder((w, t, p) => { if (w === 'snap' && (seen.has('d:' + p.id) || seen.has('trip:' + t.id + ':' + p.id))) return; add(w, w === 'dest' ? null : t.id, p); });
+  return out;
+}
+// the background passes' one order (the Google id pass, gidPlaces; the points' pass, ptPlaces - points-background, Q7): the active trip (its
+// own places, then its destinations' places), the near and future trips by their start (each with its destinations), the other destinations,
+// then past trips' places and the closed trips' memories (their snapshots' places). each(w, t, p): t the trip the place is read with (a
+// destination's place of a live trip: that trip; of no trip: null)
+function placesInOrder(each) {
   const trips = Object.values(STATE.trips || {}).filter(t => t && t.id), st = t => tripState(t);
   const live = trips.filter(t => st(t) === 'during' || st(t) === 'before').sort((a, b) => (a.id === STATE.activeTrip ? -1 : b.id === STATE.activeTrip ? 1 : 0) || String(a.start || '9').localeCompare(String(b.start || '9')));
   const act = STATE.trips[STATE.activeTrip]; if (act && !live.includes(act) && !act.archived) live.unshift(act);
-  const tripAndDests = t => { (t.places || []).forEach(p => add('trip', t.id, p)); destPlacesRead(tripDests(t)).forEach(p => add('dest', null, p)); };
-  live.forEach(tripAndDests);
-  destPlacesRead(Object.keys(DESTS).filter(id => !DESTS[id].ghost)).forEach(p => add('dest', null, p));
-  trips.filter(t => !live.includes(t)).forEach(t => { (t.places || []).forEach(p => add('trip', t.id, p));
-    ((t.archived && t.archived.snap && t.archived.snap.places) || []).forEach(p => { if (!seen.has('d:' + p.id) && !seen.has('trip:' + t.id + ':' + p.id)) add('snap', t.id, p); }); });
-  return out;
+  live.forEach(t => { (t.places || []).forEach(p => each('trip', t, p)); destPlacesRead(tripDests(t)).forEach(p => each('dest', t, p)); });
+  destPlacesRead(Object.keys(DESTS).filter(id => !DESTS[id].ghost)).forEach(p => each('dest', null, p));
+  trips.filter(t => !live.includes(t)).forEach(t => { (t.places || []).forEach(p => each('trip', t, p));
+    ((t.archived && t.archived.snap && t.archived.snap.places) || []).forEach(p => each('snap', t, p)); });
 }
 function gidNext() { const today = todayStr();
   for (const c of gidPlaces()) { if (GID_LOOK.skip.has(c.k)) continue; const need = gidNeed(c.g, today); if (!need) continue; if (need === 'look' && (c.quiet || !c.ll || !c.name.trim())) continue; return { ...c, need }; } // legal-server-fixes (Q1): a quiet place (a Timeline offer near home) is never looked up - its name and point stay on the phone

@@ -488,6 +488,23 @@ act('sheet.grow', c => { const sh = c.el.closest('#sheet'); if (sh) sh.classList
 // round6-behaviour (G117): back closes an open popup menu first and nothing else - the ⋮ menu, a map's type or tools menu (.ly-menu), a choice
 // field's menu; the entry it took is made again (the guard on the bare page, the top layer's otherwise), so the next back goes on as before
 function popMenuClose() { const m = [...document.querySelectorAll('.ly-menu')].pop(); if (m) { m.remove(); return true; } if (!menuDD.hidden) { closeMenu(); return true; } return false; }
+// menu-scroll (decisions 2026-12-02 · Popup menus that scroll): every popup menu's one height rule, read by each of them - popFit(m) limits it from
+// its top to the screen's bottom (popBottom: above the bottom navigation when it shows, else above the safe area; POP_GAP's margin); past it the
+// menu scrolls within (.pop-fit; the page behind stays) and a thin shade at its bottom edge shows while rows lie below
+// (.pop-more, gone at the end). It follows a resize, a scroll and its own rows while the menu is open, and lets go once it is closed or gone.
+// A menu that places itself (a choice field's, above its field when there is no room below) passes its own place(), which reads popBottom.
+const POP_GAP = 8, POP_MIN = 120, POP = { safe: null };
+function popBottom() { const vh = window.innerHeight, nav = document.getElementById('bottomNav'), r = nav && nav.getBoundingClientRect();
+  if (r && r.height && r.top < vh - 1) return r.top - POP_GAP; // the navigation shows: above it (its own padding holds the safe area)
+  if (!POP.safe) { POP.safe = document.createElement('div'); POP.safe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom,0px)'; document.body.appendChild(POP.safe); }
+  return vh - POP.safe.offsetHeight - POP_GAP; }
+function popFit(m, place) { if (!m) return; if (m._popFit) { m._popFit(); return; } m.classList.add('pop-fit'); let ro = null;
+  const off = () => { sysOff(window, 'resize', fit); sysOff(window, 'scroll', fit, true); if (ro) ro.disconnect(); m._popFit = null; m.classList.remove('pop-more'); };
+  const fit = () => { if (!m.isConnected || m.hidden) { off(); return; }
+    if (place) place(); else { const mh = Math.max(POP_MIN, Math.floor(popBottom() - m.getBoundingClientRect().top)) + 'px'; if (m.style.maxHeight !== mh) m.style.maxHeight = mh; }
+    m.classList.toggle('pop-more', m.scrollHeight - m.scrollTop - m.clientHeight > 1); };
+  m._popFit = fit; sysOn(window, 'resize', fit); sysOn(window, 'scroll', fit, true); // a scroll inside the menu reaches here too (capture): the shade follows it
+  if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(m); ro.observe(document.body); } fit(); }
 // the one back handler: the top layer, whatever it is
 layerOn(window, 'popstate', () => {
   const st = history.state || {}, under = _exitGuard && !st.exitGuard && !st.layer && !st.sure; if (under) _exitGuard = false; // back-exit: back went under the guard

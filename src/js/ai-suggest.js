@@ -186,7 +186,7 @@ function sgRowHTML() { const n = sgOpenCount(); if (!n) return '';
 // suggest-more: the window's own redraw (winRedraw after a decision) keeps its list as drawn - a decided row stays, so a tap on its selected half
 // takes it back (the whole old booking or price, `was`); a new opening (the mark, the "כללי" row) starts the list afresh
 function openSgSheet(ctx, only) { layerNote(openSgSheet, arguments); only = only == null ? null : only; if (!SG_L[ctx] || SG_L[ctx].only !== only) SG_L[ctx] = { only };
-  document.getElementById('sheet').innerHTML = `${fmHead(`${claudeMark({ size: 20 })} הצעות לתיקון מה-${AI}`)}${sgSecHTML(ctx) || `<div class="callout">אין הצעות פתוחות.</div>`}<div class="brow sheet-actions sheet-save-bar"><button type="button" class="btn-nav" data-act="win.done">✓ סיום</button></div>`;
+  document.getElementById('sheet').innerHTML = `${fmHead(`${claudeMark({ size: 20 })} הצעות לתיקון מה-${AI}`)}${sgSecHTML(ctx) || `<div class="callout">אין הצעות פתוחות.</div>`}`; // plan-check-fixes (G196): no "סיום" - its decisions apply at once, so it closes like any bottom sheet
   showSheetBackdrop('openSgSheet'); ellFitSoon(); }
 act('sg.place', c => { delete SG_L.store; openSgSheet('store', Number(c.v)); return 'quiet'; });
 act('sg.open', () => { delete SG_L.store; openSgSheet('store', null); return 'quiet'; });

@@ -10,7 +10,7 @@ function buildTripFile(id, picks, noDates, goal, rec) { // rec (prev-recs): { mi
   if (goal === 'improve') delete personal.hidden; // hidden-data (H6): the AI needs no hides of mine (they reach it as the edits' "skip")
   personal = Object.keys(personal).length ? { ...mapPersonalRefs(personal, x => portableRef(x, t)), refs: 'dest' } : null;
   const out = { app: BACKUP_APP, kind: 'trip', format: 1, appVersion: APP_VERSION, createdAt: new Date().toISOString(), device: STATE.settings.deviceName || '', signature: `${t.name} · טיול · ${tmFmt('date', Date.now())} · v${APP_VERSION}`,
-    trip: tvStopsOut(schedRefsOut(JSON.parse(JSON.stringify(t)), t), t), destinations: tripDests(t).map(did => destPayload(DESTS[did], picks.includes('edits'), t.start)), personal };
+    trip: tvStopsOut(schedRefsOut(memPlacesIn(JSON.parse(JSON.stringify(t)), t), t), t), destinations: tripDests(t).map(did => destPayload(DESTS[did], picks.includes('edits'), t.start)), personal };
   if (personal && personal.planItems) out.minAppVersion = BACKUP_MIN_APP; // 10.0.0: an older app would drop the notes silently
   if (picks.includes('mementos')) { const m = tripMementosOut(id); if (m) out.mementos = m; }
   if (goal === 'improve') { out.unlocated = unlocatedOut(placesOffMapIn(t)); out.infoMissing = infoMissingOut(tripDests(t)); } // ה8: the places off the map go by themselves; 11.43.0 (info-complete, item 3): and the missing general info sections
@@ -18,6 +18,9 @@ function buildTripFile(id, picks, noDates, goal, rec) { // rec (prev-recs): { mi
   if (!(rec && rec.keepIds)) sgDropAll(out); // ai-fix-mine (item 5): the suggestions left open go only to my other phone - never to a friend or an AI
   return withClaude(out, goal === 'improve' ? 'improve' : null);
 }
+// ai-update-door (task file item 1): a memory's file carries the memory's places - those no longer in their destination go as the trip's own
+// places, from its snapshot, as a reopening keeps them (snapGonePlaces); the places still in the destination go with it
+function memPlacesIn(c, t) { if (!t.archived) return c; const g = snapGonePlaces(t); if (g.length) c.places = (c.places || []).concat(JSON.parse(JSON.stringify(g))); return c; }
 // kit-fixes (A2.1): a program line that names a destination's place holds this device's number (schedToDevice); in a file it goes as
 // "@dest:id" (reference/file-format.md "Place references"), so it is found again on any phone and by the file's own check. A
 // destination numbered as in its file (idBase 0) keeps the plain number.
@@ -98,6 +101,7 @@ function importTripNow(data, mode, afterInstall, tail, opt) {
       let n = 0; if (pk('edits')) { const edits = JSON.parse(JSON.stringify(STATE.edits)); (data.destinations || []).forEach(dp => { n += mergeDestEdits(dp, edits, opt.take); }); STATE.edits = edits; ensureEditsShape(); }
       stashActive();
       const nid = opt.asBase ? 't_base' + Date.now().toString(36) : mode === 'copy' ? 't_' + Date.now().toString(36) : t.id, keepTrip = mode === 'update' && !pk('trip') && STATE.trips[nid];
+      const wasClosed = !!(STATE.trips[nid] || {}).archived; // archive-undo (B4)
       if (!keepTrip) {
         const oldArch = mode === 'copy' ? null : (STATE.trips[nid] || {}).archived; const oldLod = mode === 'copy' ? [] : ((STATE.trips[nid] || {}).lodging || []), oldSch = mode === 'copy' ? [] : ((STATE.trips[nid] || {}).schedule || []);
         const was = mode === 'copy' ? null : STATE.trips[nid];
@@ -121,6 +125,7 @@ function importTripNow(data, mode, afterInstall, tail, opt) {
       // trip-base-plus (Q2, Q9, Q17): a draft taken as the base of a new trip - its destinations are in (above, as on "אישור הכל"); the trip in this
       // phone's form goes to the new trip's maker and is not kept (no hotel moved to it, no mementos, no proposal)
       if (opt.asBase) { const bt = STATE.trips[nid], btd = STATE.tripData[nid]; delete STATE.trips[nid]; delete STATE.tripData[nid]; if (t.id) bt.id = t.id; /* archive-redraw item 6: the base keeps its own trip's id - its contribution's id derives from it (recBaseId), so the same base gives the same id, and its owner's phone knows it (recMine) */ opt.asBase(bt, btd, `${n ? ` (+${n} עריכות)` : ''}${tail ? ` (${tail})` : ''}${addJoinedText(nj)}`); return; }
+      if (ARCHIVE_VIEW && ARCHIVE_VIEW.id === nid && !!(STATE.trips[nid] || {}).archived !== wasClosed) archiveViewEnd(); // archive-undo (B4; Q6): a file that changes the viewed trip's closed state ends the view first (one that keeps it closed stays - D1)
       sgApply(opt.sg); // ai-fix-mine (items 4-5): each suggestion of the window on its place, with its mark (the same undo row)
       infoSpotClear(); // back-exit 2b: a file update stays on its screen, at its top, with the bar
       if (nid === STATE.activeTrip) { loadPersonal(nid); applyActiveTrip(); syncFlightsToPlan(); persist(); updateHeader(); pageTop(); navShow(); } else { persist(); switchTrip(nid, true, opt.past ? pastLand(opt.past) : undefined); } // past-trips (Q3, Q7)

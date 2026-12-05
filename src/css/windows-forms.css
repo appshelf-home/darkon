@@ -1,6 +1,8 @@
 .menu-wrap { position: relative; }
 .menu-dd { position: absolute; top: calc(100% + 6px); left: 0; min-width: min(13rem, calc(100vw - 24px)); max-width: min(20rem, calc(100vw - 24px)); box-sizing: border-box; background: var(--surface-container); border: 1px solid var(--outline-variant); border-radius: var(--r-tile); box-shadow: var(--elev-float); padding: 6px; z-index: 2100; } /* 11.44.1 (price-level-note item 7): its least width yields to the screen too - at 320 wide and "ענק" 13rem passed the column */
 .menu-dd[hidden] { display: none; }
+.pop-fit { overflow-y: auto; } .pop-fit > * { flex-shrink: 0; } /* menu-scroll: every popup menu (popFit, js/layer-manager.js) - limited to the screen's bottom, it scrolls within (its overscroll contained: css/touch-keyboard.css) */
+.pop-fit.pop-more { box-shadow: var(--elev-float), var(--elev-more); } /* a thin shade at its bottom edge while rows lie below, gone at the end */
 .menu-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: right; padding: 10px 12px; border: none; background: none; color: var(--on-surface); font-family: 'Rubik', system-ui, sans-serif; font-size: var(--fs-title-small); border-radius: var(--r-chip); cursor: pointer; white-space: nowrap; min-width: 0; }
 .menu-item > .msi { flex: none; color: var(--on-surface-variant); } /* 10.3.0 (design-3): line icons */
 .menu-item.menu-undo, .menu-item.menu-undo > .msi { color: var(--primary); } .menu-undo .t-wrap { min-width: 0; } /* value-tie-source: the undo label wraps (it may hold a count), never "…" */
@@ -153,7 +155,6 @@ body > .sure-q { z-index: 3200; } /* 10.13.0 (gap 47): a confirmation sits over 
 @media (max-width: 340px) { .add-to-day-row button { font-size: var(--fs-micro); } }
 .add-to-day-row button[data-in="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
-.export-box textarea { width: 100%; min-height: 80px; border: 1px solid var(--outline); border-radius: var(--r-chip); padding: 8px; font-family: monospace; font-size: var(--fs-label-small); background: var(--surface-container); color: var(--on-surface); resize: vertical; }
 .export-actions { margin-top: 8px; }
 /* 3.1.0: dialogs - sticky title row, background locked */
 .sheet-head { position: sticky; top: -16px; z-index: 6; margin: -16px -16px 0; padding: 12px 16px 10px; background: var(--surface-container); border-bottom: 1px solid var(--outline-variant); }

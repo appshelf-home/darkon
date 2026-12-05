@@ -193,6 +193,56 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
   // 11.83.3 (bad-coords; kind z): 11.83.2 is not released, so the open entry moves to it with no new line - a centre or a coordinate of the
   // wrong shape that no longer freezes the memory screen or empties the map is a fix, unseen as a line (decisions 2026-12-02 · Review of
   // `quality-review-2`, Q2)
+  // 11.84.0 (points-lookup; kind y): 11.83.3 is not released, so the open entry moves to it and gains one line - places are found in more
+  // places, and a point the app is not sure of is no longer shown as sure (decisions 2026-12-02 · Points that find themselves, Q3-Q4)
+  // 11.85.0 (points-background; kind y): 11.84.0 is not released, so the open entry moves to it and gains one line - places are looked up in
+  // the background for every trip, destination and memory, the ring in the top bar, a memory keeps getting its points (decisions 2026-12-02 ·
+  // Points that find themselves, Q6-Q7)
+  // 11.86.0 (points-mark; kind y): 11.85.0 is not released, so the open entry moves to it and gains one line - a place with no point or a
+  // doubtful one is marked on the cards, the screens and the maps, and one list by days holds them with their fixes (decisions 2026-12-02 ·
+  // Points that find themselves, Q5; the management group's ceiling raised for it - decisions 2026-12-03 · Review of `points-background`, Q1)
+  // 11.87.0 (points-names; kind y): 11.86.0 is not released, so the open entry moves to it and gains one line - the memories' old points
+  // checked once (fixed, or marked to check), and a place found by any of its names on the map (decisions 2026-12-03 · Review of
+  // `points-lookup`, Q2; Review of `points-background`, Q1-Q2: the management group's ceiling raised for it)
+  // 11.88.0 (points-kit; kind y): 11.87.0 is not released, so the open entry moves to it and gains one line - the AI writes each place's
+  // point with its source and its other names, and the app checks it against the search, in a draft too (decisions 2026-12-02 · Points that
+  // find themselves, Q4; Review of `points-lookup`, Q2)
+  // 11.89.0 (points-strict; kind y): 11.88.0 is not released, so the open entry moves to it and gains one line - a place's point only when
+  // the lookup is sure it is the place (not a hotel of its name, another branch, a namesake), and a promenade or a scenic route by its name
+  // (decisions 2026-12-03 · Review of `points-names`, Q1; Review of `t477-setup`, Q1)
+  // 11.89.1 (picture-freeze, with t1102-steady's fix; kind z): 11.89.0 is not released, so the open entry moves to it and gains one line - a
+  // trip picture with a city far away no longer freezes the app (decisions 2026-12-03 · Review of `t1102-steady`, Q1)
+  // 11.89.2 (main-room; kind z): 11.89.1 is not released, so the open entry moves to it with no new line - only the moment the trip and
+  // place editors load changed (decisions 2026-12-03 · Review of `points-mark`, Q1)
+  // 11.89.3 (harness-gaps; kind z): 11.89.2 is not released, so the open entry moves to it with no new line - the management group (this
+  // part's) had no byte left under its ceiling; the line it would have had is named in notes/harness-gaps-summary.md for a spec chat
+  // 11.90.0 (points-context; kind y): 11.89.3 is not released, so the open entry moves to it and gains two lines - harness-gaps' line
+  // (decisions 2026-12-04 · Review of `harness-gaps`, Q1) and a vague place known by its day (decisions 2026-12-03 · A place known by its context, Q1)
+  // 11.90.1 (fold-choice; kind z): 11.90.0 is not released, so the open entry moves to it with no new line - the management group
+  // had 5 bytes left under its ceiling; the task's line is named in notes/fold-choice-summary.md for a spec chat
+  // 11.90.2 (menu-scroll): a fault's fix - the general line at the end (decisions 2026-12-05 · Review of fold-choice, Q3)
+  // 11.90.3 (plan-check-fixes; kind z): 11.90.2 is not released, so the open entry moves to it and gains the night's line (its task file
+  // gives it a line of its own - the same Q3); the plan check's list losing "סיום" is in the general line
+  // 11.90.4 (replay-lines; kind z): 11.90.3 is not released, so the open entry moves to it and gains the replay's line (its task file
+  // gives it one line - decisions 2026-12-05 · Review of fold-choice, Q3)
+  // 11.90.5 (archive-undo; kind z): a fix unseen as a line - the open entry moves to it, the general line covers it
+  // 11.91.0 (ai-update-door; kind y): the open entry moves to it and gains the direct door's line (fold-choice review, Q3)
+  { version: '11.91.0', date: '5.12.2026', items: [
+    'מקומות נמצאים על המפה גם כשהם רחוקים מהמלון, לפי הכתובת המלאה או השם עם העיר. ומיקום שהאפליקציה לא בטוחה בו כבר לא מוצג כאילו הוא בטוח: מקום שלא נמצא בוודאות נשאר בלי מיקום, ומיקומים שנמצאו קודם נבדקים פעם אחת מחדש.',
+    'מיקומים חסרים נמצאים ברקע בכל הטיולים והזיכרונות; טבעת בסרגל העליון אומרת כמה נותרו.',
+    'מקום בלי מיקום, או שהמיקום שלו לבדיקה, מסומן בכרטיס של הטיול ושל הזיכרון, בראש המסך ועל המפה, ורשימה אחת לפי ימים מראה את כולם עם התיקונים: לאשר, לחפש, לבחור על המפה או לשלוח ל-\u2068AI\u2069.',
+    'מיקומים ישנים בזיכרונות נבדקים פעם אחת: מה שנמצא במקום אחר מתוקן, עם ביטול, ומה שלא אומת מסומן לבדיקה. ומקום נמצא גם לפי השמות האחרים שלו במפה.',
+    'ה-\u2068AI\u2069 כותב עכשיו לכל מקום את המיקום שלו ומאיפה לקח אותו, וגם את שמו בשפה המקומית ושמות אחרים שהוא מוכר בהם. האפליקציה בודקת כל מיקום כזה מול החיפוש, ומה שנמצא רחוק ממנו מסומן לבדיקה - כבר בטיוטה.',
+    'מקום מקבל מיקום רק כשבטוח שזה הוא: לא מלון שנושא את שמו, לא סניף אחר של אותה רשת ולא מקום אחר באותו שם. וטיילת או דרך נוף נמצאות עכשיו לפי השם שלהן.',
+    'תמונת טיול עם עיר רחוקה לא תוקעת עוד את האפליקציה.',
+    'עדכון של ה-\u2068AI\u2069 לטיול שנבנה באפליקציה עובר עכשיו את הבדיקה גם בטיול בלי תאריכים, ומקום שלא ידוע אם צריך להזמין אליו מסומן "לבדוק אם צריך הזמנה".',
+    'מקום כללי בתוכנית, או שם שיש לו כמה מקומות, מזוהה לפי שאר המקומות של אותו יום: ה-\u2068AI\u2069 קורא את היום סביבו, והאפליקציה לוקחת את המקום הקרוב ליום ולא מקום באותו שם שרחוק ממנו.',
+    'בתכנון, כל יום מראה בסופו את המלון של אותו לילה ("הלילה: ..."), גם יום שעוד אין בו כלום.',
+    'בניגון הטיול במפת הזיכרון, הקווים עוברים בדיוק על הקווים של המפה, גם הקשת של טיסה, וקו היום מתחיל להצטייר רק כשהמפה הגיעה אליו.',
+    'עדכון הטיול עם \u2068AI\u2069 נמצא עכשיו ישר ב-⋯ של כל טיול, גם של זיכרון, בלי לעבור דרך "שיתוף". וביעד שפותחים בלי טיול - "עדכון עם \u2068AI\u2069" בפס שלמעלה.',
+    'ועוד תיקוני תקלות ושיפורים קטנים',
+  ] },
+  // 11.83.3 released: split off by shared/whatsnew/close_entry.py with exactly its 5 released lines (darkon/dist/release.json at 83bf405c4)
   { version: '11.83.3', date: '2.12.2026', items: [
     'בטיוטה אפשר לזרוק את הטיוטה גם מהכפתור שבראש המסך, בלי לגלול עד הסוף. ובניגון הטיול במפת הזיכרון, מתחת ל"יום N מתוך M" מופיעים רק היום והתאריך, וקו המסלול בולט יותר על המפה.',
     'הצעות התיקון של ה-\u2068AI\u2069 מגיעות עכשיו גם להזמנה, למחיר, לשכבה ולאזור של מקום שקבעתם: בחלון "קובץ התקבל" רואים את שלכם ואת המוצע זה מול זה, ו"לתקן" מחליף את כל השדה.',

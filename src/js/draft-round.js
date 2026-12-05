@@ -96,8 +96,9 @@ act('round.go', async c => { const F = fmOf(c.el), D = DRAFT; if (!F || !D) retu
   if (!((opts.notes && cnt.notes) || (opts.complete && cnt.adds) || opts.review || (opts.locate && unlocatedOut(draftOffMap(D)).length))) return fmFailLine(F, 'אין מה לשלוח: כתבו הערה, הוסיפו מקום, או סמנו בדיקה כללית.');
   const b = c.el, back = btnBusy(b, 'מכין…'); b.disabled = true; // final-review-fixes (finding 20): a failed sending gives the button back as it was
   const file = buildRoundFile(D, opts), n = file.round.n, nm = `${PACK.fileName}-draft-${(D.data.kind === 'trip' ? D.data.trip.id : D.data.destination.id)}-round${n}.json`;
+  const sentHash = file._sentHash; delete file._sentHash; // harness-gaps (4)
   if (!(await deliverFile(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }), nm))) { b.disabled = false; back(); return; }
-  D.round = { n, sentAt: Date.now(), opts, sentFix: JSON.parse(JSON.stringify(D.fix)), sentHash: file._sentHash }; delete file._sentHash; D.roundOpts = opts;
+  D.round = { n, sentAt: Date.now(), opts, sentFix: JSON.parse(JSON.stringify(D.fix)), sentHash }; D.roundOpts = opts;
   file.round.notes.forEach(x => { const t = Object.keys(D.notes || {}).find(k => D.notes[k].id === x.id); if (t) D.notes[t] = { ...D.notes[t], sentIn: n }; });
   saveDraft(); closeSheet(); // undo-history: one toast = one row (the log names the draft: "בטיוטה של …")
   showUndoToast(`${SY.claude} נשלח לסבב ${n}. ממשיכים לעבוד על הטיוטה בינתיים`); });
@@ -116,6 +117,7 @@ function buildRoundFile(D, opts) {
   const userFixed = {}; Object.entries(D.fix).forEach(([k, f]) => { const x = draftItems(D).find(i => i.key === k); if (x) userFixed[itemTarget(x)] = Object.keys(f).filter(z => z !== 'coordSource'); });
   const userAdds = draftAdds(D).filter(a => !D.off[a.key]).map(a => { const o = { key: a.key, dest: a.dest, name: a.name, layerName: draftAddLayer(D, a).name };
     ['manualCoord', 'coordSource', 'src', 'foreign', 'description', 'transit', 'reservation', 'price', 'address', 'icon', 'region'].forEach(k => { o[k] = a[k] != null ? JSON.parse(JSON.stringify(a[k])) : (k === 'manualCoord' || k === 'src' ? null : ''); });
+    if (Array.isArray(a.altNames)) o.altNames = a.altNames.slice(); // points-kit (1a): the other names, when the add has them
     hashes[a.key] = placeHash(o); return o; });
   const out = withClaude({ ...d, appVersion: APP_VERSION, createdAt: new Date().toISOString(), signature: `${draftTitle(D)} · ${TX.claude.round.name} ${n} · ${tmFmt('date', Date.now())} · v${APP_VERSION}`, unlocated: unlocatedOut(draftOffMap(D)) }, 'round');
   out.round = { n, status: 'sent', sentAt: new Date().toISOString(), options: opts, notes, userFixed, userAdds };
@@ -168,6 +170,7 @@ function mergeRound(data) {
   // my additions: Claude fills only what is empty; name, layer, point and source stay mine
   (rd.userAdds || []).forEach(r => { const a = (D.add || []).find(x => x.key === r.key); if (!a) return; let any = false;
     ['foreign', 'nameLead', 'description', 'transit', 'reservation', 'price', 'address', 'icon'].forEach(f => { if ((a[f] == null || a[f] === '') && r[f]) { a[f] = r[f]; any = true; } });
+    if (!a.altNames && Array.isArray(r.altNames) && r.altNames.length) { a.altNames = r.altNames.slice(); any = true; } // points-kit (1a): the other names the AI found
     if (any) { changed[a.key] = 'upd'; upd++; } });
   D.byClaude = { ...(D.byClaude || {}) }; D.suggest = { ...(D.suggest || {}) };
   (rd.removed || []).forEach(r => { const k = targetItemKey(r.target); if (!k) return; D.off[k] = 1; D.byClaude[k] = r.reason || 'נסגר'; delete D.suggest[k]; });

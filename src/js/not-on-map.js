@@ -1,12 +1,7 @@
-// 7.1.0 (ש11): "🩺 מקומות שלא על המפה" - which places are not on the map and why, as a list Claude can work with (name, address,
-// destination, reason; no local #id). What needs fixing in the content is apart from what only waits for the service.
+// 7.1.0 (ש11): "🩺 מקומות שלא על המפה" in settings - since points-mark a door to the one list (pmOpen), never a second list
 function geocodeDiagnosticHTML() {
   if (!MAP_AVAILABLE) return '';
-  return `<div><p>אילו מקומות לא מופיעים על המפה ולמה. מה שצריך תיקון בתוכן (כתובת שלא נמצאה, או בלי כתובת ובלי מיקום) מועתק לבד, כדי לשלוח ל-${AI} או לתקן בעריכה. מקומות שעוד לא נבדקו, או שהשרת היה עמוס, יימצאו לבד.</p>
-    <div class="brow export-actions"><button class="btn-nav" id="diagBtn" data-act="diag.run">${msi('monitor_heart', { size: 18 })} בדיקה</button></div>
-    <div class="export-box" id="diagResultBox" style="display:none;margin-top:10px;"><div id="diagSum" class="sh-hint"></div>${fmArea({ id: 'diagBox', readonly: true, style: 'min-height:140px;' })}
-      <div class="brow export-actions"><button type="button" class="btn-sec" id="copyDiagBtn" data-act="diag.copy">${msi('content_copy', { size: 18 })} העתקה של מה שצריך תיקון</button></div></div>
-</div>`;
+  return `<div><p>מקומות שלא על המפה, או שהמיקום שלהם לבדיקה, ולמה - ברשימה אחת עם התיקונים.</p><div class="brow"><button type="button" class="btn-nav" id="diagBtn" data-act="pm.list" data-v="*">${msi('monitor_heart', { size: 18 })} לרשימה</button></div></div>`;
 }
 // 7.1.0 (cl-services-impl-plan, ה8): the one list of places that are not on the map - per destination, each with its reason and
 // an id relative to its package (portableRef: "@dest:localId", a trip's own place keeps its id). "🩺 מקומות שלא על המפה" reads
@@ -35,27 +30,62 @@ function geoLocState(p, has) { if (has) return { k: '' };
 // the window redraws once the lookup it waits for answers (one hook per window at a time; a lookup that answers at once - no network,
 // given up - leaves a state that asks for no hook, so it never loops)
 function geoLocHook(c, p) { if (c._geoHook || !p.address) return; c._geoHook = true;
-  queueGeocode(p.address, () => { c._geoHook = false; const t = layerTop(); if (t && t.cand === c) winRedraw(); }, c.geoCenter || undefined, p.name); }
+  queueGeocode(p.address, () => { c._geoHook = false; const t = layerTop(); if (t && t.cand === c) winRedraw(); }, c.geoCenter || undefined, p); }
 // 10 (ה8): the same list for a trip that is not open (its places as they are in the file) and for a draft
 function placesOffMapIn(t) { if (STATE.activeTrip === t.id) return [].concat(...Object.values(placesOffMap()));
   const out = [], add = (p, ref, dest) => { const w = offMapWhy(p); if (w) out.push({ p, ref, dest, ...w }); };
   tripDests(t).forEach(did => { const d = DESTS[did]; (d ? d.places : []).forEach(p => add(p, '@' + did + ':' + p.id, did)); });
-  (t.places || []).forEach(p => add(p, p.id, p.dest)); return out; }
+  (t.places || []).concat(t.archived ? snapGonePlaces(t) : []).forEach(p => add(p, p.id, p.dest)); return out; } // ai-update-door: a memory's places gone from their destination too (its file carries them)
+// points-kit (3): the draft's file points checked against the search, as an open trip's are (geoCheckFile) - in the background, after the
+// places with no point; the line at the draft's top counts the doubtful ones (pmDraftHTML): an answer that makes one doubtful draws the draft
+// again (once for answers close together), while it is on screen
+function draftCheckFiles(all) { if (!MAP_AVAILABLE) return; all.forEach(x => { const p = x.p; if (!p.manualCoord || !p.address || p.quiet || p.coordSource === 'תיקון ידני' || (GEO_CHECK + p.address) in GEOCODE_CACHE) return;
+  queueGeocode(GEO_CHECK + p.address, () => { if (!DRAFT || !geoFar(p)) return; clearTimeout(PM_C.dr);
+    PM_C.dr = setTimeout(() => { if (DRAFT && document.querySelector('#main .draft-sum')) viaGroup('ai', 'renderDraftScreen'); }, 400); }, () => draftWhereOf(x), p, true); }); }
+// points-kit (3): a draft's places whose file point the search found far from it - "לבדיקה", as a trip's file points (geoFar)
+function draftDoubt(D) { return draftItems(D).filter(x => !D.off[x.key] && (x.scope === 'dest' || x.scope === 'trip') && x.p.coordSource !== 'תיקון ידני' && geoFar(x.p)); }
 function draftOffMap(D) { return draftItems(D).filter(x => !D.off[x.key] && (x.scope === 'dest' || x.scope === 'trip')).map(x => { const w = offMapWhy(x.p); return w && { p: x.p, ref: x.scope === 'dest' ? '@' + x.key : x.p.id, dest: x.scope === 'dest' ? x.src : x.p.dest, ...w }; }).filter(Boolean); }
 // the file's field: only the two reasons that need fixing (not found, no address) and package-relative references
 function unlocatedOut(list) { return list.filter(x => x.fix).map(x => ({ ref: x.ref, name: x.p.name || '', address: x.p.address || '', dest: x.p.dest || x.dest || '', reason: x.p.address ? 'not-found' : 'no-address' })); }
-// 🩺 opened from a destination's "N בלי מיקום" line: only that destination (diet-groups: one object here - the settings' part, management, sets its fields)
-const DIAG = { dest: '', once: false };
-function diagPlaces() { return [].concat(...Object.values(placesOffMap(DIAG.dest))); } // [{p, ref, why, fix}]
-act('diag.run', () => {
-  const all = diagPlaces(), fix = all.filter(x => x.fix), wait = all.filter(x => !x.fix), dn = p => (DESTS[p.dest] && DESTS[p.dest].meta.name) || (p.trip ? 'הטיול' : '');
-  const row = x => [x.p.name, x.p.address || '', dn(x.p), x.why].join(' | ');
-  document.getElementById('diagBox').value = fix.length ? 'שם | כתובת | יעד | סיבה\n' + fix.map(row).join('\n') : '';
-  document.getElementById('diagSum').innerHTML = `${DIAG.dest ? `רק ${escH(dn({ dest: DIAG.dest }))}${SEP}` : ''}צריך תיקון: <bdi>${fix.length}</bdi>${wait.length ? `${SEP}ממתינים לשירות: <bdi>${wait.length}</bdi> (${escH([...new Set(wait.map(x => x.why))].join(', '))})` : ''}${!all.length ? (SEP + 'כל המקומות על המפה ✓') : ''}${fix.length ? `${SEP}<button type="button" class="pw-link" data-act="diag.ai">${TX.claude.fix}</button>` : ''}`;
-  document.getElementById('diagResultBox').style.display = 'block'; return 'quiet'; });
-// file-over-existing (Q3): "לתקן עם AI" beside the count of places to fix - the door that fits: "עדכון עם AI" of the destination shown alone,
-// else of the open trip, else of the destination on screen; the places not found go in its file by themselves (unlocated)
-act('diag.ai', () => { const did = DIAG.dest || (inTrip() ? '' : (curDest() || {}).id);
-  if (did) viaGroup('management', 'openDestFile', did, 'improve'); else if (inTrip()) viaGroup('management', 'openTripFile', STATE.activeTrip, 'improve'); return 'quiet'; });
-act('diag.copy', () => { const v = document.getElementById('diagBox').value; if (!v) { showToast('אין מה לתקן'); return; } copyWithFallback(v, 'הועתק'); });
-
+// the list's wider scopes and its running line: the points' pass's (js/points-pass.js sets them), read here without naming it
+const DIAG = { rows: null, line: null, run: null };
+// ================= PLACES THAT STAND OUT (points-mark; decisions 2026-12-02 · Points that find themselves, Q5) =================
+// One mark, one list. A trip's place (a memory's: its snapshot's places) is "בלי מיקום" (miss: not found, no address), waiting (its lookup
+// still to answer - "מחפשים מיקומים…" while the pass runs, else not counted) or "לבדיקה" (doubt: geoDoubt - a file's point far from
+// what the search found, a point shared with places of other addresses). Read by the line (a trip's and a memory's card, the places screen,
+// the memory screen), the map's label, the doubtful pin, a place's tag and the closing; every door opens the one list (pmOpen).
+const PM_C = { ep: 0 }; // the marks read, by their key; ep - every change of the data
+PERSIST_AFTER.push(() => { PM_C.ep++; setTimeout(pmSync, 0); }); // a change of the data reads the marks again (the address cache: GEO_EP)
+// the maps' labels follow at once (a fix anywhere clears the mark everywhere; the screens redraw by their own rule)
+function pmSync() { document.querySelectorAll('.pm-flt').forEach(b => { const t = pmFltText(b.dataset.v.slice(5)); if (t) b.textContent = t; else b.remove(); }); }
+const pmRun = () => !!(DIAG.run && DIAG.run()), pmKey = () => [PM_C.ep, GEO_EP.n, STATE.activeTrip, pmRun()].join('|');
+function pmOf(p, all) { if (!snapCoord(p)) { const w = offMapWhy(p) || { why: 'לא נמצא', fix: true }; return { k: w.fix ? 'miss' : 'wait', why: w.why }; }
+  const d = geoDoubt(p, all); return d ? { k: 'doubt', why: d } : null; }
+const pmShown = p => p && !p.planOnly && !p.travel && !p.quiet;
+// a trip's marks, each with its first day in the plan (as the places' order "לפי ימים"); a memory's - its snapshot's places, no days
+function pmRows(id) { const t = STATE.trips[id], k = pmKey(), c = PM_C[id]; if (!t || !MAP_AVAILABLE) return []; if (c && c.k === k) return c.r;
+  const s = t.archived && t.archived.snap, of = (ps, day) => ps.map(p => { const m = pmOf(p, ps), d = day && day.get(p.id); return m && { p, m, d: d && d.label, i: d ? d.i : 1e9 }; }).filter(Boolean).sort((a, b) => a.i - b.i);
+  const r = s ? of((s.places || []).filter(pmShown)) : withTrip(id, () => { const day = new Map();
+    TRIP_DAYS.forEach((d, i) => { try { dayPlaces(d.key).ids.forEach(x => { if (!day.has(x)) day.set(x, { label: 'יום ' + (i + 1) + (t.start ? SEP + d.label : ''), i }); }); } catch (e) {} });
+    return of(POINTS.filter(p => pmShown(p) && !isHiddenPoint(p)), day); });
+  PM_C[id] = { k, r }; return r; }
+// the marks of the places shown now (the open trip, a destination's view): a place's tag and its pin
+function pmHere() { const k = pmKey() + (DEST_VIEW ? '|v' : ''), c = PM_C['']; if (c && c.k === k) return c.m;
+  const ps = POINTS.filter(pmShown), m = new Map(); ps.forEach(p => { const x = pmOf(p, ps); if (x) m.set(p.id, x); });
+  PM_C[''] = { k, m }; return m; }
+function pmN(rows) { const n = { miss: 0, doubt: 0, wait: 0 }; rows.forEach(x => n[x.m.k]++); if (!pmRun()) n.wait = 0; return n; } // a place still to answer is no "בלי מיקום": it is looked up (the list names its wait)
+function pmText(n) { return n.wait ? 'מחפשים מיקומים…' : [n.miss && `${n.miss} ${TX.noPoint}`, n.doubt && `${n.doubt} ${TX.doubt}`].filter(Boolean).join(SEP); }
+// the line: "N בלי מיקום · M לבדיקה ›" in the warning look, only when there are such; its tap - the trip's list
+function pmLineHTML(id, cls) { const tx = MAP_AVAILABLE ? pmText(pmN(pmRows(id))) : '';
+  return tx ? `<button type="button" class="pm-line t-wrap${cls ? ' ' + cls : ''}" data-act="pm.list" data-v="trip:${escH(id)}">${warnIc()}<span>${tx} ›</span></button>` : ''; }
+// (Q5 e) a draft: the same line at its top, before the approval (its places by the draft's own lookup - "מחפשים מיקומים…" while it runs)
+function pmDraftHTML(D) { const r = MAP_AVAILABLE && D ? draftOffMap(D) : [], n = { miss: r.filter(x => x.fix).length, doubt: MAP_AVAILABLE && D ? draftDoubt(D).length : 0, wait: r.some(x => !x.fix) }, tx = r.length || n.doubt ? pmText(n) : '';
+  return tx ? `<button type="button" class="pm-line pm-top t-wrap" id="drPm" data-act="pm.list" data-v="draft">${warnIc()}<span>${tx} ›</span></button>` : ''; }
+// the map's floating label at its top: "N מקומות לא על המפה ›" (a place with no point cannot be on the map - the label is its only presence)
+function pmFltText(id) { const k = id && MAP_AVAILABLE ? pmN(pmRows(id)).miss : 0; return k ? `${k === 1 ? 'מקום אחד' : k + ' מקומות'} לא על המפה ›` : ''; }
+function pmFltHTML(id) { const t = pmFltText(id); return t ? `<button type="button" class="pm-flt" data-act="pm.list" data-v="trip:${escH(id)}">${t}</button>` : ''; }
+// a place's own mark on every card and its details window: "בלי מיקום" or "לבדיקה"; its tap - the list of that place, with its fixes
+function pmTagHTML(p) { const m = p && MAP_AVAILABLE && !p.travel && pmHere().get(p.id); if (!m || m.k === 'wait') return '';
+  return `<button type="button" class="tl-tag must pm-tag" data-act="pm.list" data-v="p:${escH(String(p.id))}">${m.k === 'miss' ? msi('wrong_location', { size: 16 }) + TX.noPoint : msi('help', { size: 16 }) + TX.doubt}</button>`; }
+const pmDoubt = p => !!p && !p.travel && MAP_AVAILABLE && (pmHere().get(p.id) || {}).k === 'doubt'; // the map's dashed "?" pin
+// the one list itself, its fixes and its actions: js/points-list.js (the AI group - loaded when a door is tapped)

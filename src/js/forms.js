@@ -29,7 +29,11 @@ function fmChipsInner(id, o, v) { return o.options.map(([k, l, sh]) => `<button 
 function fmChips(F, id, o) { o = o || {}; const v = o.value == null ? '' : String(o.value); fmReg(F, id, 'chips', v, o);
   const cur = o.options.find(([k]) => String(k) === v);
   return `<div class="sh-field fm-f fm-choice" data-fmw="${id}" data-fmfit="1">${fmLabel(o)}<div class="chips-row fm-chips${o.options.length >= 2 && o.options.length <= 4 && !o.noSeg ? ' fm-seg seg" role="group' : ''}" data-fm="${id}">${fmChipsInner(id, o, v)}</div>
-    <button type="button" class="fm-pickbtn" data-act="fm.choose" data-v="${id}" hidden>${ellTail(cur ? cur[1] : '—')}<span class="fm-caret"> ▾</span></button>${fmHint(o)}${fmErrSlot(id)}</div>`; }
+    <button type="button" class="fm-pickbtn" data-act="fm.choose" data-v="${id}"${o.title ? ` data-fmtitle="${escH(o.title)}"` : ''}${o.unset ? ` data-fmunset="${escH(o.unset)}"` : ''} hidden>${fmFoldTx(cur, o.unset)}</button>${fmHint(o)}${fmErrSlot(id)}</div>`; }
+// fold-choice (decisions 2026-12-04 · A folded choice that never opened, Q1 c): the folded button's words - the choice, or, with nothing
+// chosen, "בוחרים מה לעשות" (a caller may give its own words, o.unset); never "—"
+const FM_UNSET = 'בוחרים מה לעשות';
+const fmFoldTx = (cur, unset) => ellTail(cur ? cur[1] : unset || FM_UNSET) + '<span class="fm-caret"> ▾</span>';
 // ---- a button that opens a picker (long lists, lists with search, lists grouped by destination) ----
 function fmPick(F, id, o) { o = o || {}; fmReg(F, id, 'pick', o.value == null ? '' : o.value, o); if (F) F.picks[id] = o;
   return `<div class="sh-field fm-f" data-fmw="${id}">${fmLabel(o)}<button type="button" class="fm-pickbtn fm-pick" data-act="${o.act || 'fm.pick'}" data-v="${id}">${ellTail(o.text(o.value))}<span class="fm-caret"> ▾</span></button>${fmHint(o)}${fmErrSlot(id)}</div>`; }
@@ -95,14 +99,12 @@ act('fm.sel', c => { const b = c.el, open = document.getElementById('fmSelMenu')
   const opts = JSON.parse(b.dataset.opts || '[]'), m = document.createElement('div'); m.id = 'fmSelMenu'; m.className = 'ly-menu fm-menu'; m.setAttribute('role', 'menu'); m._for = b;
   m.innerHTML = opts.map(([k, l]) => { const on = String(k) === String(b.value); return `<button type="button" role="menuitemradio" aria-checked="${on}" data-act="fm.selPick" data-v="${escH(String(k))}" data-active="${on}"><span class="ly-t"><b>${l}</b></span>${on ? msi('check', { cls: 'ly-ck' }) : ''}</button>`; }).join('');
   document.body.appendChild(m);
-  let ro = null; const place = () => { if (!m.isConnected) { sysOff(window, 'scroll', place, true); sysOff(window, 'resize', place); if (ro) ro.disconnect(); return; }
-    const r = b.getBoundingClientRect(), vh = window.innerHeight, vw = document.documentElement.clientWidth, w = Math.max(m.offsetWidth, r.width);
-    const nat = Math.min(m.scrollHeight + m.offsetHeight - m.clientHeight, vh * 0.6), below = vh - 8 - (r.bottom + 4), above = r.top - 4 - 8, down = nat <= below || (nat > above && below >= above);
-    const mh = Math.round(Math.min(vh * 0.6, Math.max(120, down ? below : above))) + 'px'; if (m.style.maxHeight !== mh) m.style.maxHeight = mh; const h = m.offsetHeight; // 11.4.0: no room on either side - the roomier one, the menu scrolls; it never covers its field
+  const place = () => { const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, w = Math.max(m.offsetWidth, r.width), bot = popBottom();
+    const nat = m.scrollHeight + m.offsetHeight - m.clientHeight, below = bot - (r.bottom + 4), above = r.top - 4 - 8, down = nat <= below || (nat > above && below >= above);
+    const mh = Math.round(Math.max(POP_MIN, down ? below : above)) + 'px'; if (m.style.maxHeight !== mh) m.style.maxHeight = mh; const h = m.offsetHeight; // 11.4.0: no room on either side - the roomier one, the menu scrolls; it never covers its field
     m.style.minWidth = r.width + 'px'; m.style.top = (down ? r.bottom + 4 : r.top - 4 - h) + 'px'; // below the field, above it when there is no room
     m.style.left = Math.max(8, Math.min(r.right - w, vw - 8 - w)) + 'px'; }; // its start edge at the field's start (RTL: the right)
-  place(); sysOn(window, 'scroll', place, true); sysOn(window, 'resize', place); // 11.4.0: it follows its field while the screen scrolls
-  if (window.ResizeObserver) { ro = new ResizeObserver(place); ro.observe(m); ro.observe(document.body); } // and when its own height or the page settles (fonts, icons, an opening section) - above the field its bottom stays at the field
+  popFit(m, place); // menu-scroll: the one rule (popBottom below it, the inner scroll and its shade); it follows its field while the screen scrolls (11.4.0), its own height and the page settling
   setTimeout(() => touchAny('down', function off(ev) { if (!m.contains(ev.target) && ev.target !== b && !b.contains(ev.target)) { m.remove(); touchAny('down', off, false); } }), 0); // a tap elsewhere closes it
   const sel = m.querySelector('[data-active="true"]'); if (sel) sel.focus({ preventScroll: true }); return 'quiet'; });
 act('fm.selPick', c => { const m = c.el.closest('.fm-menu'), b = m && m._for; if (m) m.remove(); if (!b || !b.isConnected) return 'quiet';
@@ -197,7 +199,7 @@ function fmSet(F, id, v, quiet) { const k = F.kinds[id]; if (!k) return;
 // redraw one field's own spot after its value changed (no window redraw)
 function fmPaint(F, id) { const k = F.kinds[id], o = F.conf[id] || {}, v = F.vals[id], w = fmW(F, id); if (!w) return;
   if (k === 'chips') { w.querySelectorAll('.fm-chips > .chip').forEach(b => { b.dataset.active = String(b.dataset.v === String(v)); });
-    const cur = (o.options || []).find(([kk]) => String(kk) === String(v)), pb = w.querySelector('.fm-pickbtn'); if (pb) pb.innerHTML = ellTail(cur ? cur[1] : '—') + '<span class="fm-caret"> ▾</span>'; ellFitSoon(); }
+    const cur = (o.options || []).find(([kk]) => String(kk) === String(v)), pb = w.querySelector('.fm-pickbtn'); if (pb) pb.innerHTML = fmFoldTx(cur, o.unset); ellFitSoon(); }
   else if (k === 'pick') { const b = w.querySelector('.fm-pick'); if (b) { b.innerHTML = ellTail(o.text(v)) + '<span class="fm-caret"> ▾</span>'; ellFitSoon(); } }
   else if (k === 'tog') { const b = w.querySelector('.fm-tog'); if (b) b.setAttribute('aria-checked', String(!!v)); }
   else if (k === 'cnt') { w.innerHTML = fmCountInner(id, o, v); }
@@ -240,7 +242,9 @@ function fmFit(root) { (root || document).querySelectorAll('[data-fmfit]').forEa
   const over = () => { row.classList.add('fm-measure'); const o = row.scrollWidth > row.clientWidth + 1; row.classList.remove('fm-measure'); return o; };
   row.classList.remove('fm-short'); let o = over(); if (o && row.querySelector('.ch-s')) { row.classList.add('fm-short'); o = over(); } // ai-names (Q2): a chip's short name ([k, label, short]) before the row folds
   row.hidden = o; b.hidden = !o; }); }
-sysOn(window, 'resize', () => { clearTimeout(window._fmFitT); window._fmFitT = setTimeout(() => fmFit(document.getElementById('sheet')), 120); });
+// fold-choice (Q1 b): a width change refits every folded choice on show - the windows and the screen under them alike (the draft's
+// past row unfolds when the phone turns); a choice not on screen keeps its chips (fmFit)
+sysOn(window, 'resize', () => { clearTimeout(window._fmFitT); window._fmFitT = setTimeout(() => fmFit(document), 120); });
 // ---- the field's own typing and value changes (the named exception of the action wiring) ----
 function fmFieldEvents() { // the named exception of the action wiring: typing and value changes in the fields themselves
 document.addEventListener('change', e => { const el = e.target; if (!el || el.type !== 'date' || el.dataset.fm != null) return; const w = el.nextElementSibling; if (w && w.classList.contains('wd-auto')) w.textContent = isIso(el.value) ? tmFmt('wd', el.value) : ''; }, true);
@@ -276,9 +280,20 @@ act('fm.icon', c => { const F = fmOf(c.el), w = c.el.closest('[data-fmw]'); if (
 act('fm.clear', c => { if (c.ev) c.ev.preventDefault(); const F = fmOf(c.el); if (!F) return; fmSet(F, c.v, ''); const w = fmQ(F, `[data-fmwd="${c.v}"]`); if (w) w.textContent = ''; c.el.hidden = true; return 'quiet'; });
 act('fm.toErr', c => { const F = fmOf(c.el), w = F && fmW(F, c.v); if (w) reveal(w, false); return 'quiet'; });
 act('fm.pick', c => { const F = fmOf(c.el); if (!F) return; const o = F.picks[c.v]; if (o && o.open) o.open(F, c.v); return 'quiet'; });
-// the chips that did not fit, in a window of their own; the choice goes back to the form under it
-act('fm.choose', c => { const F = fmOf(c.el); if (!F) return; const id = c.v, o = F.conf[id];
-  openFmChoice({ title: htmlText(o.label || ''), options: o.options.map(([k, l]) => ({ v: k, html: l })), value: F.vals[id] }, v => fmSet(fmLive(F), id, v)); return 'quiet'; });
+// the chips that did not fit, in a window of their own. fold-choice (decisions 2026-12-04 · A folded choice that never opened, Q1 a):
+// it opens with or without a form - what the window needs is read from the field's own chips (the options, the value, the label, the
+// chips' action), and a pick does exactly what a tap on that chip does: the chips' own action (o.act, e.g. draft.drPast) run on the chip
+// itself, or fmSet on the live form. Never a silent return: a folded button with nothing to open is an error (ACT_ERRORS, the guards).
+act('fm.choose', c => { const w = c.el.closest('[data-fmw]'), id = w && w.dataset.fmw, chips = w ? [...w.querySelectorAll('.fm-chips > .chip')] : [];
+  if (!chips.length) throw new Error('fm.choose: a folded choice with no chips to open');
+  const F = fmOf(c.el), o = F && F.kinds[id] === 'chips' ? F.conf[id] : null, own = chips[0].dataset.act !== 'fm.chip', lbl = w.querySelector(':scope > .fm-lbl');
+  const options = o ? o.options.map(([k, l]) => ({ v: String(k), html: l })) : chips.map(b => ({ v: b.dataset.v, html: (b.querySelector('.ch-l') || b).innerHTML }));
+  const value = o ? F.vals[id] : (chips.find(b => b.dataset.active === 'true') || { dataset: {} }).dataset.v;
+  openFmChoice({ title: c.el.dataset.fmtitle || htmlText(lbl ? lbl.innerHTML : ''), options, value }, v => {
+    if (!own && F) { fmSet(fmLive(F), id, v); return; }
+    const box = w.isConnected ? w : [...document.querySelectorAll(`[data-fmw="${CSS.escape(id)}"]`)].find(x => x.getClientRects().length), chip = box && [...box.querySelectorAll('.fm-chips > .chip')].find(b => b.dataset.v === String(v));
+    if (!chip) throw new Error('fm.choose: the picked chip is gone (' + id + ')'); runAct(chip, null, chip.dataset.act); });
+  return 'quiet'; });
 // ---- the one choice window (chips that did not fit, a layer by destination, a day, a weekday...): bottom sheet, or a full screen
 // with search for a long list. options: [{ v, html, group?, sub?, hint? }]; onPick(v) runs on the form under it after it is back.
 var _fmChoice = null;
@@ -350,3 +365,8 @@ function stopRowHTML(s, del, sub) { return `<div class="dl-row tv-stoprow"><span
   + `<button type="button" class="dl-ib" ${del} aria-label="הסרת העצירה" title="הסרת העצירה">${msi('close', { size: 20 })}</button></div>`; }
 function fmStopAdd(F, id, st) { if (!F || F.kinds[id] !== 'stops' || !st || !st.loc) return; const o = F.conf[id] || {}, v = (F.vals[id] || []).concat([st]); fmSet(F, id, o.order ? o.order(v, F) : v); }
 act('fm.stopDel', c => { const F = fmOf(c.el); if (!F) return; const [id, i] = String(c.v).split('|'), v = (F.vals[id] || []).slice(); v.splice(+i, 1); fmSet(F, id, v); return 'quiet'; });
+// a field replaced by new markup (main-room, 11.89.2: from place-editor.js - the note's form uses it too)
+function fmSwap(F, id, html) { const w = fmW(F, id); if (!w) return; const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (!n) return; w.replaceWith(n); fmFit(fmRoot(F)); }
+// a date field set from code, its weekday line and clear button with it (main-room, 11.89.2: from trip-editor.js - the timeline's dates use it too)
+function teSetDate(F, id, v) { const el = fmIn(F, id); if (!el) return; el.value = v || ''; F.vals[id] = v || ''; const w = fmQ(F, `[data-fmwd="${id}"]`); if (w) w.textContent = isIso(v) ? tmFmt('wd', v) : '';
+  const c = fmW(F, id) && fmW(F, id).querySelector('.date-clr'); if (c) c.hidden = !v; }

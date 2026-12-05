@@ -31,8 +31,9 @@ function closePicEditor(fromPop) {
   layerDone('picEd', fromPop); // 5.4.0
   if (activeTab === 'memory') renderMemoryScreen();
 }
-// the background follows the points: make it when it is missing (once at a time), then redraw
-function picBgKick(id) { if (picBgReady(id)) return; const r = picEnsureBg(id); if (r && r.then) r.then(x => { if (x) { memBgStatus(null); picRedraw(id); } }); }
+// the background follows the points: make it when it is missing (once at a time), then redraw - only when it is now ready: a background
+// that came but does not cover the frame never redraws again (t1102-steady: that redraw kicked again at once - an endless loop, the page frozen)
+function picBgKick(id) { if (picBgReady(id)) return; const r = picEnsureBg(id); if (r && r.then) r.then(x => { if (x && picBgReady(id)) { memBgStatus(null); picRedraw(id); } }); }
 function picEdDraw() {
   const id = PIC_ED.id, m = picModel(id); if (!m) return; const style = mementoStyleOf(id) === 'art' ? 'schem' : mementoStyleOf(id);
   const pic = document.getElementById('tpPic'); if (pic) { pic.innerHTML = picSVG(m, style, { edit: PIC_ED.sel || true }); explainSync(); /* draw-no-write (7): a hint shown before the picture is drawn again (its background arrived) follows its point to the new picture (explainSync: the bubble is read only by the explanations, t880) */ if (!hintSeen('hint.picPoint')) { const ctx = explainCtx(); const pt = () => { const p = document.getElementById('tpPic'); return p && p.querySelector('[data-pt]'); }; setTimeout(() => { if (pic.isConnected) hintOnce('hint.picPoint', pt, ctx); }, 600); } } // 9.6.0 (12ו, batch 12.1)

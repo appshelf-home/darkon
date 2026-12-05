@@ -15,7 +15,7 @@ function renderDraftScreen() {
   const D = DRAFT, d = D.data, esc = escH;
   const all = draftItems(D), srcs = draftSources(D);
   const { chips: layerChips, count: dCount } = draftLayerChips(D, all);
-  const shown = draftShown(D, all);
+  const shown = draftShown(D, all); draftCheckFiles(all);
   const dMode = getViewMode('draft');
   const onAll = all.filter(x => !D.off[x.key]).length, onShown = shown.filter(x => !D.off[x.key]).length;
   // 10.3.0 (design-3, look.md "Full screens, part 1"): the draft is an entrance - a hero (the source, the name, dates · destinations),
@@ -37,7 +37,7 @@ function renderDraftScreen() {
   if (draftAdds(D).length) sum += `<p class="dr-line">${msi('library_add', { size: 18 })} ${draftAdds(D).length} נוספו על ידיך</p>`; // 4.26.0
   sum += draftRoundHTML(D); // 4.27.0
   const past = draftPast(D); // past-trips (Q3): at the top, before the review - the dates passed, and the choice before the save
-  let html = `<div class="section-head dr-head"><h2>טיוטה${SEP}${esc(draftTitle(D))}</h2></div><div class="dr-hero"><p class="dr-src">${msi('download', { size: 16 })}${SOURCE_LABEL[D.source] || ''}${d.signature ? SEP + esc(d.signature) : ''}</p>${fileDroppedHTML(d._dropped)}${hero}</div>${past ? pastRowHTML(null, d.trip.start, d.trip.end, draftView.past, { act: 'draft.drPast' }) : ''}${draftDatesOffHTML(D)}
+  let html = `<div class="section-head dr-head"><h2>טיוטה${SEP}${esc(draftTitle(D))}</h2></div><div class="dr-hero"><p class="dr-src">${msi('download', { size: 16 })}${SOURCE_LABEL[D.source] || ''}${d.signature ? SEP + esc(d.signature) : ''}</p>${fileDroppedHTML(d._dropped)}${hero}</div>${past ? pastRowHTML(null, d.trip.start, d.trip.end, draftView.past, { act: 'draft.drPast' }) : ''}${draftDatesOffHTML(D)}${pmDraftHTML(D)}
     <div class="card draft-sum"><div class="dr-tiles">${tiles}</div>${fileFromAI(d) ? `<p class="sh-hint dr-wrong">${tipText('wrong.draft')}</p>${kitBehind(d.kitVersion) ? `<p class="sh-hint dr-oldkit">הקובץ נכתב לפי הוראות ישנות. כדאי לעדכן את הסקיל. <button type="button" class="pw-link" data-act="kit.install">לעדכון</button></p>` : ''}` : ''}${draftPropHTML(D)}${sum}</div>`;
   if (all.length) {
     // 5.14.0 (ד7): the same header as the places - the layers in one row, then [source ▾] [funnel · N] … "N מקומות · ✕"
@@ -93,7 +93,7 @@ function draftScreenCtl(shown, layerChips) { const ctl = ctlNS('draft');
   wireLayerChips(document.getElementById('draftLayers'));
   ctl.drk = c => { draftToggle([c.dataset.drk], c.checked);
     const row = c.closest('.draft-row'); if (row) row.dataset.off = String(!c.checked); renderDraftCounts(); };
-  ctl.drfix = b => openPlaceEditor({ draftKey: b.dataset.drfix });
+  ctl.drfix = b => openPlaceEd({ draftKey: b.dataset.drfix });
   ctl.drinfo = b => openDraftPlaceSheet(b.dataset.drinfo); // 5.3.0 (a control inside the row wins - the mechanism's rule)
   const g = id => document.getElementById(id);
   if (g('drAllOn')) ctl.drAllOn = () => draftToggle(shown.filter(x => !x.locked).map(x => x.key), true);
@@ -173,7 +173,7 @@ function renderDraftMap(shown) { const ctl = ctlNS('draftMap');
     if (!x.p.address || x.p.address in GEOCODE_CACHE) return; pending++;
     queueGeocode(x.p.address, coord => { if (x.p.address in GEOCODE_CACHE) pending--; else unanswered++; if (!document.getElementById('draftMap-leaflet') || el.dataset.gen !== gen) return; // 7.1.0: no answer stays waiting
       if (coord) { addPin(x, coord); if (!keepView && (!fitted || bounds.length < 4)) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 }); }
-      showStatus(); }, () => draftWhereOf(x), x.p.name); }); // big-dest-search (Q2): the chain of the draft's place
+      showStatus(); }, () => draftWhereOf(x), x.p); }); // big-dest-search (Q2): the chain of the draft's place
   const gen = el.dataset.gen = String(Date.now());
   if (keepView) { fitted = true; // 4.38.1: a kept view where none of the shown points is visible (moved away, zoomed in elsewhere) fits them again
     try { const vb = map.getBounds(); if (bounds.length && !bounds.some(b => vb.contains(b))) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 }); } catch (e) {} }
@@ -194,7 +194,7 @@ function openDraftPlaceSheet(key) {
       return [`<span class="layer-tag" style="--lc:${x.L.color}">${esc(x.L.name)}</span>`, reg ? esc(reg) : '', ...draftTags(x)]; },
     get nav() { const c = draftCoord(this.x.p); return c ? navUrl(c.lat + ',' + c.lng) : (this.x.p.address ? navUrl(this.x.p.address) : ''); },
     get search() { const p = this.x.p; return googlePlaceUrl(p); }, searchLabel: 'שעות, אתר וביקורות ב-Google',
-    edit: () => openPlaceEditor({ draftKey: key }), get note() { const x = this.x; return noteBtnHTML(itemTarget(x), x.p.name); },
+    edit: () => openPlaceEd({ draftKey: key }), get note() { const x = this.x; return noteBtnHTML(itemTarget(x), x.p.name); },
     what() { const x = this.x, p = x.p; return `${p.description ? `<p class="iw-desc open">${esc(p.description)}</p>` : ''}${roundMarksHTML(DRAFT, x)}${notePreviewHTML(itemTarget(x))}${row('כתובת:', esc(p.address))}${row('איך מגיעים:', esc(p.transit))}${row('הזמנה:', esc(resvText(p.reservation)))}${row('מחיר:', esc(fmtPrice(p.price, { note: true })))}${row('מקור:', esc(p.source))}${x.added && p.src && p.src.url ? row('מקור:', `<a href="${esc(p.src.url)}" target="_blank" rel="noopener">${srcLinkText(p.src)}</a>`) : ''}${(() => { const g = geoLocState(p, !!draftCoord(p)); if (g.k === 'search') geoLocHook(this, p); return g.k ? row('מיקום:', g.html) : ''; })()}`; }, // 11.14.0 (P4): searching / no network / not found, told apart
     get geoCenter() { return draftWhereOf(this.x); }, // big-dest-search: the chain of the draft's place
     get del() { return this.x.added ? { label: 'מחיקה מהטיוטה', on: () => { closeSheet(); removeDraftAdd(key); } } : null; } });
@@ -225,6 +225,7 @@ function applyDraftAdds(D, destId) {
     const layer = String(a.layer).startsWith('nl:') ? lmap[a.layer] : (a.inst ? Number(a.layer) : d.idBase + Number(a.layer)); if (layer == null || isNaN(layer)) return;
     const data = { name: a.name, layer, dest: destId, icon: a.icon || 'tourist_attraction', description: a.description || '', transit: a.transit || '', reservation: a.reservation || '', price: a.price || '' };
     ['foreign', 'nameLead', 'address', 'manualCoord', 'coordSource', 'region', 'src'].forEach(k => { if (a[k] != null && a[k] !== '') data[k] = JSON.parse(JSON.stringify(a[k])); });
+    if (Array.isArray(a.altNames)) data.altNames = a.altNames.slice(); // points-kit (1a)
     if (!data.address && data.manualCoord) data.address = `${data.manualCoord.lat.toFixed(6)},${data.manualCoord.lng.toFixed(6)}`;
     let pid = at + 1000; while (STATE.edits.places[pid]) pid++;
     STATE.edits.places[pid] = { op: 'add', data, at, who }; n++; });
@@ -248,7 +249,7 @@ function askTripForDest(destId) { const ctl = {}; layerNote(askTripForDest, argu
     <div class="ta-list"><button type="button" class="ta-item t-wrap" id="atNew" data-act="tripForDest.atNew">🧳 טיול חדש ל${escH(name)}</button><button type="button" class="ta-item t-wrap" id="atLater" data-act="tripForDest.atLater">${msi('event_upcoming')}לא עכשיו<small>＋ טיול חדש במסך הטיולים, כשתרצו</small></button></div>`;
   
   ctl.atLater = () => closeSheet();
-  ctl.atNew = () => { closeSheet(); setTimeout(() => openTripEditor(null, { dest: destId }), 120); };
+  ctl.atNew = () => { closeSheet(); setTimeout(() => openTripEd(null, { dest: destId }), 120); };
   openSheet('askTripForDest'); layerTop().ctl = ctl;
 }
 ctlActs('tripForDest', ['atLater', 'atNew']);
@@ -284,7 +285,7 @@ function draftTripIn(D, personal, tail, opt) { const data = { ...D.data, trip: d
 function draftBaseOpen() { const D = DRAFT; if (!D || D.data.kind !== 'trip') return; const d = D.data, t = draftedTrip(D); daysFromFileFields(t); // past-dates-fix: "יש טעות בתאריכים" no longer comes here (the draft's improvement round)
   if (t.archived) t.archived = { ...t.archived, recv: 1 };
   const dests = {}; (d.destinations || []).forEach(dp => { if (dp && dp.id && dp.meta) dests[dp.id] = dp; });
-  openTripEditor(null, { draft: { at: D.at, trip: t, td: d.personal || {}, dests, ai: !!fileFromAI(d) } }); }
+  openTripEd(null, { draft: { at: D.at, trip: t, td: d.personal || {}, dests, ai: !!fileFromAI(d) } }); }
 // created: the draft's destinations install as on "אישור הכל" (new, or an update by the existing rules, with their previous recommendations, the
 // draft's fixes and additions), its trip comes in this phone's form only to be the base (importTripNow asBase) and is not kept; the draft closes.
 // make(bt, btd, ai, tail) - the trip editor's maker

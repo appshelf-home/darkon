@@ -8,10 +8,11 @@ function loadGeocodeCache() {
     else if (isFinite(e.lat) && isFinite(e.lng)) v[k] = e; });
   return v;
 }
-function saveGeocodeCache(cache) {
+const GEO_EP = { n: 0 }; // points-mark: every write of the address cache counts, so the marks read again (pmRows)
+function saveGeocodeCache(cache) { GEO_EP.n++;
   const out = {}; Object.keys(cache).forEach(k => { const e = cache[k];
     if (e == null) out[k] = { none: 1, at: GEO_NONE_AT[k] || (GEO_NONE_AT[k] = Date.now()) };
-    else if (isFinite(e.lat) && isFinite(e.lng)) out[k] = e.at ? e : { lat: +e.lat, lng: +e.lng, at: Date.now() }; });
+    else if (isFinite(e.lat) && isFinite(e.lng)) out[k] = e.at ? e : { lat: +e.lat, lng: +e.lng, at: Date.now(), ...(e.how ? { how: e.how } : {}) }; }); // points-lookup: how it was found
   regWrite('geocode', out);
 }
 let GEOCODE_CACHE = MAP_AVAILABLE ? loadGeocodeCache() : {};
@@ -25,8 +26,8 @@ async function geoOne(first, q, center, bounded, address, half) { // half: a clu
         const d = bounded ? half || 1.2 : 0.7, vb = center ? `&viewbox=${center[1] - d},${center[0] + d},${center[1] + d},${center[0] - d}${bounded ? '&bounded=1' : ''}` : '';
         return { url: 'https://nominatim.openstreetmap.org/search?format=json&limit=1' + vb + '&q=' + encodeURIComponent(q), init: { headers: { 'Accept-Language': 'en' } } }; }
       const c = center || curDest().meta.center; return { url: 'https://photon.komoot.io/api/?limit=1&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q) }; },
-    parse: (data, prov) => { if (prov === 'nominatim') { if (!Array.isArray(data)) throw new Error('answer'); return data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : SVC_EMPTY; }
-      if (!data || !Array.isArray(data.features)) throw new Error('answer'); const f = data.features[0]; if (!f) return SVC_EMPTY; const [lng, lat] = f.geometry.coordinates; return { lat, lng }; } });
+    parse: (data, prov) => { if (prov === 'nominatim') { if (!Array.isArray(data)) throw new Error('answer'); return data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), cls: (data[0].category || data[0].class || '') + ':' + (data[0].type || ''), name: data[0].name || '' } : SVC_EMPTY; }
+      if (!data || !Array.isArray(data.features)) throw new Error('answer'); const f = data.features[0]; if (!f) return SVC_EMPTY; const [lng, lat] = f.geometry.coordinates, pr = f.properties || {}; return { lat, lng, cls: (pr.osm_key || '') + ':' + (pr.osm_value || ''), name: pr.name || '' }; } });
   if (r.kind === 'ok') return r.value; if (r.kind === 'empty') return null; throw GEO_NO;
 }
 function nominatimQuery(q, center, bounded, address, half) { return geoOne('nominatim', q, center, bounded, address, half); }
@@ -38,30 +39,11 @@ function extractStreetToken(address) {
   return (m[1] + (m[2] ? ' ' + m[2] : '')).trim();
 }
 async function geocodeAddress(address, center, name) { try { return await geocodeAddress_(address, center, name); } catch (e) { if (e === GEO_NO) return undefined; throw e; } }
+// name: the place itself (points-lookup: its foreign name, kind and address are read) or, from an older caller, its name
 async function geocodeAddress_(address, center, name) { // undefined (above): no answer this time - nothing is kept, asked again later
-  // 4.2.2: Budapest addresses keep the tuned Hungarian search; any other destination searches near its own center
+  // 4.2.2: Budapest addresses keep the tuned Hungarian search; any other destination: the three checked sources (geoLook, points-lookup)
   const isHU = /budapest|hungary|magyarorsz/i.test(address) || !!extractStreetToken(address);
-  if (!isHU) {
-    // big-dest-search (Q2): where = the chain of clues (placeWhere); a bare centre (an older caller) is the chain of one destination
-    const W = whOf(center), c = (whFirst(W) || {}).c || curDest().meta.center;
-    // 4.47.7: the same name can exist elsewhere (Haifa's "טיילת לואי" landed in Jerusalem): a result far from every destination it may belong to is dropped
-    const cs = W && W.dc ? [W.dc] : geoCentersNow(), near = r => r && (!cs.length || cs.some(k => distanceKm({ lat: k[0], lng: k[1] }, r) <= geoLimitKm(k))) ? r : null;
-    const fb = geocodeFallbacks(address); let coord = null;
-    // the chain's steps, nearest first (that night's lodging, the region's centre, the destination's centre): the address bounded around
-    // each clue, then the name with the address in the clue's box (11.20.0, place-search-upgrade Q6; a fitting name only) - the nearer clue
-    // biases, the next one widens; a trip across destinations with no context searches each address in its one known area, or everywhere
-    const steps = W ? W.clues : cs.length === 1 ? [{ k: 'dest', c: cs[0] }] : [];
-    for (const s of steps) { const half = s.k === 'dest' ? 1.2 : (WH_KM[s.k] || 150) / 111;
-      for (const q of [address, ...fb]) { coord = await nominatimQuery(q, s.c, true, address, half); if (coord) return coord; }
-      if (name) { coord = await geoByName(name, address, s.c, s.k === 'dest' ? null : whBox(s), W && W.cc); if (coord) return coord; } }
-    if (W && W.cc) return name ? geoCountry(name, address, W) : null; // (4) the whole country: a fitting name and city only, never the first result alone
-    // no country known: the address anywhere, kept only near the destinations (4.37.0: without the name, without a road's km, name + town)
-    if (!coord) coord = near(await nominatimQuery(address, c, false, address));
-    if (!coord) coord = near(await photonQuery(address, c, address));
-    if (!coord) for (const q of fb) { coord = near(await nominatimQuery(q, c, false, address)); if (coord) break; }
-    if (!coord && fb.length) coord = near(await photonQuery(fb[fb.length - 1], c, address));
-    return coord;
-  }
+  if (!isHU) return geoLook(address, whOf(center), name && typeof name === 'object' ? name : { name: name || '', address });
   const withCountry = /hungary/i.test(address) ? address : address + ', Hungary';
   const streetToken = extractStreetToken(address);
   const attempts = [withCountry];
@@ -71,29 +53,11 @@ async function geocodeAddress_(address, center, name) { // undefined (above): no
     if (words.length > 2) attempts.push(words.slice(1).join(' ') + ', Budapest, Hungary');
   }
   let coord = null;
-  for (let i = 0; i < attempts.length && !coord; i++) coord = await nominatimQuery(attempts[i], null, false, address);
-  if (!coord) coord = await photonQuery(streetToken ? streetToken + ', Budapest' : withCountry, null, address);
-  return coord;
+  for (let i = 0; i < attempts.length && !coord; i++) coord = geoNotArea(await nominatimQuery(attempts[i], null, false, address), address);
+  if (!coord) coord = geoNotArea(await photonQuery(streetToken ? streetToken + ', Budapest' : withCountry, null, address), address);
+  return coord ? { lat: coord.lat, lng: coord.lng, how: 'address' } : coord;
 }
 
-// 11.20.0 (Q1, Q6): the place's name with its address through the improved open search, inside the destination's box; a result is
-// taken by itself only when its name matches the place's name - otherwise "not found", fixed in the place's editor
-// big-dest-search: box - a clue's box (none - the destination's box around c); cc - the destination's country: the same fit at every step,
-// the name and the address's city (whCityFit), never the first result alone
-async function geoByName(name, address, c, box, cc) { const q = String(address || '').toLowerCase().includes(String(name).toLowerCase()) ? address : name + ', ' + address;
-  const r = await placeSearch(q, c, { explicit: true, limit: 5, prio: 'bg', box: box || undefined }); if (r === null) throw GEO_NO;
-  const hit = r.find(x => (x.names || []).concat(x.name).some(n => n && whNameFit(n, name)) && whCityFit(x, address, cc, true)); return hit ? { lat: hit.coord.lat, lng: hit.coord.lng } : null; }
-function geocodeFallbacks(address) {
-  const parts = String(address || '').split(',').map(x => x.trim()).filter(Boolean), out = [];
-  const noKm = x => x.replace(/\s*\b(?:km|k\.m\.|ק"מ)\s*[\d.,]+/gi, '').replace(/\s{2,}/g, ' ').trim();
-  const add = q => { q = q.replace(/\s*,\s*,/g, ',').trim(); if (q && q !== address && !out.includes(q)) out.push(q); };
-  const km = parts.some(p => /\bkm\s*[\d.,]/i.test(p));
-  // a road kilometer alone would land on the middle of a long road, so with km the place's name always stays in the search
-  if (parts.length > 2 && !km) add(parts.slice(1).join(', '));
-  if (parts.length > 2) add(parts[0] + ', ' + parts.slice(2).join(', '));
-  if (km) add(parts.map(noKm).filter(Boolean).join(', '));
-  return out;
-}
 // how far from a destination's center a found address may be: a city 150 km, a destination with regions (a country) 700
 function geoLimitKm(c) { if (!c) return Infinity; const d = Object.values(DESTS).find(x => x.meta && Array.isArray(x.meta.center) && Math.abs(x.meta.center[0] - c[0]) < 1e-6 && Math.abs(x.meta.center[1] - c[1]) < 1e-6);
   return d && ((d.regions || d.meta.regions || []).length) ? 3000 : 250; } // a city: day trips reach ~200 km; a country with regions can be long (Chile) - only another continent is dropped
@@ -103,32 +67,42 @@ function geoCentersNow() { const out = []; const add = d => { const c = d && d.m
 const _geocodeInFlight = {}; // address -> Promise
 const _geocodeQueue = [];
 let _queueRunning = false;
-function queueGeocode(address, onDone, center, name) {
+// bg (points-background, Q7): the one background pass's request - a screen's request (bg falsy) goes ahead of it in the queue, and a screen
+// asking for an address the pass already queued lifts it to the screen's turn; one queue, one path for both
+function queueGeocode(address, onDone, center, name, bg) {
   // 4.47.7: an answer kept from before that is far from this destination is looked up again
   { const v = GEOCODE_CACHE[address], w0 = whOf(center), cs = w0 && w0.dc ? [w0.dc] : geoCentersNow(); if (v && cs.length && !cs.some(k => distanceKm({ lat: k[0], lng: k[1] }, v) <= geoLimitKm(k))) delete GEOCODE_CACHE[address]; }
   if (address in GEOCODE_CACHE) { if (onDone) onDone(GEOCODE_CACHE[address]); return; }
   if (!(address in _geocodeInFlight)) {
     _geocodeInFlight[address] = new Promise((resolve) => {
-      _geocodeQueue.push({ address, resolve, center, name });
+      _geocodeQueue.push({ address, resolve, center, name, bg: !!bg });
       runQueue();
     });
-  }
+  } else if (!bg) { const q = _geocodeQueue.find(x => x.address === address); if (q) q.bg = false; }
   if (onDone) _geocodeInFlight[address].then(onDone);
 }
 async function runQueue() {
   if (_queueRunning) return;
   _queueRunning = true;
   while (_geocodeQueue.length) {
-    const { address, resolve, center, name } = _geocodeQueue.shift();
+    const fg = _geocodeQueue.findIndex(x => !x.bg), { address, resolve, center, name } = _geocodeQueue.splice(fg < 0 ? 0 : fg, 1)[0]; // a screen's request first
     if (address in GEOCODE_CACHE) { resolve(GEOCODE_CACHE[address]); delete _geocodeInFlight[address]; continue; }
     let w = center; try { if (typeof w === 'function') w = w(); } catch (e) { w = null; } // big-dest-search: the chain read when its turn comes (the hotels go first)
-    const coord = await geocodeAddress(address, w, name);
-    if (coord !== undefined) { GEOCODE_CACHE[address] = coord || null; if (!coord) GEO_NONE_AT[address] = Date.now(); saveGeocodeCache(GEOCODE_CACHE); } // 7.1.0 (ש4, ש9): no answer is not "not found"
+    const ck = address.startsWith(GEO_CHECK), coord = await geocodeAddress(ck ? address.slice(GEO_CHECK.length) : address, w, ck ? geoCheckOf(name) : name);
+    if (coord !== undefined) { GEOCODE_CACHE[address] = coord ? { lat: coord.lat, lng: coord.lng, at: Date.now(), how: coord.how || 'address', ...(coord.two ? { two: 1 } : {}), ...(coord.ex ? { ex: coord.ex } : {}) } : null; if (!coord) GEO_NONE_AT[address] = Date.now(); saveGeocodeCache(GEOCODE_CACHE); } // 7.1.0 (ש4, ש9): no answer is not "not found"
     resolve(coord === undefined ? null : coord);
     delete _geocodeInFlight[address];
   }
   _queueRunning = false;
 }
+// points-lookup (Q4): a point the file gave (the AI's, not one picked by hand) is checked once against the search - the search's own answer
+// kept under GEO_CHECK + address, in the background after the places with no point; the marks read it (points-mark: the place found far from the file's point)
+const GEO_CHECK = 'check:';
+// points-strict 2d: the file's point is checked against its address's own place - a lake's or a beach's kind does not narrow that search (the
+// address of "Lake Powell" may be the marina on it, 80 km from the lake's own point: then the file's point is doubtful, "לבדיקה")
+function geoCheckOf(p) { return p && typeof p === 'object' ? { ...p, check: 1, ...(p.icon === 'lake' || p.icon === 'beach' ? { icon: '', noRoad: 1 } : {}) } : p; }
+function geoCheckFile(p) { if (!p || !p.address || !p.manualCoord || p.coordSource === 'תיקון ידני' || p.quiet || !MAP_AVAILABLE || (GEO_CHECK + p.address) in GEOCODE_CACHE) return;
+  setTimeout(() => queueGeocode(GEO_CHECK + p.address, null, () => placeWhere(p), p, true), 0); } // never ahead of a screen's request
 async function ensureGeocoded(points, onProgress, onEach) {
   const todo = points.filter(p => !p.manualCoord && !p.quiet && !(p.address in GEOCODE_CACHE));
   let done = 0; if (onProgress && todo.length) onProgress(0, todo.length); // 7.1.0: counts answered addresses (found or a real "not found"); no answer is not counted
@@ -137,7 +111,7 @@ async function ensureGeocoded(points, onProgress, onEach) {
     if (p.manualCoord) {
       GEOCODE_CACHE[p.address] = p.manualCoord;
       if (onEach) onEach(p, p.manualCoord);
-      resolve();
+      resolve(); geoCheckFile(p);
       return;
     }
     if (p.quiet) { if (onEach) onEach(p, null); resolve(); return; } // 11.46.0 (P4): a quiet place's address is never sent - on a trip or in a destination
@@ -145,7 +119,7 @@ async function ensureGeocoded(points, onProgress, onEach) {
       if (todo.includes(p)) { if (p.address in GEOCODE_CACHE) done++; if (onProgress) onProgress(done, todo.length); }
       if (onEach) onEach(p, coord);
       resolve();
-    }, () => placeWhere(p), p.name); // big-dest-search (Q2): where the travellers are, read when its turn comes
+    }, () => placeWhere(p), p); // big-dest-search (Q2): where the travellers are, read when its turn comes; points-lookup: the place itself
   })));
 }
 

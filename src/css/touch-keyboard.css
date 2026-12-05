@@ -44,3 +44,4 @@ html.kb .scroll-top-btn { display: none; }
 html.kb .step-bar { display: none; }                                   /* step-bar (Q2): a step flow's back and next hide while the keyboard is open, and return when it closes */
 @media (max-width: 1023px) { html.kb body.typing .bottom-nav, html.kb body.typing .add-fab { display: none; } }
 @media (max-width: 1023px) and (pointer: coarse) { body.typing .bottom-nav, body.typing .add-fab, body.typing .scroll-top-btn { display: none; } } /* a field on the page: the floating buttons step aside */
+.pop-fit { overscroll-behavior: contain; } /* menu-scroll: a popup menu's own scroll never moves the page behind it (popFit, js/layer-manager.js) */

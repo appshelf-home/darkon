@@ -95,6 +95,29 @@ function fileRefsClean(data) {
       if (badPlace(x.placeId)) drop(x, 'placeId');
       if (x.lodgingId != null && x.lodgingId !== '' && !lg.has(x.lodgingId)) drop(x, 'lodgingId'); }); });
   return data; }
+// points-kit (1a; decisions 2026-12-03 · Review of `points-lookup`, Q2 (2)): a place's other names (altNames) - its local name in its own script,
+// other spellings: a list of names, each a string of 1-120 characters, the first 20 that differ; anything else dropped and counted
+function altNamesClean(v) { if (!Array.isArray(v)) return [];
+  return v.filter(x => typeof x === 'string' && x.trim() && x.trim().length <= 120).map(x => x.trim()).filter((x, i, a) => a.indexOf(x) === i).slice(0, 20); }
+// bad-coords (decisions 2026-12-02 · Review of `quality-review-2`, Q2; B1, S3; in the door group since menu-scroll - decisions 2026-12-02 · Review of `bad-coords`, Q1): every coordinate the kit's file format names keeps only
+// finite numbers within ±90 / ±180 (llOk) - a point (a place's manualCoord, a snapshot's or a picture's kept coord) { lat, lng }, a
+// travel's or a program line's end (fromLoc / toLoc) { lat, lng } or { pid }, a region's center { lat, lng }; a destination's centre
+// (meta.center, and its copy in a closed trip's snapshot) is [lat, lng] - written { lat, lng } it is turned into that form quietly;
+// a ground route (a travel's or a line's path) keeps only its [lat, lng] points of range (fewer than two: no path). Anything else is
+// dropped and counted as the closed values are ("ערכים לא מוכרים לא נקלטו"); a null is left (the field is empty). A drive's stops:
+// tvStopsClean. FILE_RULES 11.83.3 passes stored data once. validate.py reports each as an error naming the form.
+const FILE_PT_KEYS = new Set(['manualCoord', 'coord']), FILE_END_KEYS = new Set(['fromLoc', 'toLoc']);
+const llPair = v => Array.isArray(v) && v.length === 2 && llOk({ lat: v[0], lng: v[1] });
+function fileCoordClean(o, key, k, v) { // true when k is a coordinate (handled here); o[k] kept, converted or dropped
+  if (v == null) return FILE_PT_KEYS.has(k) || FILE_END_KEYS.has(k) || k === 'center';
+  const drop = () => { delete o[k]; FILE_DROPPED++; return true; };
+  if (FILE_PT_KEYS.has(k)) return llOk(v) ? true : drop();
+  if (FILE_END_KEYS.has(k)) return v && typeof v === 'object' && !Array.isArray(v) && (v.pid != null || llOk(v)) ? true : drop();
+  if (k === 'center') { if (key === 'region') return llOk(v) ? true : drop();
+    if (llPair(v)) return true; if (llOk(v)) { o[k] = [v.lat, v.lng]; return true; } return drop(); }
+  if (k === 'path' && (key === 'travel' || key === 'sched')) { if (!Array.isArray(v)) return drop();
+    const keep = v.filter(llPair); FILE_DROPPED += v.length - keep.length; if (keep.length > 1) { if (keep.length < v.length) o[k] = keep; } else delete o[k]; return true; }
+  return false; }
 function fileClean(o, key, list) {
   if (Array.isArray(o)) { o.forEach(x => fileClean(x, key === 'layers' ? 'layer' : FILE_ITEM[key], key === 'layers' ? o : null)); return o; }
   if (!o || typeof o !== 'object') return o;
@@ -108,6 +131,7 @@ function fileClean(o, key, list) {
     if (k === 'recs') { const c = recClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // prev-recs (Q11): a summary of the closed form only - { id, v, r } each
     if (k === 'suggest') { const c = sgClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 3): an AI's suggestions - a known field, a value of its form, a reason (sgDoor reads them only from an AI)
     if (k === 'aiFix') { const c = sgCleanStored(v); if (Object.keys(c).length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 5): the suggestions kept on a place (a backup's)
+    if (k === 'altNames') { const c = altNamesClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // points-kit (1a): a place's other names - strings only, each one name
     if (k === 'recId') { if (typeof v !== 'string' || !REC_ID.test(v)) { delete o[k]; FILE_DROPPED++; } continue; } // prev-recs: a trip's contribution id
     if (k === 'gid') { const g = gidClean(v); if (g) o[k] = g; else { delete o[k]; FILE_DROPPED++; } continue; } // 11.22.0 (place-gid-1): a well-formed Google id record only (a closed field)
     if (k === 'infoNA') { delete o[k]; continue; } // kit-install (5): the old "not relevant" marks (11.43.0-11.58.0) are no longer read - dropped quietly, in a file and in stored data (FILE_RULES)
@@ -126,6 +150,7 @@ function fileClean(o, key, list) {
     else if ((k === 'mapsUrl' || k === 'album' || (key === 'src' && k === 'url')) && v && !FILE_LINK.test(v)) delete o[k];
     else if (k === 'website' && v && !FILE_LINK.test(/^https?:/i.test(v) ? v : 'https://' + v)) delete o[k];
     else if (k === 'info' && (o.meta || o.places)) o[k] = cleanInfo(v, { icons: true }); } // 11.8.1: a destination's info sections; 11.12.0: their data-icon from the closed list
+  if (key === 'meta') curCodeFill(o); // harness-gaps (3): a currency with no code of the list (flags-place-types.js)
   return o;
 }
 function fileCleanStored() { const u = regRead('upkeep'); if (u.fileRules && !versionLess(u.fileRules, FILE_RULES)) return 0; let n = 0;

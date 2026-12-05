@@ -99,6 +99,10 @@ function renderClosingScreen() {
       ${window.caches ? `<label class="bk-part">${fmCheck({ id: 'clFree', checked: true })} לפנות מהמכשיר אריחי מפה ותמונות "${msi('auto_stories', { cls: 'msi-in' })} מה יש כאן" ששמורים <small>נטענים שוב מהרשת כשצריך. הסימונים, התוכנית והזיכרון לא נמחקים.</small></label>` : ''}
       ${typeof OFF_PACKS !== 'undefined' && OFF_PACKS[C.t.id] ? `<label class="bk-part">${fmCheck({ id: 'clOffDel', checked: true })} למחוק את מפות הטיול מהטלפון (${offMBh(OFF_PACKS[C.t.id].have.bytes)}) <small>המפות שהורדו לשימוש בלי רשת. חלק שמשמש טיול אחר נשאר.</small></label>` : ''}
 `; } // step-bar (Q2): its "סגירת הטיול" is the bar's next
+  // points-background (Q6): the closing is never blocked - while places of the trip still lack a point, its first step says how many,
+  // with "לתקן עכשיו" (the trip's list of places not on the map) or go on ("הבא"); the lookup goes on in the memory after the closing
+  if (i === 0) { const n = DIAG.rows ? DIAG.rows('trip:' + CLOSING.id, C.pm).length : 0;
+    if (n) body = `<div class="callout warn cl-nopt"><p>${warnIc()} <b>${n === 1 ? 'מקום אחד' : `<bdi>${n}</bdi> מקומות`} בלי מיקום</b>${SEP}החיפוש ממשיך גם בזיכרון, ואפשר לתקן עכשיו</p><div class="brow"><button type="button" class="btn-sec" id="clNoPt" data-act="closing.ptFix">${msi('edit', { size: 18 })} לתקן עכשיו</button></div></div>` + body; }
   // 10.3.0 (design-3, look.md "Full screens, part 2"): a warm header and a vertical stepper showing every step - done ones green with
   // their summary, the current one open, the next ones with a line of what they hold; ✕ in the head = later; "לסגור עכשיו" at the foot
   const sum = x => { const td = C.td; return x.k === 'merge' ? (Object.keys(td.companions || {}).length ? 'צורפו: ' + Object.keys(td.companions).map(escH).join(', ') : 'דילגתם')
@@ -130,6 +134,7 @@ function closingCtl(C, steps, i) { const ctl = ctlNS('closing');
   ctl.clstep = b => goStep(b.dataset.clstep);
   if (g('clNext')) ctl.clNext = () => goStep(steps[i + 1].k);
   if (g('clPrev')) ctl.clPrev = () => goStep(steps[i - 1].k); // step-bar (Q2): the step before, as a tap on its row
+  if (g('clNoPt')) ctl.ptFix = () => viaGroup('ai', 'pmOpen', 'close:' + id); // points-background (Q6), points-mark: the one list of the trip's places not on the map, over the closing
   ctl.clNow = () => { CLOSING = null; archiveTrip(id, 'ended'); ppStampTrip(id); }; // passport-book (Q4): the book opens over the memory screen and the trip's new stamps land
   const mark = (pid, v, off) => { const td = tdOf(id);
     td.visited = (td.visited || []).filter(x => x !== pid); td.notReached = (td.notReached || []).filter(x => x !== pid); // 4.33.1: one state per row, a second tap clears it
@@ -215,7 +220,7 @@ function openWhereMore(id, back) { const ctl = {}, sheet = document.getElementBy
   else setTimeout(() => q.focus(), 60);
 }
 ctlActs('wmore', ['wmGo', 'pick']);
-ctlActs('closing', ['clvis', 'word', 'saveHigh', 'clAllVis', 'clArchive', 'clHighAdd', 'clNext', 'clNow', 'clPrev', 'clSendFix', 'clView', 'clrate', 'clstep', 'hdel']);
+ctlActs('closing', ['clvis', 'word', 'saveHigh', 'clAllVis', 'clArchive', 'clHighAdd', 'clNext', 'clNow', 'clPrev', 'clSendFix', 'clView', 'clrate', 'clstep', 'hdel', 'ptFix']);
 // the rows of the "🔧 תיקונים ליעד" step: one per place, with what changed and when; places removed in a draft are one line
 function destFixRows(destIds, pm) {
   const ds = new Set(destIds), rows = new Map(), skip = { n: 0, at: 0 }, E = STATE.edits;

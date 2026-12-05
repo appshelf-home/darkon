@@ -77,3 +77,6 @@ function wikiCreditOf(md, file, lang) { if (!md || md.empty) return null; const 
   const lic = htmlText(v('LicenseShortName')).trim(); if (!lic || /non-?free|fair use/i.test(lic) || /^true$/i.test(v('NonFree'))) return null;
   const a = htmlText(v('Attribution') || v('Artist')).replace(/\s+/g, ' ').trim().slice(0, 80); // legal-credits-2 (C17): the attribution the licensor asks for (Commons' "Attribution" field), when the file has one, in place of the author
   return { a, lic: lic.slice(0, 40), lu: /^https?:\/\//.test(v('LicenseUrl')) ? v('LicenseUrl') : '', req: !/^false$/i.test(v('AttributionRequired')), fp: `https://${/^[a-z-]{2,12}$/.test(lang || '') ? lang : 'he'}.wikipedia.org/wiki/File:` + encodeURIComponent(String(file).replace(/^(File|קובץ):/i, '').replace(/ /g, '_')) }; }
+// 10.15.0 (design-review F17): a place's source link - the discovery's line icon (auto_stories / account_balance), not 📚 🏛️
+// (main-room, 11.89.2: from place-editor.js - the incoming draft's rows use it too)
+function srcLinkText(src) { return src.type === 'osm' ? msi('account_balance', { cls: 'msi-in' }) + ' OpenStreetMap' : msi('auto_stories', { cls: 'msi-in' }) + ' ויקיפדיה'; }

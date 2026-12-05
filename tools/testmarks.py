@@ -1,16 +1,26 @@
-"""The test marks of a standalone app's test address (decisions: darkon 2026-11-16 "A test address through the repository", Q3).
+"""The test marks of a standalone app's test address (decisions: darkon 2026-11-16 "A test address through the repository", Q3;
+darkon 2026-12-03 "The test marks kept", Q1).
 
 The test address serves the same index.html as the real site; only the files the phone reads on its own differ, so the installed
 test app cannot be mistaken for the real one:
   - manifest.json: name and short name "<short name> בדיקה" (the same id and scope - the origin differs anyway)
-  - every icon the manifest lists: the app's icon with an orange strip reading "בדיקה" across its lower part; an "any" icon keeps
-    its own shape (the strip is cut to the icon's outline), a "maskable" one keeps the word inside the safe zone (the centre circle
-    of radius 40%), so no launcher's mask cuts it.
+  - every icon the manifest lists, and the iPhone's apple-touch-icon.png when the source has one: the app's icon with an orange strip
+    reading "בדיקה" across its lower part; an "any" icon keeps its own shape (the strip is cut to the icon's outline), a "maskable"
+    one keeps the word inside the safe zone (the centre circle of radius 40%), so no launcher's mask cuts it.
 
-Used by a build (marks(manifest_text, icons) -> files) and by site_push.py; never edits the source.
-  python3 testmarks.py SRC_DIR OUT_DIR     writes the test manifest and icons from SRC_DIR's manifest.json and icons (to look at them)
+Kept, never made at build time (task testmarks-kept): Pillow's PNG bytes depend on its version and zlib's, and the word's pixels on the
+system font, so a build that drew them gave another install ZIP in another environment (darkon 11.83.3's release). The marks are made
+once and kept in the app's source, `<src>/site-test/` (each icon in its source's form: `x.png.b64` stays base64, `x.png` a PNG), with
+`stamp.json`: the sha256 of what they were made from - the source manifest.json, each source icon, this file - and of each kept file.
+The build only copies them (`kept(src)`, no Pillow); a stamp that does not match the current sources stops it, and the checker
+(shared/docs/check.py check 9) fails a push, both naming the command that writes them again.
+
+  python3 testmarks.py write <app>          makes the marks with Pillow and writes <src>/site-test/ with its stamp (<src>: app.json
+                                            zipBuild.src, else <app>/src); run it when the app's icon or manifest changes
+  python3 testmarks.py check [<app> ...]    exits 1 when an app with a test address (app.json siteBranches) has stale or missing marks
+  python3 testmarks.py SRC_DIR OUT_DIR      writes the test manifest and icons from SRC_DIR's manifest.json and icons (to look at them)
 """
-import io, json, os, sys
+import base64, hashlib, io, json, os, sys
 
 LABEL = 'בדיקה'
 STRIP = (230, 81, 0, 255)      # orange (#E65100): white text on it passes 4.5:1
@@ -75,9 +85,139 @@ def marks(manifest_text, icons):
     return out
 
 
+KEPT = 'site-test'        # <src>/site-test/: the kept marks
+STAMP = 'stamp.json'
+TOUCH = 'apple-touch-icon.png'  # the iPhone's icon, outside the manifest: marked too when the source has it
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..'))
+STALE = 'the test marks are stale: run python3 shared/site/testmarks.py write {app}'
+
+
+def _sha(b): return hashlib.sha256(b).hexdigest()
+
+
+def tool_sha():
+    """this file's own bytes (the public repository's tools/testmarks.py is a copy, so it stamps the same)"""
+    return _sha(open(os.path.realpath(__file__), 'rb').read())
+
+
+def sources(src):
+    """-> (manifest text, {served icon name: source file name}) - the manifest's icons and the touch icon, each as the source keeps it
+    (`x.png` or `x.png.b64`)"""
+    man = open(os.path.join(src, 'manifest.json'), encoding='utf-8').read()
+    names = [ic['src'].lstrip('./') for ic in json.loads(man).get('icons', [])]
+    out = {}
+    for n in names + [TOUCH]:
+        for f in (n, n + '.b64'):
+            if os.path.isfile(os.path.join(src, f)):
+                out[n] = f; break
+        else:
+            assert n == TOUCH, f'testmarks: the manifest lists {n}, which is not in the source ({n} or {n}.b64)'
+    return man, out
+
+
+def made_from(src):
+    """the stamp's "from": the sha256 of the source manifest, of each source icon file (as kept) and of this file"""
+    man, icons = sources(src)
+    return {'manifest.json': _sha(man.encode('utf-8')),
+            'icons': {f: _sha(open(os.path.join(src, f), 'rb').read()) for f in sorted(icons.values())},
+            'testmarks.py': tool_sha()}
+
+
+def make(src):
+    """{kept file name: bytes} - drawn with Pillow (only `write` calls it)"""
+    man, icons = sources(src)
+    raw = {n: (base64.b64decode(open(os.path.join(src, f)).read()) if f.endswith('.b64') else open(os.path.join(src, f), 'rb').read())
+           for n, f in icons.items()}
+    made = marks(man, raw)  # the manifest and its icons
+    if TOUCH in icons and TOUCH not in made: made[TOUCH] = mark_icon(raw[TOUCH])
+    out = {}
+    for n, b in made.items():  # each icon kept in its source's form
+        f = 'manifest.json' if n == 'manifest.json' else icons[n]
+        out[f] = base64.b64encode(b) + b'\n' if f.endswith('.b64') else b
+    return out
+
+
+def app_src(app, root=ROOT):
+    meta = json.load(open(os.path.join(root, app, 'app.json'), encoding='utf-8'))
+    return os.path.join(root, (meta.get('zipBuild') or {}).get('src') or f'{app}/src')
+
+
+def test_apps(root=ROOT):
+    """the apps with a test address (app.json siteBranches.test)"""
+    out = []
+    for d in sorted(os.listdir(root)):
+        p = os.path.join(root, d, 'app.json')
+        if os.path.isfile(p) and (json.load(open(p, encoding='utf-8')).get('siteBranches') or {}).get('test'): out.append(d)
+    return out
+
+
+def write(src):
+    files = make(src)
+    d = os.path.join(src, KEPT)
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):  # only what this write makes stays
+        if f not in files and f != STAMP and os.path.isfile(os.path.join(d, f)): os.remove(os.path.join(d, f))
+    for n, b in sorted(files.items()):
+        open(os.path.join(d, n), 'wb').write(b)
+    st = {'note': 'written by shared/site/testmarks.py write - never by hand (task testmarks-kept)', 'from': made_from(src),
+          'files': {n: _sha(b) for n, b in sorted(files.items())}}
+    open(os.path.join(d, STAMP), 'w', encoding='utf-8').write(json.dumps(st, ensure_ascii=False, indent=1) + '\n')
+    return sorted(files)
+
+
+def stale(src):
+    """[why the kept marks do not fit the current sources] - [] when they do (no Pillow)"""
+    d = os.path.join(src, KEPT)
+    p = os.path.join(d, STAMP)
+    if not os.path.isfile(p): return [f'{os.path.relpath(p, ROOT)} is missing']
+    try: st = json.load(open(p, encoding='utf-8'))
+    except ValueError as e: return [f'{os.path.relpath(p, ROOT)}: not JSON ({e})']
+    why = []
+    now, was = made_from(src), st.get('from') or {}
+    for k in ('manifest.json', 'testmarks.py'):
+        if now[k] != was.get(k): why.append(f'{k} changed since the marks were made')
+    for f in sorted(set(now['icons']) | set(was.get('icons') or {})):
+        if now['icons'].get(f) != (was.get('icons') or {}).get(f): why.append(f'the source icon {f} changed (or is new or gone)')
+    files = st.get('files') or {}
+    have = sorted(f for f in os.listdir(d) if f != STAMP)
+    if sorted(files) != have: why.append(f'{KEPT}/ holds {have}, the stamp names {sorted(files)}')
+    for f, h in sorted(files.items()):
+        q = os.path.join(d, f)
+        if os.path.isfile(q) and _sha(open(q, 'rb').read()) != h: why.append(f'{KEPT}/{f} is not the file that was written')
+    _man, icons = sources(src)
+    want = sorted(['manifest.json'] + list(icons.values()))
+    if sorted(files) != want: why.append(f'the stamp names {sorted(files)}, the sources make {want}')
+    return why
+
+
+def kept(src, app=None):
+    """{served name under site-test/: bytes} - the kept marks for the build, decoded (`x.png.b64` -> `x.png`); stops when stale"""
+    why = stale(src)
+    if why: raise SystemExit(STALE.format(app=app or os.path.basename(os.path.dirname(os.path.abspath(src)))) + ' (' + '; '.join(why) + ')')
+    d = os.path.join(src, KEPT)
+    out = {}
+    for f in sorted(json.load(open(os.path.join(d, STAMP), encoding='utf-8'))['files']):
+        b = open(os.path.join(d, f), 'rb').read()
+        out[f[:-4] if f.endswith('.b64') else f] = base64.b64decode(b) if f.endswith('.b64') else b
+    return out
+
+
 if __name__ == '__main__':
-    import base64
-    src, dst = sys.argv[1], sys.argv[2]
+    a = sys.argv[1:]
+    if a[:1] == ['write'] and len(a) == 2:
+        src = app_src(a[1])
+        for n in write(src): print('wrote', os.path.relpath(os.path.join(src, KEPT, n), ROOT))
+        print('wrote', os.path.relpath(os.path.join(src, KEPT, STAMP), ROOT))
+        sys.exit(0)
+    if a[:1] == ['check']:
+        bad = 0
+        for app in a[1:] or test_apps():
+            why = stale(app_src(app))
+            print(f'{app}: the test marks fit their sources' if not why else STALE.format(app=app) + ' (' + '; '.join(why) + ')')
+            bad += bool(why)
+        sys.exit(1 if bad else 0)
+    if len(a) != 2: raise SystemExit(__doc__)
+    src, dst = a
     man = open(os.path.join(src, 'manifest.json'), encoding='utf-8').read()
     icons = {}
     for ic in json.loads(man).get('icons', []):

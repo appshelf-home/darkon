@@ -32,7 +32,7 @@ function rebuildPoints() {
 // my name, layer and point stay
 function completeFromTwin(q, b, layers) {
   const o = { ...q, completed: true }, empty = v => v == null || v === '';
-  ['foreign', 'nameLead', 'transit', 'reservation', 'price', 'source', 'checkedAt', 'access', 'accessNote', 'mapsUrl', 'region', 'gid'].forEach(k => { if (empty(o[k]) && !empty(b[k])) o[k] = b[k]; });
+  ['foreign', 'nameLead', 'transit', 'reservation', 'price', 'source', 'checkedAt', 'access', 'accessNote', 'mapsUrl', 'region', 'gid', 'altNames'].forEach(k => { if (empty(o[k]) && !empty(b[k])) o[k] = b[k]; });
   if (!empty(b.description) && (empty(q.description) || (q.src && q.src.dh && textHash(q.description) === q.src.dh))) o.description = b.description;
   if ((empty(q.address) || /^-?\d+(\.\d+)?,\s*-?\d/.test(q.address)) && !empty(b.address)) o.address = b.address;
   const L = (layers || LAYER_DEFS).find(l => l.id === q.layer); if (!empty(b.icon) && (empty(q.icon) || (L && q.icon === L.icon))) o.icon = b.icon;
@@ -152,7 +152,7 @@ act('set.nameLead', c => { const v = c.el.dataset.v; if (v === nameLeadSet()) re
   STATE.settings = s; rebuildPoints(); persist(); showToast('שם המקומות: ' + NAME_LEAD.find(x => x[0] === v)[1]); }); // toast-swipe (Q3): a view choice - a plain line (the cards change behind the settings), no undo, no row
 act('set.nameLeadReset', () => { if (!leadSwaps(true)) return 'quiet'; rebuildPoints(); persist(); showUndoToast('השמות שהוחלפו ידנית חזרו להגדרה'); });
 // 4.0.0: scope 'trip' = a place of this trip only (not saved to the destination, not sent with it)
-function placeFields(q) { const o = {}; ['name','foreign','nameLead','leadMine','address','description','transit','reservation','price','manualCoord','mapsUrl','icon','region','access','accessNote','coordSource','verified','source','checkedAt','recs','key','gid','quiet'].forEach(k => { if (q[k] !== undefined && q[k] !== '') o[k] = JSON.parse(JSON.stringify(q[k])); }); return o; } // 11.46.0 (phone-round-4c-fixes P4; decisions 2026-11-21 · Review of the `legal-server-fixes` summary, Q3): quiet travels with the place to a destination ("שמירה ביעד") and back
+function placeFields(q) { const o = {}; ['name','foreign','nameLead','leadMine','altNames','address','description','transit','reservation','price','manualCoord','mapsUrl','icon','region','access','accessNote','coordSource','verified','source','checkedAt','recs','key','gid','quiet'].forEach(k => { if (q[k] !== undefined && q[k] !== '') o[k] = JSON.parse(JSON.stringify(q[k])); }); return o; } // 11.46.0 (phone-round-4c-fixes P4; decisions 2026-11-21 · Review of the `legal-server-fixes` summary, Q3): quiet travels with the place to a destination ("שמירה ביעד") and back
 function moveToTrip(id, data, status) {
   const t = activeTripObj(), q = POINTS.find(x => x.id === id); if (!q || q.tripOnly) return;
   const d = DESTS[q.dest] || curDest();

@@ -23,9 +23,12 @@ function floatClear() { const R = document.documentElement, was = parseFloat(R.s
   if (lines.length) for (const f of document.querySelectorAll(FLOATS)) { if (!shown(f)) continue; const r = f.getBoundingClientRect(), top = r.top + was, bot = r.bottom + was;
     for (const l of lines) if (r.left < l.right && r.right > l.left && bot > l.top && top < l.bottom) lift = Math.max(lift, Math.ceil(bot - l.top + 8)); }
   if (lift !== was) { if (lift) R.style.setProperty('--float-lift', lift + 'px'); else R.style.removeProperty('--float-lift'); } }
+// main-room (11.89.2): the trip and place editors are the editors group's - every door opens them through these (the group waits, then the editor)
+function openPlaceEd(o) { return viaGroup('editors', 'openPlaceEditor', o); }
+function openTripEd(id, o) { return viaGroup('editors', 'openTripEditor', id, o); }
 act('place.add', () => {
-  if (activeTab === 'map' && MAPS.mapView_screen) { const c = MAPS.mapView_screen.map.getCenter(); openPlaceEditor({ coord: { lat: c.lat, lng: c.lng } }); }
-  else openPlaceEditor({});
+  if (activeTab === 'map' && MAPS.mapView_screen) { const c = MAPS.mapView_screen.map.getCenter(); openPlaceEd({ coord: { lat: c.lat, lng: c.lng } }); }
+  else openPlaceEd({});
 });
 let _navShown = ''; // 11.34.0 (phone-round-3-fixes P12, G81): the screen and trip the bottom bar was last shown for
 function render() {
@@ -107,7 +110,7 @@ function applyTheme() {
 }
 const menuDD = document.getElementById('menuDD');
 function closeMenu() { if (menuDD.hidden) return; menuDD.hidden = true; explainFree(true); } // the ⋮ menu's one close: what waited for it may open (the gate)
-act('menu.toggle', () => { undoMenuSync(); reportMenuSync(); kitDotSync(); document.getElementById('aboutBtn').hidden = !aboutInside(); menuDD.hidden = !menuDD.hidden; explainSync(); }); // the gate: the menu closes an open bubble and holds the ones due
+act('menu.toggle', () => { undoMenuSync(); reportMenuSync(); kitDotSync(); document.getElementById('aboutBtn').hidden = !aboutInside(); menuDD.hidden = !menuDD.hidden; explainSync(); if (!menuDD.hidden) popFit(menuDD); }); // the gate: the menu closes an open bubble and holds the ones due
 function openMenuScreen(tab, anchor) {
   closeMenu(); FP.q = ''; document.getElementById('search').value = '';
   goTab(tab);

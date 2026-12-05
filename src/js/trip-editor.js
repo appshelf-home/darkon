@@ -119,8 +119,7 @@ function teMode(F, v) { const st = F.opts.st, cur = st.cur; if (v === st.mode) r
   else if (v === 'est') { if (st.mode === 'fixed' && st.start) st.estStart = st.start; st.lead = st.tail = 0; st.removingDates = false; }
   else { st.removingDates = !!(cur && cur.start); if (cur && cur.start && !st.wd) st.wd = String(tmWeekday(cur.start)); st.lead = st.tail = 0; }
   st.mode = v; teDraw(F); teRatings(F); }
-function teSetDate(F, id, v) { const el = fmIn(F, id); if (!el) return; el.value = v || ''; F.vals[id] = v || ''; const w = fmQ(F, `[data-fmwd="${id}"]`); if (w) w.textContent = isIso(v) ? tmFmt('wd', v) : '';
-  const c = fmW(F, id) && fmW(F, id).querySelector('.date-clr'); if (c) c.hidden = !v; }
+// main-room (11.89.2): teSetDate lives in forms.js (the timeline's dates use it too; this editor loads on demand - editors)
 // the rows of the destinations - one UI for the three modes
 function teRows(F) { const st = F.opts.st, box = fmQ(F, '#teRows'); if (!box) return; let rows = '';
   const destBtn = (k, d) => `<button type="button" class="fm-pickbtn te-dest" data-act="te.dest" data-v="${k}">${ellB(escH(teDestName(st, d)))}<span class="fm-caret"> ▾</span></button>`;
@@ -230,7 +229,7 @@ act('te.save', c => { const F = teF(c); if (!F) return; const st = F.opts.st, cu
     showUndoToast('הטיול עודכן: ' + name); coverKick(cur.id); return; } // undo-history Q6: one row; open-trip-picture (Q7): a destination added - its picture
   const copy = !!(base && fmGet(F, 'copyPlan'));
   // the new trip from its base: bt / btd - the base as it is on the phone (a draft's: once its destinations are in, draftBaseIn); ai - an AI's file
-  const make = (bt, btd, ai, tail) => { const nid = 't_' + Date.now().toString(36), nt = { id: nid, name, start: '', end: '', segments: [], travels: [], lodging: [], travelers: who, legMain, createdAt: Date.now() };
+  const make = (bt, btd, ai, tail) => { const nid = 't_' + Date.now().toString(36), nt = { id: nid, version: 1, name, start: '', end: '', segments: [], travels: [], lodging: [], travelers: who, legMain, createdAt: Date.now() }; // harness-gaps (2): every trip has its version
     let td; if (copy) td = teCopyBase(st, nt, o, bt, btd, !fixed); else { td = newTd(); rebuildTripDays(nt, o, td); } overlap(nt);
     if (ratingsOn) importRatingsOffer(td, fixed ? nt.segments : st.lens); // 4.29.0
     const nr = bt ? recFromBase(bt, btd, nt, ai) : 0; // trip-base-plus (Q4-Q6, Q13): the base's ✓ and ratings, one contribution of their own

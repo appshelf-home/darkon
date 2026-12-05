@@ -2,14 +2,15 @@
 // The proposal group's part (the plan's windows loaded on demand - parts-on-demand.md); the check itself, its door and the hidden list's
 // group are in the main script (js/plan-check.js). The door's sheet: the findings by days - the whole trip's first, then each day named
 // as the plan names it (Q8); each row the kind's icon, its title, the line of what it concerns, an arrow to the fix (Q4) and "לאשר"
-// (Q5-Q6); at the end "ממצאים שאישרתי: N" opens the hidden list over it. With no findings, one line.
+// (Q5-Q6); at the end "ממצאים שאישרתי: N" opens the hidden list over it. With no findings, one line. No bottom button (plan-check-fixes,
+// G196): the list saves nothing, so it closes like any bottom sheet - pull down, back, a tap outside.
 function openPlanCheck() { layerNote(openPlanCheck, arguments); const sheet = document.getElementById('sheet'), st = planCheckState(), L = st.open, G = [];
   L.forEach(f => { const k = f.day ? f.day.key : ''; let g = G[G.length - 1]; if (!g || g.k !== k) G.push(g = { k, name: pcWhen(f), list: [] }); g.list.push(f); });
   const row = f => `<div class="pc-row" data-pc="${escH(f.key)}"><button type="button" class="pc-go" data-act="pcheck.go" data-v="${escH(f.key)}">${msi(PC_IC[f.k])}<span class="pc-t"><b>${PC_TITLE[f.k]}</b><small>${pcLine(f)}</small></span>${entGo({ size: 20 })}</button><button type="button" class="chip pc-ok" data-act="pcheck.ok" data-v="${escH(f.key)}">לאשר</button></div>`;
   sheet.innerHTML = `${fmHead(`${msi('checklist', { cls: 'msi-in' })} בדיקת התכנון`)}<p class="sh-hint">${tipText('plan.check')}</p>`
     + (L.length ? `<div class="pc-list">${G.map(g => `<h3 class="pc-day">${escH(g.name)}</h3>${g.list.map(row).join('')}`).join('')}</div>` : `<div class="callout pc-none">${msi('task_alt', { cls: 'msi-in' })} לא נמצא מה לתקן בתכנון.</div>`)
     + (st.ok.length ? `<button type="button" class="sh-secondary pc-hid" data-act="pcheck.hidden">${msi('visibility_off', { size: 18 })} ממצאים שאישרתי: ${st.ok.length}</button>` : '')
-    + `<div class="brow sheet-actions sheet-save-bar"><button type="button" class="btn-nav" data-act="win.done">✓ סיום</button></div>`;
+;
   showSheetBackdrop('openPlanCheck'); }
 const pcFind = k => planCheckOn() ? planCheckState().open.find(f => f.key === k) || null : null;
 // the day in the plan under the list: opened and brought into view

@@ -92,13 +92,14 @@ function mapMake(containerId, o) {
   if (!leafGate(el, o.again || (() => redrawSoon()))) return null; // 11.29.0 (launch-fast): the library may still be on its way - the screen (and its window) is drawn again once it is in
   { const old = document.getElementById(containerId + '-legend'); if (old) old.remove(); }
   if (o.legend) el.insertAdjacentHTML('afterend', `<div class="map-legend" id="${containerId}-legend">${o.legend}</div>`);
-  el.innerHTML = `<div id="${containerId}-leaflet" style="height:100%"></div>${locateMeButtonHTML(containerId)}${o.loading === false ? '' : `<div class="map-status" id="${containerId}-loading" hidden></div>`}`; // 7.1.0 (ש10): the one status line, shown when there is something to wait for
+  const pm = 'pm' in o ? o.pm : 'addHere' in o && inTrip() ? STATE.activeTrip : ''; // points-mark (Q5 b): a trip's map (the places', a day's, the route) and the memory map - the label of its places not on the map
+  el.innerHTML = `<div id="${containerId}-leaflet" style="height:100%"></div>${locateMeButtonHTML(containerId)}${o.loading === false ? '' : `<div class="map-status" id="${containerId}-loading" hidden></div>`}${pm ? pmFltHTML(pm) : ''}`; // 7.1.0 (ש10): the one status line, shown when there is something to wait for
   const restore = o.restore !== undefined ? o.restore : takeMapRestore(containerId); // 4.33.0: taken first, so the map is born where it was
   const map = mapTool(containerId + '-leaflet');
   if (restore) map.setView(restore.center, restore.zoom); else map.setView(o.center || curDest().meta.center, o.zoom || 13);
   if (o.register !== false) regMap(containerId, map);
   if (o.clusters) cluEnableFull(containerId);
-  if (o.addHere) map.on('contextmenu', e => openPlaceEditor({ coord: { lat: e.latlng.lat, lng: e.latlng.lng } }));
+  if (o.addHere) map.on('contextmenu', e => openPlaceEd({ coord: { lat: e.latlng.lat, lng: e.latlng.lng } }));
   if (o.track !== false) { trackMapView(map, containerId); if (o.restore === undefined) applyMapRestore(map, restore, containerId, o.card); }
   locateBridge(containerId, map); addSelfLocationMarker(map);
   const M = { id: containerId, el, map, restore, card: o.card, bounds: [], placed: 0 };

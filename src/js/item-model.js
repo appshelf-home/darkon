@@ -123,8 +123,11 @@ bundleHotelsIn();
 applyActiveTrip();
 persist();      // 1.8.1: first change not yet in a backup (0 = nothing new)
 
+// points-background: what runs after every change of the data that is not quiet, registered by its part (the points' pass) - so persist
+// never names it, and a part that only calls others stays out of the parts' cycle (arch.scc)
+const PERSIST_AFTER = [];
 function persist(quiet) { // the small-storage rows are saved together; which fields - from the registry. quiet (11.2.0): derived data the app kept on its own (a travel's path) - saved, nothing redrawn
-  if (!quiet) { dataChanged(); if (typeof gidLookSoon === 'function') gidLookSoon(); } // 5.1.0; 6.1.0: also the one draw; 11.23.0 (place-gid-2): a new place is looked up in the background at once
+  if (!quiet) { dataChanged(); if (typeof gidLookSoon === 'function') gidLookSoon(); try { PERSIST_AFTER.forEach(f => f()); } catch (e) {} } // 5.1.0; 6.1.0: also the one draw; 11.23.0 (place-gid-2): a new place is looked up in the background at once
   stashActive(); if (STATE.activeTrip && !tripWritable(STATE.activeTrip)) loadPersonal(STATE.activeTrip); // item 9: a closed trip's mirror shows its data, never a mark that was not written
   const toSave = { format: REG_FORMAT, app: APP_VERSION }; // 10.1.1: the version that saved (the old-copy guard)
   [...REG, ...REG_STATES].forEach(r => (r.where.blob || []).forEach(f => { toSave[f] = STATE[f]; }));
@@ -180,7 +183,7 @@ async function saveBackupFile(parts) {
 function applyRestore(backup, parts) {
   stashActive(); // once: a row restored later must not be overwritten by the open trip's marks
   parts.forEach(k => { const d = backup.parts[k]; if (!d || !PART_BY[k]) return; PART_BY[k].rows.forEach(r => rowIn(r, recRestoreIn(r, d[r]))); }); // prev-recs (Q11): the summaries joined, not replaced
-  ensureEditsShape(); renderLegend();
+  ensureEditsShape(); renderLegend(); Object.values(STATE.trips).forEach(tripVersionUp); // harness-gaps (2): an older backup's trips get their version
   if (!STATE.trips[STATE.activeTrip] || STATE.trips[STATE.activeTrip].archived) STATE.activeTrip = pickRelevantTrip(null);
   loadPersonal(STATE.activeTrip); applyActiveTrip(); syncFlightsToPlan(); updateHeader();
   persist();

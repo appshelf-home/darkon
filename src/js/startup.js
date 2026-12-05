@@ -138,9 +138,7 @@ act('theme.next', () => {
 });
 applyTheme();
 
-if (MAP_AVAILABLE) {
-  setTimeout(() => { ensureGeocoded(POINTS); }, 3000);
-}
+// points-background (Q7): the open trip's lookup at the opening is the one background pass's now - it starts itself (js/points-pass.js)
 
 act('search.toggle', () => {
   const wrap = document.getElementById('searchWrap');

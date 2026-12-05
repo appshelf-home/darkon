@@ -29,7 +29,7 @@ function tripStateLine(t, inCard) {
 // ending yesterday asks, one ending today does not; no dates, an existing trip and a trip received closed never ask. The row: the words with
 // the dates (the one date formatter) and the form blocks' one exclusive choice (fmChips: three options draw as segmented buttons), in the
 // warning callout - never a pop-up. The choice writes nothing (the draft keeps it in its view, the editor in its form); the save does.
-const PAST_CHOICES = [['now', 'לסגור עכשיו'], ['later', 'לסגור אחר כך'], ['dates', 'יש טעות בתאריכים']];
+const PAST_CHOICES = [['now', 'לסגור עכשיו'], ['later', 'לסגור אחר כך'], ['dates', 'יש טעות בתאריכים', 'טעות בתאריכים']]; // fold-choice: the third's short name ([k, label, short], 11.67.1) - the row folds on fewer phones
 function datesPassed(start, end) { return isIso(start) && isIso(end) && end >= start && end < tmTodayOf(null); }
 // past-dates-fix (11.81.1; decisions 2026-12-01 · Review of night chain steps 1-2, Q1 item 1): the one rule for "a dated item outside the
 // trip's days" - only a trip with fixed dates (real, not day numbers); a travel by its date, a program line by its date, a hotel by its nights
@@ -44,7 +44,7 @@ function datesOutside(t, o) { const S = o ? o.S : t && t.start, E = o ? o.E : t 
   return out; }
 // o: { act } (the draft: its own action, no form) or { on } (the editor: the form's reaction)
 function pastRowHTML(F, start, end, v, o) {
-  return `<div class="callout warn past-row" id="pastRow"><p class="past-t">${msi('history', { size: 18 })} <span>התאריכים של הטיול הזה כבר עברו <span class="past-d">(${tmFmt('range', [start, end], { year: true })})</span></span></p>${fmChips(F, 'past', { value: v || '', options: PAST_CHOICES, ...o })}</div>`; }
+  return `<div class="callout warn past-row" id="pastRow"><p class="past-t">${msi('history', { size: 18 })} <span>התאריכים של הטיול הזה כבר עברו <span class="past-d">(${tmFmt('range', [start, end], { year: true })})</span></span></p>${fmChips(F, 'past', { value: v || '', options: PAST_CHOICES, title: 'התאריכים של הטיול כבר עברו', ...o })}</div>`; }
 // what the save says while the choice is missing (or the dates are still to fix) - the draft's dock and the editor's save row alike; the draft fixes them in its round (past-dates-fix)
 function pastNeedText(v, draft) { return v === 'dates' ? (draft ? `מתקנים את התאריכים ${TX.claude.round.inName} עם ${AI}, או בוחרים לסגור עכשיו או אחר כך` : 'מתקנים את התאריכים, או בוחרים לסגור עכשיו או אחר כך') : 'התאריכים כבר עברו: בוחרים למעלה מה לעשות עם הטיול'; }
 // after the save: "now" opens the guided closing at once (the trips screen under it, as from the label "מחכה לסגירה ›"); "later" leaves the trip open
@@ -69,8 +69,8 @@ function touchedIds(td, t) {
   return s;
 }
 function snapPlace(q) {
-  const out = {}; ['id', 'name', 'dest', 'layer', 'layer_name', 'color', 'icon', 'description', 'address', 'manualCoord', 'region', 'key', 'price', 'reservation', 'transit', 'status', 'statusNote', 'src', 'tripOnly', 'userAdded', 'gid'].forEach(k => { if (q[k] != null && q[k] !== '') out[k] = JSON.parse(JSON.stringify(q[k])); });
-  const c = q.manualCoord || (q.address && GEOCODE_CACHE[q.address]); if (c && isFinite(c.lat)) { out.coord = { lat: c.lat, lng: c.lng }; const el = knownElev(c); if (el != null) out.elev = el; } // 4.30.0: height for the memento
+  const out = {}; ['id', 'name', 'dest', 'layer', 'layer_name', 'color', 'icon', 'description', 'address', 'manualCoord', 'region', 'key', 'price', 'reservation', 'transit', 'status', 'statusNote', 'src', 'tripOnly', 'userAdded', 'gid', 'altNames'].forEach(k => { if (q[k] != null && q[k] !== '') out[k] = JSON.parse(JSON.stringify(q[k])); });
+  const c = q.manualCoord || (q.address && GEOCODE_CACHE[q.address]); if (c && isFinite(c.lat)) { out.coord = { lat: c.lat, lng: c.lng }; if (!q.manualCoord && c.how) out.how = c.how; /* points-names: how the lookup found it */ const el = knownElev(c); if (el != null) out.elev = el; } // 4.30.0: height for the memento
   return out;
 }
 function buildTripSnapshot(id) {
@@ -98,20 +98,24 @@ function archiveTrip(id, reason, opts) {
   memoryTrip = id; closeSheet(); goTab(reason === 'cancelled' ? 'trips' : 'memory');
   showUndoToast(`${reason === 'cancelled' ? 'הטיול סומן כבוטל ועבר לזיכרונות' : 'הטיול נסגר ועבר לזיכרונות'}: ${t.name}`);
 }
-function reopenTrip(id) {
-  const t = STATE.trips[id]; if (!t || !t.archived) return;
-  archiveViewEnd();
-  const snap = t.archived.snap || {};
-  // a place that is no longer in its destination stays in the trip, from the snapshot
+// a memory's places that are no longer in their destination, as trip places (from its snapshot): what the reopening keeps in the trip, and
+// what a memory's file carries (ai-update-door: the update window of a memory sends the memory's places - buildTripFile)
+function snapGonePlaces(t) { const snap = (t.archived && t.archived.snap) || {}, id = t.id;
   const live = new Set(); tripDests(t).forEach(did => { const d = DESTS[did]; (d.places || []).forEach(p => live.add((d.idBase || 0) + p.id)); });
   Object.entries(STATE.edits.places).forEach(([k, e]) => { if (e.op === 'add') live.add(Number(k)); });
   (t.places || []).forEach(p => live.add(p.id));
-  const td = STATE.tripData[id] || {}, used = touchedIds(td, t); let kept = 0;
+  const td = STATE.tripData[id] || {}, used = touchedIds(td, t), out = [];
   (snap.places || []).forEach(p => { if (live.has(p.id) || !used.has(p.id)) return;
     const d = DESTS[p.dest] || DESTS[tripDests(t)[0]]; if (!d) return;
     const layer = (p.layer != null && (d.meta.layers || []).some(l => (d.idBase || 0) + l.id === p.layer)) ? p.layer - (d.idBase || 0) : (d.meta.layers[0] || {}).id;
     const q = { ...p, dest: d.id, layer }; delete q.layer_name; delete q.color; delete q.coord; delete q.tripOnly; if (!q.manualCoord && p.coord) q.manualCoord = p.coord;
-    t.places = (t.places || []).concat(q); kept++; });
+    out.push(q); });
+  return out; }
+function reopenTrip(id) {
+  const t = STATE.trips[id]; if (!t || !t.archived) return;
+  archiveViewEnd();
+  // a place that is no longer in its destination stays in the trip, from the snapshot
+  const gone = snapGonePlaces(t), kept = gone.length; if (kept) t.places = (t.places || []).concat(gone);
   // round12-fixes item 4 (decisions 2026-11-29 · After "פתיחה מחדש" the reopened trip becomes the open trip, Q1-Q3): from every door the
   // reopened trip becomes the open trip - also when another one, even in progress, was open - and the app lands by the opening screen's
   // rule (tripLanding, as a trip card's tap). One snackbar, one undo row: its "ביטול" brings the trip back to the memories and the
@@ -193,9 +197,12 @@ function exitDestView(silent) {
 }
 function destViewBarHTML() {
   if (!DEST_VIEW) return ''; const d = DESTS[DEST_VIEW.did];
-  return `<div class="ro-bar dv-bar">${msi('location_on')}<span class="bn-t"><b>יעד ${escH(d ? d.meta.name : '')}</b>${SEP}בלי טיול, בלי תאריכים</span><span class="ro-acts brow"><button type="button" class="ro-x" data-act="dview.exit" aria-label="סגירת היעד" title="סגירת היעד">${msi('close')}</button></span></div>`;
+  return `<div class="ro-bar dv-bar">${msi('location_on')}<span class="bn-t"><b>יעד ${escH(d ? d.meta.name : '')}</b>${SEP}בלי טיול, בלי תאריכים</span><span class="ro-acts brow"><button type="button" class="ro-reopen dv-ai" data-act="dview.ai" aria-label="עדכון היעד עם ${AI}" title="עדכון היעד עם ${AI}">${claudeH(TX.claude.improve.btn)}</button><button type="button" class="ro-x" data-act="dview.exit" aria-label="סגירת היעד" title="סגירת היעד">${msi('close')}</button></span></div>`;
 }
 act('dview.exit', () => exitDestView());
+// ai-update-door (Q2b): the destination's own screen offers no "שיתוף" (the view's actions are its strip), so the strip holds the update's door - the
+// destination's update window (its "למי" with "עדכון עם AI" chosen), as the destination's ⋯ under "יעדים בטלפון"
+act('dview.ai', () => { if (DEST_VIEW) viaGroup('management', 'openDestFile', DEST_VIEW.did, 'improve'); return 'quiet'; });
 function dvToast() { showToast('יעד בלי טיול: מועדפים, "היינו" ותוכנית שייכים לטיול'); }
 
 // ---- the trips screen ----
@@ -221,11 +228,11 @@ function tripNameAttr(t, color) { const th = tripTheme(t), c = color && /^#[0-9a
 function tripCardHTML(t) { // trip-cards (Q2, Q4, Q6): the one card - a cover with the label and the flags; the name ("פתוח" on the open trip), dates · destinations, and ✏️ 📤 ⋯ at the line's end; a tap anywhere else opens the trip (Q3)
   const st = tripState(t), act = t.id === STATE.activeTrip && !ARCHIVE_VIEW, nm = escH(String(t.name).split(' · ')[0]);
   return `<div class="card trip-card ent-card" data-ref="trip:${t.id}" data-tstate="${st}" data-act="trips.tc" data-tc="open"><div class="ent-cover">${tripCoverHTML(t.id)}${tripChipHTML(t)}<span class="ent-flags">${tripFlags(t)}</span></div>
-    <div class="ent-body"><div class="ent-tx"><h3><span${tripNameAttr(t, true)}>${nm}</span>${act ? ' <span class="badge tc-open">פתוח</span>' : ''}</h3><div class="sub">${sepTie(escH(tripDatesLine(t, { days: true })))}</div></div><div class="ent-acts brow tight"><button type="button" class="top-ic" data-act="trips.tc" data-tc="edit" aria-label="עריכה" title="עריכה">${msi('edit')}</button><button type="button" class="top-ic" data-act="trips.tc" data-tc="share" aria-label="שיתוף" title="שיתוף">${msi('share')}</button><button type="button" class="top-ic tc-more" data-act="trips.tc" data-tc="more" aria-label="כל הפעולות" title="כל הפעולות">${msi('more_horiz')}</button></div></div></div>`;
+    <div class="ent-body"><div class="ent-tx"><h3><span${tripNameAttr(t, true)}>${nm}</span>${act ? ' <span class="badge tc-open">פתוח</span>' : ''}</h3><div class="sub">${sepTie(escH(tripDatesLine(t, { days: true })))}</div></div><div class="ent-acts brow tight"><button type="button" class="top-ic" data-act="trips.tc" data-tc="edit" aria-label="עריכה" title="עריכה">${msi('edit')}</button><button type="button" class="top-ic" data-act="trips.tc" data-tc="share" aria-label="שיתוף" title="שיתוף">${msi('share')}</button><button type="button" class="top-ic tc-more" data-act="trips.tc" data-tc="more" aria-label="כל הפעולות" title="כל הפעולות">${msi('more_horiz')}</button></div></div>${pmLineHTML(t.id, 'pm-card')}</div>`;
 }
 function tripMemHTML(t) { // a past trip in "זיכרונות": a small cover card; a tap opens its memory screen, ⋯ in the cover's corner its other actions (trip-cards, Q7)
   const c = t.archived && t.archived.reason === 'cancelled';
-  return `<div class="card trip-card ent-mem t-wrap" data-ref="trip:${t.id}" data-tstate="archived" data-act="trips.tc" data-tc="memory"><span class="ent-th">${tripCoverHTML(t.id)}<button type="button" class="ent-mmore" data-act="trips.tc" data-tc="more" aria-label="כל הפעולות" title="כל הפעולות">${msi('more_horiz', { size: 20 })}</button></span><b>${escH(String(t.name).split(' · ')[0])}</b><small>${c ? 'בוטל' : t.end ? escH(tmFmt('year', t.end)) : ''}</small></div>`;
+  return `<div class="card trip-card ent-mem t-wrap" data-ref="trip:${t.id}" data-tstate="archived" data-act="trips.tc" data-tc="memory"><span class="ent-th">${tripCoverHTML(t.id)}<button type="button" class="ent-mmore" data-act="trips.tc" data-tc="more" aria-label="כל הפעולות" title="כל הפעולות">${msi('more_horiz', { size: 20 })}</button></span><b>${escH(String(t.name).split(' · ')[0])}</b><small>${c ? 'בוטל' : t.end ? escH(tmFmt('year', t.end)) : ''}</small>${pmLineHTML(t.id, 'pm-mini')}</div>`;
 }
 // trip-cards (Q7, amended by decisions 2026-11-26 · A destination's places without opening a trip, Q6-Q8): a destination's row - its own places
 // (not hidden or deleted) and the date of its last update or edit (the file's arrival `at`, or the latest of my edits of its places and layers)
@@ -269,7 +276,7 @@ function renderTripsScreen(noActive) { const ctl = ctlNS('trips');
     ${arch.length || cvHasAny() ? entHead('photo_album', 'זיכרונות', arch.length, `<div class="ent-memline">${cvLineG() + (arch.length ? ppLineHTML(msi('chevron_right', { cls: 'ent-go' })) : '')}</div>`) + (arch.length ? tripMemsHTML(arch, true) : '') : ''}
     <div class="accordion ent-acc">${accHTML('tr-dests', `${msi('public', { size: 22 })}יעדים בטלפון${SEP}${dests.length} ${tipI('trips.dests', true)}`, `<div class="card ent-dests">${dests.map(destRow).join('')}<div class="ent-dend"><button type="button" class="btn-outline" id="newDestBtn" data-act="trips.newDestBtn">${msi('add', { size: 18 })}יעד חדש</button></div></div>`, !all.length)}</div>
     ${nTrash ? `<button type="button" class="ent-trash t-wrap" id="tripsTrash" data-act="trips.tripsTrash">${msi('delete', { size: 22 })}<span class="ent-rt"><b>סל המחזור</b><small>${nTrash === 1 ? 'אחד שנמחק' : nTrash + ' שנמחקו'}${SEP}30 יום</small></span>${msi('chevron_right', { cls: 'ent-go' })}</button>` : ''}`;
-  ctl.newTripBtn = () => { if (!Object.keys(DESTS).filter(k => !DESTS[k].ghost).length) { showToast('קודם צריך יעד: ייבוא מקובץ, "לבנות עם ' + AI + '" או "＋ יעד חדש"'); return; } openTripEditor(null); };
+  ctl.newTripBtn = () => { if (!Object.keys(DESTS).filter(k => !DESTS[k].ghost).length) { showToast('קודם צריך יעד: ייבוא מקובץ, "לבנות עם ' + AI + '" או "＋ יעד חדש"'); return; } openTripEd(null); };
   ctl.newDestBtn = () => openNewDestChoice();
   ctl.tc = (b, c) => b.dataset.tc === 'label' ? 'quiet' : b.dataset.tc === 'more' ? openTripActions(c.ref.id) : runTripAction(c.ref.id, b.dataset.tc); // 7.2.0 (פ3): the trip is on its card; trip-cards: the card's own tap is 'open'
   ctl.dview = b => openDestView(b.dataset.dv); // destination-view (Q6): a tap on the destination opens its view
@@ -321,6 +328,7 @@ function openTripActions(id) { const ctl = {}; layerNote(openTripActions, argume
     acts.push(['layers', '🎨 שכבות']); // 5.14.0 (ד1): out of the chip row
     if (MAP_AVAILABLE) acts.push(['offmap', '📥 מפות לשימוש בלי רשת']); } // 4.39.0
   acts.push(['clone', '⧉ טיול חדש על בסיסו'], ['delete', SY.del + ' מחיקה', 'לסל, 30 יום']);
+  acts.splice(1, 0, ['ai', claudeH(TX.claude.improve.trip.title), 'השלמה ותיקון של המקומות והמידע']); // ai-update-door (decisions 2026-12-02 · A direct door to the AI update, Q2a): right after the first action, in every state - the update window directly, not through "שיתוף"
   sheet.innerHTML = `${fmHead(nameB(t.name), 'taClose')}<p class="sh-hint">${tripStateLine(t)}</p>
     ${taListHTML({ act: 'tripActs.ta' }, acts.map(([k, l, sub]) => [k, l, sub || null, k === 'delete' ? 'ta-del' : '']))}`;
   
@@ -350,13 +358,14 @@ function runTripAction(id, k) {
   if (!STATE.trips[id]) return;
   if (k === 'timeline') viaGroup('memories', 'openTlImport', id); // 11.9.0
   else if (k === 'memory') { memoryTrip = id; goTab('memory'); } else if (k === 'view') enterArchiveView(id); else if (k === 'reopen') reopenTrip(id);
-  else if (k === 'open') switchTrip(id, false, tripLanding); /* trip-cards (Q3, Q5): it becomes the open trip and lands by the opening screen's rule */ else if (k === 'edit') openTripEditor(id); else if (k === 'close') viaGroup('memories', 'closeTripStart', id);
+  else if (k === 'open') switchTrip(id, false, tripLanding); /* trip-cards (Q3, Q5): it becomes the open trip and lands by the opening screen's rule */ else if (k === 'edit') openTripEd(id); else if (k === 'close') viaGroup('memories', 'closeTripStart', id);
   else if (k === 'plan') { if (id !== STATE.activeTrip) switchTrip(id); goTab('itinerary'); } // 4.48.0: was 'plan', which no screen answers
   else if (k === 'send') viaGroup('management', 'openTripFile', id); // 8.0.0 (ק6): a window, no jump to the trips screen
+  else if (k === 'ai') viaGroup('management', 'openTripFile', id, 'improve'); // ai-update-door (Q2a): the trip's ⋯ - the share window with "עדכון עם AI" chosen, as the destination's row
   else if (k === 'offmap') setTimeout(() => viaGroup('special-maps', 'openOffMaps', id), 60);
   else if (k === 'layers') { if (id !== STATE.activeTrip) switchTrip(id); setTimeout(() => viaGroup('editors', 'openLayersSheet'), 60); }
   else if (k === 'share') openShareChoice(id);
-  else if (k === 'clone') openTripEditor(null, { base: id }); else if (k === 'recommend') groupWait('memories', () => viaGroup('pages', 'openRecommend', id));
+  else if (k === 'clone') openTripEd(null, { base: id }); else if (k === 'recommend') groupWait('memories', () => viaGroup('pages', 'openRecommend', id));
 }
 function deleteTripToTrash(id) {
   const t = STATE.trips[id], td = STATE.tripData[id], wasActive = STATE.activeTrip === id; if (!t) return;
@@ -384,3 +393,18 @@ function shiftTripDates(t, dl) {
   if (td && td.bookings) Object.values(td.bookings).forEach(b => { if (b.date) b.date = a(b.date); });
   if (t.id === STATE.activeTrip) loadPersonal(t.id);
 }
+// ---- the memories' old points checked once (points-names; decisions 2026-12-03 · Review of points-background, Q2; the register's row snapAgain) ----
+// A memory's snapshot point (archived.snap: its places and key places) with no file's or hand's point of its own came from the address cache
+// (snapPlace and ptSnapSync write only that one; a point set by hand is the place's manualCoord, kept as it is) - and from the old lookup when
+// it carries no `how` (both write it since points-names). Each is checked once by the lookup's rules with the memory's own chain (ptWhere):
+// the address's checked answer when the cache has one (pointsAgain's), else asked (geocodeAddress, kept in the cache as pointsAgain keeps it).
+// A sure answer at another point replaces it (the old lookup's point is the less sure of the two); the same point keeps it; "not found" leaves it and marks it doubtful
+// (doubt - the list of places to check, places-that-stand-out.md); each keeps its how. A place with no address, a place I added, a quiet one,
+// a file's or a hand's point - never touched. The changes are one undo row with one message; no answer - asked again at the next opening.
+// The check itself is the AI group's (snapAgain, points-list.js - the main script's room): brought only when a memory holds such a point.
+// Here, beside snapPlace that writes a memory's points, and not in points-pass.js: this part already calls the AI group by name (t1160).
+const snapOld = p => !!p && !!p.address && !p.manualCoord && !p.userAdded && !p.quiet && !p.how && llOk(p.coord);
+migRun('snapAgain', () => { setTimeout(() => { if (regRead('upkeep').snapAgain || !MAP_AVAILABLE || OLD_COPY) return;
+  const any = Object.values(STATE.trips || {}).some(t => { const s = t && t.archived && t.archived.snap; return s && [].concat(s.places || [], s.keys || []).some(snapOld); });
+  if (!any) { regWrite('upkeep', { ...regRead('upkeep'), snapAgain: APP_VERSION }); return; } // nothing to check: no group brought
+  viaGroup('ai', 'snapAgainRun'); }, 8000); }); // after the opening's own lookups and pointsAgain have started

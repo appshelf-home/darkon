@@ -71,7 +71,7 @@ function drawAddPlace() {
     return miniCardHTML(it, { openAct: 'addPlace.open', pick: here ? `<span class="ap-in">${msi('check', { size: 16 })} ביום</span>` : `<button type="button" class="ap-add" data-act="addPlace.add" aria-label="${other ? 'הוספה ליום עוד פעם' : 'הוספה ליום'}" title="${other ? 'הוספה ליום עוד פעם' : 'הוספה ליום'}">${msi(other ? 'library_add' : 'add', { size: 20 })}</button>`, extra: sub }); /* final-review-fixes: sub is markup (line icons); its one data part, the day's label, is escaped above */ }).join('');
   if (q) markSearch(box, a.q);
 }
-act('addPlace.new', () => { const a = _addPl; openPlaceEditor({ afterSave: { day: a.day, slot: a.slot } }); });
+act('addPlace.new', () => { const a = _addPl; openPlaceEd({ afterSave: { day: a.day, slot: a.slot } }); });
 act('addPlace.tab', c => { _addPl.tab = c.el.dataset.aptab; drawAddPlace(); return 'quiet'; });
 act('addPlace.add', c => { const a = _addPl, x = c.ref && c.ref.obj, p = x && x.place; if (!p) return; addPlaceToDay(a.day, a.slot, p); drawAddPlace(); return 'screen'; });
 act('addPlace.open', c => { const a = _addPl, x = c.ref && c.ref.obj, p = x && x.place; if (p) { _sheetReturn = () => openAddPlaceSheetKeep(a); openPlaceSheet(p); } }); // 5.3.0

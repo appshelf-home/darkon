@@ -278,7 +278,7 @@ act('travel.toPlace', c => { const F = fmOf(c.el); if (!F) return; const { cur, 
   const time = isHM(f.depart) ? { start: f.depart, end: !(Number(f.arriveDay) || 0) && isHM(f.arrive) && f.arrive > f.depart ? f.arrive : '' } : null, loc = f.toLoc, msg = n => `הפך למקום: ${n}`;
   const grpTo = pidV => planChange(msg(name), () => { const ed = schedEdit(raw); ed.ch.kind = 'activity'; if (pidV != null) ed.ch.placeId = pidV; else delete ed.ch.placeId; if (!raw.title) ed.ch.title = name; });
   const mineOut = () => { t.travels = (t.travels || []).filter(x => x.id !== f.id); removeFlightFromPlan(f.id); };
-  if (loc && loc.pid == null && isFinite(loc.lat)) { closeSheet(); setTimeout(() => openPlaceEditor({ name, coord: { lat: +loc.lat, lng: +loc.lng }, tripOnly: true, noGuess: true,
+  if (loc && loc.pid == null && isFinite(loc.lat)) { closeSheet(); setTimeout(() => openPlaceEd({ name, coord: { lat: +loc.lat, lng: +loc.lng }, tripOnly: true, noGuess: true,
       afterSave: day ? { day, slot: time ? 'unassigned' : slot, time, tv: f.id } : null }), 60); return; } // form-keep-context: by the travel's id (tvToPlaceThen) - kept across Google Maps
   closeSheet();
   if (grp) { grpTo(loc && loc.pid != null ? loc.pid : null); return; }

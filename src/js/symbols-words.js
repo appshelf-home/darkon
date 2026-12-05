@@ -53,6 +53,7 @@ const TX = Object.freeze({
   note: 'הערה',                          // not פריט חופשי
   lodging: 'לינה',                       // also an apartment; "מלון" only when it is a hotel
   travel: 'נסיעה', travels: 'נסיעות',    // a flight is a kind of travel
+  noPoint: 'בלי מיקום', doubt: 'לבדיקה', offMapT: 'מקומות לא על המפה', // points-mark (Q5): a place's two marks and the one list's name
   visited: 'היינו',                      // the app speaks in plural; 10.2.0 (design-2): "היינו" replaces "ביקרנו" everywhere
   prevRecs: 'המלצות קודמות', visitedN: 'ביקרו', // prev-recs (Q10): the anonymous summary of others' visits and ratings - "ביקרו N" (others, not us)
   actFailed: 'משהו השתבש בפעולה, נסו שוב',   // 6.1.0: an action that failed (the rest of the app goes on)

@@ -14,6 +14,11 @@ Another version, or none: the build refuses and names the install command (as th
   zip_bytes(entries)    -> a ZIP's bytes: (name, data) in the order given; a name ending in '/' is a stored folder, every other entry
                            is deflated here; one fixed time (ZIP_TIME) on every entry; laid out as Python's zipfile lays it out
 Only the CRC (zlib.crc32, the same number in every library) comes from Python's zlib.
+
+  ensure_npm_tools(tools, {name: version}) -> the build's npm tools (esbuild and pako) installed together in the tools folder: one
+                           `npm i --no-save` naming every one at its fixed version when any is missing or another version, then each
+                           checked; refuses (NpmToolsMissing) naming what is still missing (task npm-tools-together: `npm i --no-save`
+                           of one package removes another installed the same way, so the build lost pako, or esbuild, to the other's install)
 """
 import json, os, struct, subprocess, sys, tempfile, zlib
 
@@ -94,6 +99,37 @@ def zip_bytes(entries, date_time=ZIP_TIME):
         cdir += struct.pack('<4s4B4HL2L5HLL', b'PK\x01\x02', 20, 3, 20, 0, flags, method, dostime, dosdate, crc, len(comp), len(b),
                             len(fn), 0, 0, 0, 0, attr, off) + fn
     return bytes(body + cdir + struct.pack('<4s4H2LH', b'PK\x05\x06', 0, 0, len(entries), len(entries), len(cdir), len(body), 0))
+
+
+# ---- npm-tools-together (decisions 2026-12-03 · Review of `testmarks-kept`): every install into the tools folder names the build's npm
+# tools together. npm 7+ removes from node_modules a package its package.json does not list, so `npm i --no-save esbuild@…` drops a pako
+# installed the same way (and the reverse); one install naming both keeps both. Callers: shared/site/release_zip.py (before the build of a
+# version's commit) and darkon's tests/build.py (esbuild missing). The versions come from their one places (build.py ESBUILD_VERSION,
+# PAKO_VERSION here); `npm` is looked up on PATH (the test fakes it).
+class NpmToolsMissing(Exception):
+    pass
+
+
+def npm_tool_version(tools, name):
+    """the version of node_modules/<name> in the tools folder, None when it is not there"""
+    try: return json.load(open(os.path.join(tools, 'node_modules', name, 'package.json'), encoding='utf-8')).get('version')
+    except Exception: return None
+
+
+def ensure_npm_tools(tools, want):
+    """want: {package: version}. Any missing or another version -> one `npm i --prefix tools --no-save` naming all of them; then every
+    one checked. -> the packages installed ([] when all were there); raises NpmToolsMissing naming what is missing or another version"""
+    want = {n: v for n, v in want.items() if v}
+    bad = [n for n, v in want.items() if npm_tool_version(tools, n) != v]
+    if not bad: return []
+    os.makedirs(tools, exist_ok=True)
+    r = subprocess.run(['npm', 'i', '--prefix', tools, '--silent', '--no-save'] + [f'{n}@{v}' for n, v in want.items()], capture_output=True, text=True)
+    left = [f'{n} {v} (found {npm_tool_version(tools, n) or "none"})' for n, v in want.items() if npm_tool_version(tools, n) != v]
+    if left:
+        raise NpmToolsMissing(f'the build\'s npm tools could not be installed into {tools}: ' + ', '.join(left)
+                              + f' - install them together: npm i --prefix {tools} ' + ' '.join(f'{n}@{v}' for n, v in want.items())
+                              + (f'\n{(r.stderr or r.stdout)[-500:]}' if r.returncode else ''))
+    return list(want)
 
 
 if __name__ == '__main__':  # python3 compress.py --check: the pinned pako is there (exit 0) or the install line (exit 1)

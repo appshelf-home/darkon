@@ -44,6 +44,8 @@ const TIPS = Object.freeze({
   'ride.est': 'משוער: קו ישר בין שני הקצוות של כל נסיעה ברשימת הנסיעות. ייבוא מציר הזמן של גוגל נותן את המרחק האמיתי',
   'ride.mixed': 'חלק מציר הזמן של גוגל, וימים שאין בו - משוער לפי הנסיעות (קו ישר)',
   'tl.again': 'לייבא שוב את הקובץ כדי לראות הליכה ונסיעה', // tl-paths (Q5): a trip imported before 11.48.0 - its paths have no walk and ride
+  'pm.doubt': 'לבדיקה: נמצא רחוק מהנקודה שבקובץ, או באותה נקודה כמו מקומות אחרים. "לאשר" כשהוא נכון, או לתקן.', // points-mark (Q5): the one list's ⓘ
+  'pts.bg': 'החיפוש נמשך כשהאפליקציה פתוחה, וממשיך מאיפה שעצר', // points-background (decisions 2026-12-02 · Points that find themselves, Q7): the ring's explanation
   'trips.ended': { t: 'סגירה: עוברים בקצרה על איפה היינו, איך היה ורגעי השיא, והטיול עובר לזיכרונות.', more: 'closing' },
   'trips.dests': { t: 'מוחקים יעד רק כשאף טיול פתוח לא משתמש בו.', more: 'trips' }, // 10.14.0 (guide diet, batch 1): what a destination is lives in the guide's lead
   // ✳ buttons - what goes out and what comes back (batch 1.3, 10.2, 11.4)

@@ -84,7 +84,7 @@ function discMenu(b, hostId) { if (!hostId) return false; const walk = typeof wa
   const m = document.createElement('div'), net = svcNetDown(); m.className = 'ly-menu disc-menu'; m.setAttribute('role', 'menu');
   m.innerHTML = `<button type="button" role="menuitem" data-act="disc.here">${msi('auto_stories', { cls: 'ly-ic' })}<span class="ly-t"><b>מה יש כאן</b><small>באזור שעל המפה</small></span></button>`
     + (walk ? `<button type="button" role="menuitem" data-act="walk.menu">${msi('hiking', { cls: 'ly-ic' })}<span class="ly-t"><b>מה במרחק הליכה</b><small>${net ? 'צריך רשת' : 'נוגעים בנקודה במפה'}</small></span></button>` : '') + along;
-  host.appendChild(m); mapCtl(m); setTimeout(() => touchAny('down', function off(ev) { if (!m.contains(ev.target) && !b.contains(ev.target)) { m.remove(); touchAny('down', off, false); } }), 0); return true; }
+  host.appendChild(m); mapCtl(m); popFit(m); setTimeout(() => touchAny('down', function off(ev) { if (!m.contains(ev.target) && !b.contains(ev.target)) { m.remove(); touchAny('down', off, false); } }), 0); return true; }
 act('disc.here', c => { const m = c.el.closest('.disc-menu'), h = m.parentElement; m.remove(); const hostId = Object.keys(DISC_MAPS).find(k => DISC_MAPS[k].host === h);
   Object.values(DISC_MAPS).forEach(x => { x.along = null; }); discSet(true);
   if (hostId && !discCovered(hostId)) discSearch(hostId); else showToast('מה יש כאן: מוצג מה שנשמר. "חיפוש באזור הזה" מעדכן.'); return 'quiet'; });
@@ -205,7 +205,7 @@ function discAdd(it, aft) { // aft (along-drive): from a drive's "לאורך ה�
   const same = ty ? ofType(ty) : [], clear = same.length === 1 || (same.length > 1 && same[0].dest !== same[1].dest) ? same[0] : null;
   const maybe = clear ? [] : (same.length ? same : [].concat(ofType('attractions').slice(0, 1), ofType('nature').slice(0, 1), ofType('food').slice(0, 1))).slice(0, 3).map(l => l.id);
   const desc = it.extract || it.desc || '';
-  openPlaceEditor({ name: it.title, coord: { lat: +it.lat.toFixed(6), lng: +it.lng.toFixed(6) }, desc, layer: clear ? clear.id : null, noGuess: true, maybe, ...(aft ? { afterSave: aft } : {}),
+  openPlaceEd({ name: it.title, coord: { lat: +it.lat.toFixed(6), lng: +it.lng.toFixed(6) }, desc, layer: clear ? clear.id : null, noGuess: true, maybe, ...(aft ? { afterSave: aft } : {}),
     src: { type: it.src === 'wiki' ? 'wikipedia' : 'osm', key: it.k, url: it.url || it.osmUrl || '', dh: textHash(desc) } });
 }
 act('disc.row', c => { const t = layerTop(), r = t.discRows[+c.v], hostId = t.discHost, st = DISC_MAPS[hostId]; closeSheet();
@@ -235,7 +235,7 @@ function draftAddFromDisc(it) {
   if (!ts.length) { showToast('אין בטיוטה יעד שאפשר להוסיף אליו'); return; }
   const dist = t => { const c = t.dp && t.dp.meta && t.dp.meta.center; return c ? distanceKm({ lat: c[0], lng: c[1] }, it) : 1e9; };
   const near = ts.slice().sort((a, b) => dist(a) - dist(b))[0], desc = it.extract || it.desc || '';
-  openPlaceEditor({ draftAdd: { name: it.title, manualCoord: { lat: +(+it.lat).toFixed(6), lng: +(+it.lng).toFixed(6) }, coordSource: it.src === 'wiki' ? 'Wikipedia' : 'OpenStreetMap', description: desc, dest: near.id, ty: discType(it),
+  openPlaceEd({ draftAdd: { name: it.title, manualCoord: { lat: +(+it.lat).toFixed(6), lng: +(+it.lng).toFixed(6) }, coordSource: it.src === 'wiki' ? 'Wikipedia' : 'OpenStreetMap', description: desc, dest: near.id, ty: discType(it),
     src: { type: it.src === 'wiki' ? 'wikipedia' : 'osm', key: it.k, url: it.url || it.osmUrl || '', dh: textHash(desc) } } });
 }
 

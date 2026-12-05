@@ -218,8 +218,8 @@
     "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest last - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
     "side": "management",
     "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)",
-    "ceiling": 83000,
-    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark"
+    "ceiling": 84700,
+    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark. Raised 83,000 -> 83,700 under the standing rule: decisions/2026-12-05-plan-check-fixes-room.md#Q1 (plan-check-fixes); 83,700 -> 84,200 under the standing rule: decisions/2026-12-05-replay-lines-room.md#Q1 (replay-lines); 84,200 -> 84,700 under the standing rule: decisions/2026-12-05-ai-update-door-room.md#Q1 (ai-update-door)"
    },
    {
     "path": "js/copyright-visibility.js",
@@ -233,7 +233,12 @@
    },
    {
     "path": "js/services.js",
-    "about": "EXTERNAL SERVICES - the one client for every request to the outside, the registry of services",
+    "about": "EXTERNAL SERVICES - the registry: every provider (rate, hosts, terms, credits) and every service (its providers, memory, expiry, status) the one client serves",
+    "side": "main"
+   },
+   {
+    "path": "js/services-client.js",
+    "about": "EXTERNAL SERVICES, continued: the one client - its state, no network, the queue per provider (svcAsk), memories, the \"X מתוך Y\" line, the explanations, credits, tile addresses, a page's own loader, libraries - split from services.js",
     "side": "main"
    },
    {
@@ -393,8 +398,8 @@
    },
    {
     "path": "js/place-editor.js",
-    "about": "PLACE EDITOR",
-    "side": "main"
+    "about": "PLACE EDITOR - adding or editing a place, hiding it with a reason (the editors group since main-room, 11.89.2: parseMapsLink, srcLinkText and fmSwap stay in the main script)",
+    "side": "editors"
    },
    {
     "path": "js/place-search.js",
@@ -403,7 +408,7 @@
    },
    {
     "path": "js/place-where.js",
-    "about": "WHERE THE TRAVELLERS ARE (11.67.0, big-dest-search): one chain of clues for every search with a context - that night's lodging, the region's centre, the destination's centre, the whole country (placeWhere, whBox, the country step's fit); the one-time second lookup of places not found (geoAgain)",
+    "about": "WHERE THE TRAVELLERS ARE (11.67.0, big-dest-search): one chain of clues for every search with a context - that night's lodging, the region's centre, the destination's centre, the whole country (placeWhere, whBox, the country step's fit); the one-time second lookup of places not found (geoAgain; since 11.84.0 points-lookup: a point is right or none - geoLook, geoFit, pointsAgain)",
     "side": "main"
    },
    {
@@ -413,8 +418,8 @@
    },
    {
     "path": "js/trip-editor.js",
-    "about": "THE TRIP EDITOR - name, the three date modes, the destinations' rows and their days, the balance of dates and plan, where each old day goes (split from the trips screen in 11.38.1)",
-    "side": "main"
+    "about": "THE TRIP EDITOR - name, the three date modes, the destinations' rows and their days, the balance of dates and plan, where each old day goes (split from the trips screen in 11.38.1) (the editors group since main-room, 11.89.2: teSetDate stays in the main script, forms.js)",
+    "side": "editors"
    },
    {
     "path": "js/file-deliver.js",
@@ -783,7 +788,17 @@
    },
    {
     "path": "js/trip-picture.js",
-    "about": "THE TRIP PICTURE - candidates, my changes, layout, drawing, the route skeleton, the schematic data",
+    "about": "THE TRIP PICTURE - its model: kinds, levels and presets, candidates, my changes and their undo, the frame's blocks and numbers",
+    "side": "memories"
+   },
+   {
+    "path": "js/trip-picture-draw.js",
+    "about": "THE TRIP PICTURE: the picture itself - its layout and map box, the credit lines, the SVG, its points and the route skeleton - split from trip-picture.js",
+    "side": "memories"
+   },
+   {
+    "path": "js/trip-picture-bg.js",
+    "about": "THE TRIP PICTURE: its background for the whole map box (the schematic data, the map) and the illustrated version's pictures and credits - split from trip-picture.js",
     "side": "memories"
    },
    {
@@ -799,6 +814,11 @@
    {
     "path": "js/draft-round.js",
     "about": "DRAFT IMPROVEMENT ROUND WITH CLAUDE",
+    "side": "ai"
+   },
+   {
+    "path": "js/points-list.js",
+    "about": "THE ONE LIST OF PLACES NOT ON THE MAP (the AI group, points-mark): its rows by scope, the sheet by days, the fixes - \"לאשר\", search, pick on the map - \"העתקה\" and \"לתקן עם AI\"; the memories' old points checked once (snapAgain, points-names)",
     "side": "ai"
    },
    {
@@ -837,6 +857,11 @@
     "side": "main"
    },
    {
+    "path": "js/points-pass.js",
+    "about": "The one background lookup of places with no point (points-background): every trip, destination and memory in the passes' order, through the one queue behind a screen's request; a memory's snapshot keeps getting its points; the ring in the top bar and the end message",
+    "side": "main"
+   },
+   {
     "path": "js/startup.js",
     "about": "The page's last steps: the network badge, weekdays by date fields, the title button, offline and update (service worker), startup",
     "side": "main"
@@ -851,7 +876,7 @@
   "proposal": "The plan's windows loaded on demand: the schedule proposal's window, preview and apply (split from the AI group in diet-room - decisions 2026-11-26 · Review of `big-dest-search`, Q1); the plan check's list since plan-check (decisions 2026-12-01 · A check of a trip's plan, Q9)",
   "discoveries": "\"מה יש כאן\" and \"לאורך הדרך\": the search, the pins, the cards, the list (split from special-maps in diet-room, Q1 there)",
   "pages": "Pages for people: the packed map (map-pack.js) and its icon subset, the recommendations' page and the summary's window (diet-room, Q1 there: from the main script and memories)",
-  "editors": "The layer and destination editors and the destination's country and clock pickers (split from management in diet-room, Q1 there)",
+  "editors": "The trip, place, layer and destination editors and the destination's country and clock pickers (split from management in diet-room, Q1 there; the trip and place editors from the main script in main-room - decisions 2026-12-03 · Review of `points-mark`, Q1)",
   "door": "The file door's cleaning: ids, closed values with the time zones' list, references - at every file that comes in and once over the stored data when its rules change (diet-room: from the main script)"
  },
  "loaderNotLiteral": {
@@ -884,6 +909,7 @@
   "fonts/*.woff2.b64",
   "maplibre/*",
   "install.html",
-  "install-page.js"
+  "install-page.js",
+  "site-test/*"
  ]
 }

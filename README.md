@@ -8,7 +8,7 @@ A Hebrew trip app for the phone: plan a trip's places and days on a map, keep it
 ## What is here
 This repository holds only the app's source and what builds it. It is updated at each release of the app.
 - `src/` - the source as parts: `src/order.json` lists every part in build order, with a line on what it holds; `page.html` is the page's skeleton, `css/` the styles, `js/` the script (one shared scope, no modules), `content/` the guide and the version, `generated/` files written by the project's own tools (never edited by hand). `sw.js`, `manifest.json`, `_headers`, `terms.html`, `licenses.txt`, `fonts/` and the icons (`*.png.b64`) are served as they are; `netlify/` holds the site's server functions and `netlify.toml`.
-- `tools/build.py` - the build: joins the parts (`tools/split.py`), minifies the script and the style, and writes the site as a ZIP (`tools/testmarks.py` adds the test address's marked icons). Every gzip and ZIP entry goes through `tools/compress.py` (one pinned deflate, [pako](https://github.com/nodeca/pako) 2.1.0), so a build gives the same bytes on every machine.
+- `tools/build.py` - the build: joins the parts (`tools/split.py`), minifies the script and the style, and writes the site as a ZIP (it copies the test address's marked icons kept in `src/site-test/`; `tools/testmarks.py` checks their stamp and, with Pillow, draws them again: `write`). Every gzip and ZIP entry goes through `tools/compress.py` (one pinned deflate, [pako](https://github.com/nodeca/pako) 2.1.0), so a build gives the same bytes on every machine.
 
 ## Build
 Needs Python 3, Node.js, [esbuild](https://esbuild.github.io) 0.25, pako 2.1.0 exactly (any other version is refused) and, for the test address's icons, Pillow with the DejaVu Sans Bold font.

@@ -21,7 +21,7 @@ function closeTripStart(id) { const ctl = {}; layerNote(closeTripStart, argument
   ctl.cl = b => {
     const k = b.dataset.cl;
     if (k === 'x') { closeSheet(); return; }
-    if (k === 'edit') { closeSheet(); openTripEditor(id); return; }
+    if (k === 'edit') { closeSheet(); openTripEd(id); return; }
     if (k === 'cancel') { archiveTrip(id, 'cancelled'); return; }
     if (k === 'happened') { closeSheet(); openTlDates(id, true); return; } // B1: the dates window, then the regular closing flow
     if (k === 'short') { const e = sheet.querySelector('#clEnd').value; if (!e || e < t.start) { showToast('בוחרים יום בתוך הטיול'); return; }
@@ -90,7 +90,7 @@ function renderMemoryScreen() { const ctl = ctlNS('memory');
   const acts = `<div class="mem-acts brow fill">${t.archived ? `<button class="btn-nav" id="memView" data-act="memory.memView" data-v="${escH(id)}">${msi('menu_book', { size: 18 })} עיון מלא</button>` : ''}<button class="btn-outline" id="memClone" data-act="memory.memClone">${msi('content_copy', { size: 18 })} טיול על בסיסו</button></div>`;
   { const e = screenTop(), tools = e && e.tab === 'memory' && e.el.querySelector('.screen-tools');
     if (tools) tools.innerHTML = `<button type="button" class="top-ic" id="memShare" data-act="memory.memShare" aria-label="שיתוף" title="שיתוף">${msi('share')}</button><button type="button" class="top-ic" id="memMore" data-act="memory.memMore" aria-label="עוד פעולות" title="עוד פעולות">${msi('more_vert')}</button>`; }
-  let html = hero + acts + ppMemRowHTML(t, entGo()); // passport-book (Q3): "החותמות של הטיול בדרכון"; 5.15.0 (ד6): no "🖼️ זיכרון" title - the colored card says it
+  let html = hero + pmLineHTML(id, 'pm-top') + acts + ppMemRowHTML(t, entGo()); // points-mark (Q5 a): the line under the hero // passport-book (Q3): "החותמות של הטיול בדרכון"; 5.15.0 (ד6): no "🖼️ זיכרון" title - the colored card says it
   if (!cancelled) {
     if (typeof memorySection === 'function') html += memorySection(M, 'top');
     html += memMapBlockHTML(M); // 4.36.0: a live map
@@ -101,7 +101,7 @@ function renderMemoryScreen() { const ctl = ctlNS('memory');
   } else html += `<div class="callout">הטיול סומן כבוטל. התוכנית והסימונים שלו נשמרו, ו-${msi('undo', { cls: 'msi-in' })} פתיחה מחדש מחזירה אותו.</div>`;
   main.innerHTML = html;
   ctl.memView = el => enterArchiveView(el.dataset.v); // G139: the button carries its own trip
-  ctl.memClone = () => openTripEditor(null, { base: id });
+  ctl.memClone = () => openTripEd(null, { base: id });
   ctl.memShare = () => openShareChoice(id);
   ctl.memMore = () => openTripActions(id);
   
