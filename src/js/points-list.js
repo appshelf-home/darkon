@@ -5,7 +5,7 @@
 // the one list's rows by its scope: 'trip:<id>' (a trip's or a memory's places, by days), '*' (every trip, destination and memory - the ring,
 // settings), a destination's id (its "N בלי מיקום" line), 'p:<id>' (one place - its tag), 'draft' (the draft's places); fix - fixed here
 function pmList(sc) { const ro = !inTrip() || !!activeTripObj().archived, here = p => !ro && POINTS.some(q => q === p), m = /^(trip|p|close):(.+)$/.exec(sc || ''), off = rs => rs.map(x => ({ p: x.p, m: { k: x.fix ? 'miss' : 'wait', why: x.why }, d: x.g, fix: here(x.p) }));
-  if (sc === 'draft') return { t: 'הטיוטה', rows: (DRAFT ? draftOffMap(DRAFT) : []).map(x => ({ p: x.p, key: x.key, m: { k: x.fix ? 'miss' : 'wait', why: x.why } })).concat(DRAFT ? draftDoubt(DRAFT).map(x => ({ p: x.p, key: x.key, m: { k: 'doubt', why: geoFarWhy(x.p) || 'נמצא רחוק מהנקודה שבקובץ' } })) : []) };
+  if (sc === 'draft') return { t: 'הטיוטה', rows: (DRAFT ? draftOffMap(DRAFT) : []).map(x => ({ p: x.p, key: x.key, m: { k: x.fix ? 'miss' : 'wait', why: x.why } })).concat(DRAFT ? draftDoubt(DRAFT).map(x => ({ p: x.p, key: x.key, m: { k: 'doubt', why: geoFarWhy(x.p) || 'נמצא רחוק מהמיקום שבקובץ' } })) : []) };
   if (m && m[1] === 'p') { const p = POINTS.find(q => String(q.id) === m[2]), x = p && pmHere().get(p.id); return { t: p ? placeLabel(p) : '', rows: x ? [{ p, m: x, fix: here(p) }] : [] }; }
   if (m && m[1] === 'close') return { t: String((STATE.trips[m[2]] || {}).name || '').split(' · ')[0], rows: off(DIAG.rows ? DIAG.rows('trip:' + m[2]) : []) }; // the closing's "לתקן עכשיו": the places its memory keeps
   if (m) { const t = STATE.trips[m[2]], mem = pmSnap(m[2]) && !OLD_COPY ? m[2] : ''; // points-memory-fix: a memory's places are fixed here too, into its snapshot
@@ -92,7 +92,7 @@ function pmLinkHTML(p) { // the field by the form building blocks (fmArea - t820
   return `<div class="pm-link" data-v="${escH(String(p.id))}" hidden>${fmArea({ rows: 2, placeholder: 'הדביקו כאן קישור למקום מגוגל מפות', dir: 'auto' })}<button type="button" class="btn-nav" data-act="pm.link" data-v="${escH(String(p.id))}">קריאת הקישור</button><small class="ps-line"></small></div>`; }
 const pmLinked = p => !!(p && (gidOf(p) || (p.mapsUrl && !/\/maps\/search\//.test(p.mapsUrl)))); // a search link (an AI's "query=") names no place
 // the row's words: a place kept with its Google link and no point says so
-function pmWhy(x) { return !pmLinked(x.p) ? x.m.why : x.m.k === 'miss' ? 'מקושר לגוגל' + SEP + 'בלי נקודה' : x.m.why + SEP + 'מקושר לגוגל'; }
+function pmWhy(x) { return !pmLinked(x.p) ? x.m.why : x.m.k === 'miss' ? 'מקושר לגוגל' + SEP + 'בלי מיקום' : x.m.why + SEP + 'מקושר לגוגל'; }
 function pmSnapLink(s, me, lk) { [].concat(s.places || [], s.keys || []).filter(me).forEach(q => { q.mapsUrl = lk.url; if (lk.gid) q.gid = lk.gid; }); }
 function pmWhere(p) { try { return PML.mem ? ptWhere({ w: 'snap', t: STATE.trips[PML.mem], p }) : placeWhere({ ...p, t: activeTripObj() }); } catch (e) { return null; } }
 // -> null (no link), { own } (coordinates typed), else { name, lk: { url, gid }, found (a place of the open map) | view (where to look) }
@@ -111,7 +111,7 @@ act('pm.link', async c => { const p = pmPlace(c.v), box = document.querySelector
   if (r.own) pmSet(p, r.own, 'המיקום נקבע: ');
   else if (r.found) pmSet(p, r.found.coord, 'נמצא לפי הקישור: ', 0, r.lk);
   else if (r.at) pmSet(p, r.at, 'המיקום נקבע לפי הקישור: ', 0, r.lk);
-  else { if (r.view) PM_VIEW[p.id] = r.view; pmSet(p, null, 'הקישור נשמר, בלי נקודה: ', 0, r.lk); }
+  else { if (r.view) PM_VIEW[p.id] = r.view; pmSet(p, null, 'הקישור נשמר, בלי מיקום: ', 0, r.lk); }
   return 'quiet'; });
 // where the picker opens: the place's point; else the link's street or city; else its day's places (the context its lookup used - the other
 // places of its days with a sure point and that night's hotels), fitted; else its area (the night's hotel, its region), else the destination

@@ -2,7 +2,7 @@
 <!-- מחתימים דרכון · the terms and privacy page (task legal-page, 11.39.0; decisions 2026-11-21 · Review of the legal-review report, Q6-Q7, Q11).
      A page of the site outside the app (/terms), kept offline by the service worker. Its content meets every row of
      notes/legal-page/research.md (tests/t1137.py reads the table and finds each row's text here). Its own version and date are at the
-     bottom: a change of content raises them (1.3, task open-source: the code open under MIT, in "terms"; 1.6, task map-3d: OpenFreeMap and Mapterhorn serve the 3D map; 1.7, task private-names: the contact line narrowed to the reports - raised by the merge of 11.52.0; 1.8, task walk-time: FOSSGIS also gets a point for the walking rings; 1.9, task legal-credits-2: jsDelivr is no longer reached - the route pictures' borders are a file of the site; 1.10, task legal-privacy-2: "along the drive" sends a drive's road to Wikipedia and Overpass, a report's idea may be noted in the work list, others' names belong to their owners; 1.11, task access-statement: the accessibility statement, section "access", with its own date; 1.12, task limits-and-safety: FOSSGIS through the shared queue, the viewed tiles kept until their 200 MB; 1.13, task ride-no-home: "כל עוזר אחר" named "כל AI אחר" - wording only, the app's one name for an assistant). The contact address: appshelf.home@gmail.com (the owner, 21.11.2026; decisions Q7). A detail not yet given
+     bottom: a change of content raises them (1.3, task open-source: the code open under MIT, in "terms"; 1.6, task map-3d: OpenFreeMap and Mapterhorn serve the 3D map; 1.7, task private-names: the contact line narrowed to the reports - raised by the merge of 11.52.0; 1.8, task walk-time: FOSSGIS also gets a point for the walking rings; 1.9, task legal-credits-2: jsDelivr is no longer reached - the route pictures' borders are a file of the site; 1.10, task legal-privacy-2: "along the drive" sends a drive's road to Wikipedia and Overpass, a report's idea may be noted in the work list, others' names belong to their owners; 1.11, task access-statement: the accessibility statement, section "access", with its own date; 1.12, task limits-and-safety: FOSSGIS through the shared queue, the viewed tiles kept until their 200 MB; 1.13, task ride-no-home: "כל עוזר אחר" named "כל AI אחר" - wording only, the app's one name for an assistant; 1.14, task ai-origin-keep: the list of the AIs that built or changed a trip, kept on the phone and in the backup, sent to no AI, and named among a report's rows). The contact address: appshelf.home@gmail.com (the owner, 21.11.2026; decisions Q7). A detail not yet given
      would be a marked placeholder (data-placeholder) - shared/site/site_push.py refuses a page with one on the live site. -->
 <html lang="he" dir="rtl">
 <head>
@@ -56,6 +56,7 @@ bdi { unicode-bidi: isolate; }
   <h2>מה זו האפליקציה</h2>
   <p>"מחתימים דרכון" היא אפליקציה חינמית לתכנון טיולים, לשימוש בזמן הטיול ולזיכרונות ממנו. אין בה חשבון, הרשמה או התחברות, אין בה פרסומות, ולא מוכרים בה כלום. הדף הזה פתוח לכל אחד, בכתובת קבועה באתר של האפליקציה.</p>
   <p><b>הטיולים נשמרים רק בטלפון.</b> הטיולים, המקומות, התמונות, ההערות וההגדרות נשמרים בזיכרון של הדפדפן או של האפליקציה המותקנת בטלפון שלכם - לא אצלנו ולא בשרת אחר. גיבוי, קובץ טיול או תמונת טיול יוצאים מהטלפון רק כשאתם שולחים אותם בעצמכם, ולמי שאתם בוחרים.</p>
+  <p><b>איזה AI בנה או שינה טיול.</b> כשמאשרים קובץ שכתב AI (טיול או יעד חדש, סבב שיפור, עדכון, הצעת לו״ז או תמונת טיול), האפליקציה רושמת לטיול או ליעד את השם שה-AI חתם בו על הקובץ, מה הוא עשה, את התאריך ואת גרסת ההוראות שלפיהן כתב. הרשימה נשמרת רק בטלפון ובגיבוי, עוברת בקובץ "לטלפון אחר שלי" (ולחבר רק אם סימנתם), ולא נשלחת לאף AI. רואים אותה בהגדרות, ב"🩺 קבצים מ-AI".</p>
   <p><b>מה האפליקציה לא אוספת:</b> אין מעקב ואין כלי סטטיסטיקה או פרסום, אין עוגיות (cookies) שלנו, המיקום שלכם לא נאסף ולא נשמר אצלנו, ואנחנו לא מוכרים ולא מעבירים מידע לאף אחד. כדי לעבוד, האפליקציה כן פונה לשירותים חיצוניים, וגם משתמשת בממשקים של מפות Google (<bdi>Google Maps APIs</bdi>) - מה כל אחד מקבל כתוב <a href="#services">בהמשך</a>, אחד אחד.</p>
 </section>
 
@@ -131,7 +132,7 @@ bdi { unicode-bidi: isolate; }
   <h2>דיווח תקלה או רעיון</h2>
   <p>בחלון "דיווח תקלה או רעיון" (בתפריט ⋮) אפשר לשלוח לנו הודעה. <b>הכל רשות</b> - אין חובה חוקית למסור את הפרטים, ובלי לדווח האפליקציה עובדת בדיוק אותו דבר. בלי פרטי קשר לא נוכל לחזור אליכם.</p>
   <ul>
-    <li><b>מה נשלח:</b> מה שכתבתם וסוג הדיווח; תמונה, אם צירפתם; שם וטלפון או מייל ו"אפשר לחזור אליי", רק אם מילאתם (הם נשלחים רק עם הדיווח, ונזכרים בטלפון לפעם הבאה); וגם הפרטים הטכניים שמוצגים בחלון תחת "מה מצורף" - גרסת האפליקציה, המסך והחלון שהיו פתוחים, סוג המכשיר, המערכת והדפדפן, גודל המסך והטקסט, הזמן והרשת, עד 10 שגיאות אחרונות, ו"מזהה מכשיר": מספר אקראי שהאפליקציה בחרה, שמקבץ דיווחים מאותו טלפון ולא מזהה אתכם. הטיולים, המקומות והתמונות שלכם לא נשלחים.</li>
+    <li><b>מה נשלח:</b> מה שכתבתם וסוג הדיווח; תמונה, אם צירפתם; שם וטלפון או מייל ו"אפשר לחזור אליי", רק אם מילאתם (הם נשלחים רק עם הדיווח, ונזכרים בטלפון לפעם הבאה); וגם הפרטים הטכניים שמוצגים בחלון תחת "מה מצורף" - גרסת האפליקציה, המסך והחלון שהיו פתוחים, סוג המכשיר, המערכת והדפדפן, גודל המסך והטקסט, הזמן והרשת, עד 10 שגיאות אחרונות, בדיווח מתוך טיול או יעד גם אילו AI כתבו לו קבצים ומתי, ו"מזהה מכשיר": מספר אקראי שהאפליקציה בחרה, שמקבץ דיווחים מאותו טלפון ולא מזהה אתכם. הטיולים, המקומות והתמונות שלכם לא נשלחים.</li>
     <li><b>לשם מה:</b> רק כדי להבין את התקלה או את הרעיון, לתקן ולשפר את האפליקציה; פרטי הקשר - רק כדי לחזור אליכם אם ביקשתם.</li>
     <li><b>לאן ולמי:</b> הדיווח נשמר בשירות הטפסים של Netlify (Netlify Forms), שמארחת את האתר, ונשלח ממנו במייל אל האחראי (<a href="#contact">למטה</a>). Netlify ונותני השירות שלה (אחסון, סינון דואר זבל ושליחת מייל) נמצאים בארה"ב, ומטפלים בו רק בשבילנו. הוא לא מועבר לאף אחד אחר ולא נמכר. רעיון או תקלה מתוך דיווח עשויים להירשם, בלי פרטי הקשר, ברשימת העבודה של האפליקציה.</li>
     <li><b>כמה זמן:</b> דיווח נמחק (מ-Netlify ומהמייל) כשהטיפול בו נגמר, ולכל המאוחר שנה אחרי שנשלח.</li>
@@ -183,7 +184,7 @@ bdi { unicode-bidi: isolate; }
 </section>
 
 <footer data-stamp="f9d21e80174d">
-  <p>גרסת הדף <bdi>1.13</bdi> · <bdi>25.11.2026</bdi> · <a href="./">חזרה לאפליקציה</a></p>
+  <p>גרסת הדף <bdi>1.14</bdi> · <bdi>8.12.2026</bdi> · <a href="./">חזרה לאפליקציה</a></p>
 </footer>
 </main>
 </body>

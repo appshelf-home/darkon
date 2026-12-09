@@ -10,7 +10,9 @@
 var VDATE = '2001-01-01'; // a trip without dates has its days on "virtual" dates from here ("יום N")
 var TM_HOME = 'Asia/Jerusalem'; // home is always Israel
 var TM_WD = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-var _SIMULATED_DATE = new URLSearchParams(location.search).get('simulate'); // tests: ?simulate=YYYY-MM-DD moves "the moment"
+// tests: ?simulate=YYYY-MM-DD moves "the moment". security-rest (S10): read only on the test address and on a test harness's own host - never on
+// the live site or another published copy (a .netlify.app host that is not the test address, Claude's copy)
+var _SIMULATED_DATE = (location.hostname.startsWith(APP.testHost) || !/\.netlify\.app$|claude/.test(location.hostname)) ? new URLSearchParams(location.search).get('simulate') : null;
 // ---- ring 1: the moment, the calendar ----
 function tmNow() { // the one moment; ?simulate moves the date and keeps the phone's time of day
   const n = new Date(); if (!(_SIMULATED_DATE && /^\d{4}-\d{2}-\d{2}$/.test(_SIMULATED_DATE))) return n;

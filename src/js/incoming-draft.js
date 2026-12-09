@@ -2,7 +2,7 @@
 const SOURCE_LABEL = { share: 'שותף לאפליקציה', file: 'מקובץ', paste: 'מהדבקה', launch: 'נפתח מקובץ' };
 function startDraft(data, source) {
   const had = DRAFT && DRAFT.data ? draftTitle(DRAFT) : '';
-  draftPut({ at: Date.now(), source: source || 'file', data: JSON.parse(JSON.stringify(data)), off: {}, fix: {}, personal: true, add: [], addLayers: [] });
+  draftPut({ at: Date.now(), source: source || 'file', data: JSON.parse(JSON.stringify(data)), off: {}, fix: {}, personal: true, add: [], addLayers: [], ...(fileFromAI(data) ? { aiBuild: aiOriginOf(data, 'build') } : {}) }); // ai-origin-keep: the build's row, from the file that opened it (a round replaces the draft's data)
   draftItems(DRAFT).forEach(x => { if (x.dupOf && !x.locked) DRAFT.off[x.key] = 1; }); // 11.22.0 (Q9 (3)): a place already on the phone is not added
   draftViewPut({ sel: null, status: 'full' }); FILTER.draft = { srcs: new Set(), layers: new Set(), changed: false, notes: false };
   saveDraft(); closeSheet(); FP.q = ''; goTab('draft');
@@ -263,7 +263,7 @@ function approveDraft(note) {
   if (d.kind === 'destination') {
     const dp = d.destination;
     const r = M('installDestination')(dp); if (r === 'same') { draftPut(null); saveDraft(); goTab('trips'); showUndoToast(`היעד ${dp.meta.name} כבר בטלפון${SEP}הטיוטה נסגרה`); return; } // undo-history: the draft closed is a row
-    applyDraftToDest(D, dp); const hn = hotelsToTrips(Object.values(STATE.trips).filter(t => !t.archived && (t.segments || []).some(g => g.dest === dp.id))); // 9.3.0 (ס11)
+    applyDraftToDest(D, dp); aiLogAdd('dest:' + dp.id, draftAiRows(D)); const hn = hotelsToTrips(Object.values(STATE.trips).filter(t => !t.archived && (t.segments || []).some(g => g.dest === dp.id))); // 9.3.0 (ס11)
     draftPut(null); saveDraft(); persist(); archiveViewEnd(); applyActiveTrip(); activeTab = hasTrip() ? 'trips' : 'info'; render(); // archive-redraw: the approval leads to the trips screen - it ends an archive view itself (the draw no longer does)
     showUndoToast(`נוסף יעד: ${dp.meta.name}${tail ? ' (' + tail + ')' : ''}${hotelsMovedText(hn)}`);
     // 4.47.2: a destination no trip goes to yet - ask right away whether to make one (a file can bring a destination without a trip)
@@ -274,7 +274,9 @@ function approveDraft(note) {
 }
 // a trip draft goes in (its approval, or as the base of a new trip - trip-base-plus): the trip as approved, the destinations with the draft's
 // fixes and additions, the draft closed
-function draftTripIn(D, personal, tail, opt) { const data = { ...D.data, trip: draftedTrip(D), personal };
+// ai-origin-keep (Q1): an AI's draft approved - its row (build) and the rounds' rows it took in on the way (draft.aiRounds, mergeRound); a draft given up leaves none
+function draftAiRows(D) { return [D.aiBuild || (!D.roundN && aiOriginOf(D.data, 'build'))].concat(D.aiRounds || []).filter(Boolean); }
+function draftTripIn(D, personal, tail, opt) { const data = { ...D.data, trip: draftedTrip(D), personal }; opt = { ...(opt || {}), aiRows: draftAiRows(D) };
   const newDests = draftNewDests(D), oldIds = draftOldDests(D).map(dp => dp.id);
   draftPut(null); saveDraft();
   groupFn('management', 'importTripNow')(data, 'new', () => { newDests.forEach(dp => applyDraftToDest(D, dp)); oldIds.forEach(id => applyDraftAdds(D, id)); }, tail, opt); }
@@ -294,7 +296,8 @@ function draftBaseIn(at, make) {
   const D = DRAFT; if (!D || D.at !== at) { showToast('הטיוטה כבר לא פתוחה'); return; } const d = D.data, ai = !!fileFromAI(d);
   const off = draftItems(D).filter(x => D.off[x.key] && !x.added).length;
   // the plan comes whatever "לצרף גם" says - the new trip takes the plan, never the marks (teCopyBase)
-  draftTripIn(D, d.personal || null, off ? `${off} הורדו` : '', { asBase: (bt, btd, tail) => make(bt, btd, ai, tail) });
+  const aiRows = draftAiRows(D); // ai-origin-keep: the new trip built on an AI's draft takes its rows
+  draftTripIn(D, d.personal || null, off ? `${off} הורדו` : '', { asBase: (bt, btd, tail) => make(bt, btd, ai ? aiRows : false, tail) });
 }
 // ---- the draft's row: a proposal that came with a new trip (Q9) - information only, with its ⓘ (diet-room: moved from proposal.js, the draft draws it) ----
 function draftPropN(D) { const d = D && D.data, fp = d && d.kind === 'trip' && d.proposal; if (!fp || fp.status !== 'answered' || !Array.isArray(fp.plan)) return 0;

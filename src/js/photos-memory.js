@@ -175,10 +175,9 @@ async function coverFetch(id) { const t = STATE.trips[id], ds = t && coverNeed(i
   const keep = !got && old && old.u && ds.includes(old.d); // nothing new fits: the picture of a destination still in the trip stays
   await photoPut(COVER_PRE + id, got ? { ...got, m, s: COVER_SEARCH, at: Date.now() } : keep ? { ...old, m, s: COVER_SEARCH, at: Date.now() } : { none: 1, m, s: COVER_SEARCH, at: Date.now() });
   if (got || (old && old.u && !keep)) redrawSoon(); }
-// the picture shrunk on the phone (COVER_PX), a JPEG like every photo of the app's own; null when it did not load
+// the picture shrunk on the phone (COVER_PX, its longest side), a JPEG like every photo of the app's own; null when it did not load
 async function coverShrink(src) { const r = await svcAsk('pointImage', { key: src, build: () => ({ url: src, as: 'img' }), parse: d => d }); if (r.kind !== 'ok') return r.kind === 'offline' ? undefined : null;
-  try { const im = r.value, k = Math.min(1, COVER_PX / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.78); } catch (e) { return null; } }
+  try { return shrinkLoaded(r.value, COVER_PX, 0.78); } catch (e) { return null; } } // the one shrink (photos.js; zigzag-whatsnew, A1): the longest side, so a tall picture is shrunk too
 // ================= END PHOTOS =================
 // "לשים כשער" in the full-screen view of a trip's photo (diet-groups: here, with the trip's photos - from photos.js)
 act('photo.cover', c => { const k = c.v, id = photoTripOf(k), ks = tripPhotoKeys(id); closePhotoView(); if (coverOwnKey(id) !== k) { delete tdOf(id).coverAuto; photoOrderSet(id, [k, ...ks.filter(x => x !== k)], '🖼️ תמונת השער הוחלפה'); } }); // open-trip-picture: also over the automatic picture

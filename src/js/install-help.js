@@ -205,7 +205,8 @@ const INSTALL = (() => {
   function barHTML() { return `<div class="ih-bar-in"><span class="ih-bar-t">${T.bar}</span>${btn('install.open', '', 'ih-bar-go', T.barGo)}${btn('install.barX', '', 'ih-bar-x', '✕', ' aria-label="סגירה"')}</div>`; }
   function afterHTML() { return `<div class="ih ih-after">${PICS.home()}<p class="ih-lead">${T.afterWhere}</p><p>${T.afterAdd}</p></div>`; }
   // Android: the same address in the phone's main browser (an intent with no package - the system's browser), else the steps
-  function intentURL(href) { const u = String(href).replace(/^https?:\/\//, ''); return `intent://${u}#Intent;scheme=https;end`; }
+  // security-rest (S10): built from the origin and the path only - a query or a hash of the address (a link's own "#Intent;...") never enters it
+  function intentURL(href) { const u = String(href).replace(/[?#].*$/, '').replace(/^https?:\/\//, ''); return `intent://${u}#Intent;scheme=https;end`; }
   const barKey = 'budapest_dev_install', barField = 'installBarGone'; // the bar closed on this device (the app's registry row 'installBar'; the page reads the same)
   function barWanted(det) { return det.id === 'inapp-android' || det.id === 'inapp-ios'; }
   // round12-fixes item 3 (G151, phone round 12: Samsung's one tap showed nothing and installed nothing): the one tap's outcome for the app's

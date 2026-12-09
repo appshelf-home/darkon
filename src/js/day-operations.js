@@ -56,7 +56,7 @@ function rebuildTripDays(t, o, tdIn) {
   keys.forEach(k => { const j = mapK(k);
     if (j == null) { const day = it[k]; if (dayIds(day).length) { const r = oldR.find(x => dayIdx(k) >= x.a && dayIdx(k) <= x.b) || oldR[oldR.length - 1];
         const tms = {}; Object.entries(times).forEach(([tk, v]) => { const p = tk.indexOf('|'); if (tk.slice(0, p) === k) tms[tk.slice(p + 1)] = v; });
-        parked.push({ id: 'pk' + Date.now().toString(36) + dayIdx(k) + Math.random().toString(36).slice(2, 5), from: dayIdx(k) <= oldLen ? tmFmt('date', isoAdd(oldStart, dayIdx(k) - 1)) : 'יום ' + dayIdx(k), dest: r ? r.dest : '', at: Date.now(), day: JSON.parse(JSON.stringify(day)), times: tms, anchors: anch[k] || null }); }
+        parked.push({ id: 'pk' + Date.now().toString(36) + dayIdx(k) + Math.random().toString(36).slice(2, 5), from: dayIdx(k) <= oldLen ? tmFmt('date', isoAdd(oldStart, dayIdx(k) - 1)) : 'יום ' + dayIdx(k), dest: r ? r.dest : '', at: Date.now(), day: JSON.parse(JSON.stringify(day)), times: tms, anchors: anch[k] || null, fromKey: k }); }
       return; }
     if (it[k]) nIt[nk(j)] = it[k]; if (anch[k]) nAnch[nk(j)] = anch[k]; });
   Object.entries(times).forEach(([tk, v]) => { const p = tk.indexOf('|'), j = mapK(tk.slice(0, p)); if (j != null) nTimes[nk(j) + tk.slice(p)] = v; });
@@ -85,9 +85,112 @@ function rebuildTripDays(t, o, tdIn) {
   if (o.mode !== 'fixed') delete t.roadDays; // trip-travel-days (Q3): the switches belong to fixed dates only
   else if (o.road) { if (lead || tail) t.roadDays = { ...(lead ? { first: true } : {}), ...(tail ? { last: true } : {}) }; else delete t.roadDays; } // the editor's choice, as the user set it
   td.itinerary = nIt; td.times = nTimes; px.anchors = nAnch; td.planX = px; propRemap(td, mapK); // 11.5.0: a waiting proposal's days follow the plan's
+  dayNamesRemap(t, mapK, parked);
   if (!tdIn && t.id === STATE.activeTrip) loadPersonal(t.id);
   return total;
 }
+// ---- day-name (decisions 2026-12-02 · A day's own name, Q2-Q4): a day's own short line, the higher layer always wins ----
+// (1-2) written - by hand or from a file - in the trip itself: t.dayNames = { "<the day's number>": "<name>" }, so it travels wherever
+// the trip goes (its file, a backup, an AI round, a closed trip's memory) and is tied to the day, not its date: it moves with the day
+// (dayNamesRemap, from rebuildTripDays) and waits with a day that left the trip (its parked entry's name); (3) automatic (dayNameAuto) -
+// never stored, worked out again from the day itself, so it follows the plan. One function gives a day's name: dayName.
+const DAY_NAME_MAX = 60;
+function dayNameClean(v, max = DAY_NAME_MAX) { return typeof v === 'string' ? v.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max).trim() : ''; }
+// the door's closed form (Q4; js/file-door.js): an object whose keys are a day's number (1-60) and whose values are text, made one line and
+// cut to DAY_NAME_MAX; an empty name is no name; anything else dropped - n counts it for the door. hand (day-name-kit 1b): t.dayNamesHand, each 1
+function dayNamesClean(v, hand) { const o = {}; let n = 0; if (!v || typeof v !== 'object' || Array.isArray(v)) return { o, n: 1 };
+  Object.keys(v).forEach(k => { const i = /^[1-9]\d?$/.test(k) ? Number(k) : 0, x = v[k]; if (!i || i > 60 || (hand ? x !== 1 && x !== true : typeof x !== 'string')) { n++; return; } const c = hand ? 1 : dayNameClean(x); if (c) o[i] = c; });
+  return { o, n }; }
+// day-name-why (decisions 2026-12-08 · Review of `whatsnew-group` and `day-name-kit`, Q1): an AI's other name for a hand-named day comes with its reason -
+// the file's trip.dayNamesWhy = { "<day>": { reason, source? } }, a file's field only (read into the day's suggestion row, never stored on the trip).
+// The door's closed form: a day's number (1-60), a reason (required) one line of at most DAY_WHY_MAX, a source one line of at most 200; else dropped and counted
+const DAY_WHY_MAX = 300;
+function dayWhyClean(v) { const o = {}; let n = 0; if (!v || typeof v !== 'object' || Array.isArray(v)) return { o, n: 1 };
+  Object.keys(v).forEach(k => { const i = /^[1-9]\d?$/.test(k) ? Number(k) : 0, x = v[k], why = x && typeof x === 'object' && !Array.isArray(x) ? dayNameClean(x.reason, DAY_WHY_MAX) : '';
+    if (!i || i > 60 || !why) { n++; return; } o[i] = { reason: why }; const src = dayNameClean(x.source, 200); if (src) o[i].source = src; });
+  return { o, n }; }
+function dayNameSet(t, i) { const v = ((t && t.dayNames) || {})[String(i)]; return typeof v === 'string' ? v : ''; }
+// day-name-kit (1b; decisions 2026-12-08 · Review of `day-name`, Q1): a name written by hand (the plan's or a memory's field) is marked in the trip -
+// t.dayNamesHand = { "<the day's number>": 1 }, kept with the trip like the names, cleared with its name; a name from a file or an AI round has no mark.
+// An AI round never replaces a hand name: its other name waits as a suggestion (js/ai-suggest.js, kind 'day'; t.aiFix.dayNames)
+const dayNameHand = (t, i) => !!((t && t.dayNamesHand) || {})[String(i)] && !!dayNameSet(t, i);
+// one day's name written (v '' clears it), with its mark; a day's open suggestion goes with a hand change (Q6), a kept "להשאיר שלי" stays
+function dayNameWrite(t, i, v, hand) { const m = { ...(t.dayNames || {}) }, h = { ...(t.dayNamesHand || {}) }, k = String(i); if (v) m[k] = v; else delete m[k]; if (v && hand) h[k] = 1; else delete h[k];
+  if (Object.keys(m).length) t.dayNames = m; else delete t.dayNames; if (Object.keys(h).length) t.dayNamesHand = h; else delete t.dayNamesHand; }
+function dayFixDrop(t, i) { const fx = (t.aiFix || {}).dayNames, e = fx && fx[i]; if (!e || e.d === 0) return; const n = { ...fx }; delete n[i];
+  const a = { ...t.aiFix }; if (Object.keys(n).length) a.dayNames = n; else delete a.dayNames; if (Object.keys(a).length) t.aiFix = a; else delete t.aiFix; }
+function dayName(t, i, ctx) { return dayNameSet(t, i) || dayNameAuto(t, i, ctx || dayNameCtx(t)); }
+// the names move with their days; a day that leaves the trip with its content takes its name into its waiting entry (the entry
+// pushed for it in this same rebuild), and a day that leaves empty takes it nowhere (an undo brings it back)
+// a day of the open trip by its key - the day choices' rows (day-name, Q2: "any choice of a day")
+function dayNameOf(key) { const t = activeTripObj(); try { return t.id ? dayName(t, dayIdx(key)) : ''; } catch (e) { return ''; } }
+function dayNamesRemap(t, mapK, parked) { const dn = t.dayNames && typeof t.dayNames === 'object' ? t.dayNames : {}, out = {}, hd = {}, fx0 = (t.aiFix || {}).dayNames || {}, fx = {};
+  Object.keys(dn).forEach(k => { const j = mapK('d' + k), hand = dayNameHand(t, k); if (j != null) { out[j] = dn[k]; if (hand) hd[j] = 1; if (fx0[k]) fx[j] = fx0[k]; return; } // 1b: its mark and its suggestion move with it
+    const e = parked.find(x => !x.name && x.fromKey === 'd' + k); if (e) { e.name = dn[k]; if (hand) e.nameHand = 1; } });
+  parked.forEach(e => { delete e.fromKey; });
+  if (Object.keys(out).length) t.dayNames = out; else delete t.dayNames; if (Object.keys(hd).length) t.dayNamesHand = hd; else delete t.dayNamesHand;
+  if (t.aiFix) { const a = { ...t.aiFix }; if (Object.keys(fx).length) a.dayNames = fx; else delete a.dayNames; if (Object.keys(a).length) t.aiFix = a; else delete t.aiFix; } }
+function dayNameTake(t, key, pe) { const k = String(dayIdx(key)), v = dayNameSet(t, k); if (!v) return; pe.name = v; if (dayNameHand(t, k)) pe.nameHand = 1; dayFixDrop(t, k); dayNameWrite(t, k, ''); }
+function dayNamePut(t, key, v, hand) { if (t && v) dayNameWrite(t, dayIdx(key), v, hand); }
+// the automatic name, from the day itself: (a) a day with a travel between towns "<from> ← <to>" (the night before's town, else the
+// first travel's start; tonight's town, else the last travel's end); else (b) when the night is in another town than the night before,
+// that town; else (c) the day's main place - a key place of my plan or of the group program, else the first tour of the program, else
+// the day's main sights (dayNameSights; task day-name-auto); else nothing. ctx gives the day's inputs, for the open trip (dayNameCtx) or a
+// memory (dayNameCtxMem)
+const dayNameEnd = s => String(s || '').replace(/\s*\(.*$/, '').trim();
+// day-name-auto (decisions 2026-12-09 · What makes a day's automatic name, Q1-Q3): the day's places - my plan's, then the group program's -
+// ranked by their layer's type (attractions and nature; no type, or one of no rank; shopping; drink; food; lodging never), the plan's order
+// within a rank; a layer other than attractions or nature with three or more places on the day is one entry, named by the layer's name;
+// the first entry, and the second joined ("ו" before a Hebrew letter, "ו-" before another script) only within DAY_NAME_TWO characters
+const DAY_NAME_TWO = 50, DAY_NAME_RANK = { attractions: 0, nature: 0, '': 1, shopping: 2, drink: 3, food: 4 }, DAY_NAME_HE = /[\u0590-\u05FF]/;
+// a place's name in a day's name: the Hebrew in its bracket when there is one, else the name before any bracket; cut at " - " or " / "
+function dayNamePlace(s) { s = String(s || ''); const he = (s.match(/\(([^()]*)\)/g) || []).map(b => b.slice(1, -1)).find(b => DAY_NAME_HE.test(b));
+  return dayNameClean((he != null ? he : dayNameEnd(s)).split(/\s+[-–/]\s+/)[0], Infinity); }
+function dayNameRank(p, layer) { const ty = String((layer(p.layer) || {}).type || ''); return p.planOnly || ty === 'lodging' ? -1 : DAY_NAME_RANK[ty] ?? 1; } // 0: the first rank; -1: never (a note, lodging)
+function dayNameSights(ps, layer) { const ent = [], seen = new Set(), cnt = {}, rk = p => dayNameRank(p, layer);
+  ps = ps.filter(p => !seen.has(p.id) && seen.add(p.id) && rk(p) >= 0); ps.forEach(p => cnt[p.layer] = (cnt[p.layer] || 0) + 1);
+  ps.forEach((p, i) => { const r = rk(p), g = r && cnt[p.layer] > 2 && dayNameClean((layer(p.layer) || {}).name, Infinity), n = g || dayNamePlace(p.name);
+    if (n && !ent.some(e => e.n === n)) ent.push({ r, i, n }); });
+  const [a, b] = ent.sort((x, y) => x.r - y.r || x.i - y.i); if (!a) return ''; const two = b ? a.n + (DAY_NAME_HE.test(b.n[0]) ? ' ו' : ' ו-') + b.n : '';
+  return two && two.length <= DAY_NAME_TWO ? two : a.n; }
+function dayNameAuto(t, i, ctx) { const day = tripDayList(t)[i - 1]; if (!day || !ctx) return '';
+  const D = day.date, P = isoAdd(D, -1), at = d => ctx.stays.find(s => s.from <= d && d < s.to), s1 = at(D), s0 = at(P);
+  const mine = ctx.plan(day.key).filter(id => typeof id === 'number').map(ctx.place).filter(Boolean), sch = ctx.sched(D);
+  const all = mine.concat(sch.map(s => s.placeId != null ? ctx.place(Number(s.placeId)) : null).filter(Boolean)), key = all.find(p => p.key), tour = sch.find(s => s.kind === 'tour' && s.title);
+  const tv = travelsOf(t), tr = tv.filter(f => f.date === D).sort((a, b) => String(a.depart || '').localeCompare(String(b.depart || '')));
+  // day-name-home-travel: the trip's first travel (from home) or its last (back home) names its day only when the day has no first-rank sight;
+  // else (hm) the day goes on as one with no travel - and the home it came from is no town of the trip, so a new town needs a night before in one
+  const hm = tr.length && tr.every(f => f === tv[0] || f === tv.at(-1)) && all.some(p => !dayNameRank(p, ctx.layer));
+  if (tr.length && !hm) { const a = (s0 && s0.name) || dayNameEnd(tr[0].from), b = (s1 && s1.name) || dayNameEnd(tr[tr.length - 1].to); if (a && b && a !== b) return a + ' ← ' + b; }
+  if (s1 && s1.name && (s0 ? s0.name !== s1.name : !hm)) return s1.name;
+  return (key && dayNamePlace(key.name)) || dayNameClean((tour && tour.title) || '', Infinity) || dayNameSights(all, ctx.layer); } // never cut (only a written name is)
+// the open trip's inputs: its stops by the one rule of a day's town (routeStopName), its plan, its group program with my changes
+function dayNameCtx(t) { if (t && (t.id !== STATE.activeTrip || t.archived)) { /* a closed trip, viewed or not, by its memory: the same names as its replay */ const M = groupHas('memories') ? groupFn('memories', 'tripMemoryData')(t.id) : null; /* a memory's day: its screen's group is in */ return M ? dayNameCtxMem(M) : null; }
+  const vs = routeVisits(); return { stays: vs.map(v => ({ name: routeStopName(v, vs), from: v.from, to: v.to })), plan: k => dayIds(STATE.itinerary[k]), place: planItem, sched: scheduleOf, layer: id => LAYER_DEFS.find(l => l.id === id) || null }; }
+// a memory's inputs (closed or not): its hotels, named by their place's region in the snapshot, else their destination (a destination's only stop
+// by the destination, as on the open trip), its plan as it was, its group program as it was
+function dayNameCtxMem(M) { const sd = (M.snap && M.snap.dests) || {}, dn = id => (sd[id] && sd[id].name) || (DESTS[id] ? destName(id) : '');
+  const rg = p => { const R = sd[p.dest] ? sd[p.dest].regions : DESTS[p.dest] ? destRegions(DESTS[p.dest]) : [], r = p.region ? (R || []).find(x => x.id === p.region) : null; return r ? r.name : ''; };
+  const seg = d => ((M.t.segments || []).find(g => g.from <= d && d <= g.to) || {}).dest, vs = []; // every hotel, with a point or not: one with no place in the snapshot by its night's destination
+  (M.t.lodging || []).filter(l => l.checkIn && l.checkOut).sort((a, b) => a.checkIn.localeCompare(b.checkIn)).forEach(l => { const p = M.pmap.get(l.placeId), dest = (p && p.dest) || seg(l.checkIn), name = (p && rg(p)) || dn(dest) || dayNameEnd(l.name), last = vs[vs.length - 1];
+    if (last && last.name === name && l.checkIn <= last.to) { if (l.checkOut > last.to) last.to = l.checkOut; return; } vs.push({ name, dest, from: l.checkIn, to: l.checkOut }); });
+  vs.forEach(v => { if (v.dest && dn(v.dest) && vs.filter(x => x.dest === v.dest).length <= 1) v.name = dn(v.dest); });
+  return { stays: vs, plan: k => dayIds(((M.td.itinerary || {})[k])), place: id => M.pmap.get(id) || null, sched: D => (M.t.schedule || []).filter(s => s.date === D), layer: id => (M.layers || []).find(l => l.id === id) || null }; }
+// ✏️ the name's one field (the form blocks): from the plan's day head, or a memory's day (its own edit path - the trip stays closed);
+// saving is one undo row "שם היום: <name>"; an empty field clears it, and the automatic name is back
+const DN_EDIT = { id: null, i: 0 };
+// round22-fixes (phone round 22, G208): no sample text - with no automatic name the field is empty; with one it shows that name
+function openDayNameSheet(id, i) { layerNote(openDayNameSheet, arguments); const t = STATE.trips[id], day = t && tripDayList(t)[i - 1]; if (!day) return;
+  Object.assign(DN_EDIT, { id, i }); const F = fmNew({}), auto = dayNameAuto(t, i, dayNameCtx(t)), sheet = document.getElementById('sheet');
+  sheet.innerHTML = `${fmHead(`${msi('edit', { cls: 'msi-in' })} שם היום${SEP}${tmFmt('day', day.date)}`, 'dnX')}
+    ${fmText(F, 'dn', { label: 'שם היום', value: dayNameSet(t, i), max: DAY_NAME_MAX, placeholder: auto || '', enter: 'dayName.save', hint: auto ? `בלי שם משלו, היום נקרא "${escH(auto)}" לפי מה שיש בו` : 'שורה קצרה שאומרת מה היה ביום' })}
+    ${fmSaveBar({ act: 'dayName.save' })}`;
+  openSheet('openDayNameSheet'); fmAttach(F); fmRestart(F); }
+act('dayName.save', c => { const F = fmOf(c.el), E = DN_EDIT; if (!F || !E.id) return; const t = STATE.trips[E.id]; if (!t) return;
+  const v = dayNameClean(fmGet(F, 'dn')), was = dayNameSet(t, E.i); closeSheet(); if (v === was) return;
+  dayNameWrite(t, E.i, v, true); dayFixDrop(t, E.i); // 1b: written by hand - marked; cleared - its mark goes too
+  persist(); showUndoToast(v ? `שם היום: ${v}` : `שם היום הוסר: ${was}`); });
+act('day.name', c => { const b = c.el.closest('[data-dn]'), id = (b && b.dataset.dnTrip) || STATE.activeTrip, i = Number(b && b.dataset.dn); if (i) openDayNameSheet(id, i); return 'quiet'; });
 // places scheduled again in a day of the trip leave the waiting day; an empty waiting day goes.
 // draw-no-write (decisions 2026-11-27 · Review of night chain steps 1-4 after 11.67.1, Q3): written only by a change - hCommit tidies every
 // trip before it closes the change's own history row, so its undo restores the plan and the waiting days together - and once by the
@@ -163,7 +266,7 @@ function parkEntry(td, key, day, id, from, dest) {
   return { id, from, dest, at: Date.now(), day, times: tms, anchors: ((td.planX || {}).anchors || {})[key] || null };
 }
 // and come back into a day
-function unparkDay(td, key, e) {
+function unparkDay(td, key, e, tt) { if (e.name) dayNamePut(tt, key, e.name, e.nameHand); // day-name: a waiting day's name comes back with it
   td.itinerary[key] = e.day; td.times = td.times || {}; Object.entries(e.times || {}).forEach(([id, v]) => { td.times[key + '|' + id] = v; });
   if (e.anchors) { td.planX = td.planX || {}; td.planX.anchors = td.planX.anchors || {}; td.planX.anchors[key] = e.anchors; }
 }
@@ -202,8 +305,8 @@ function addDayAtEnd() {
 function unparkInto(pkId, key) {
   tripDaysChange('↺ היום חזר לטיול', tt => { const td = tdOf(tt.id), e = (td.parked || []).find(x => x.id === pkId); if (!e) return false;
     const it = td.itinerary = td.itinerary || {}, cur = it[key];
-    if (dayIds(cur).length) td.parked.push(parkEntry(td, key, cur, 'pk' + Date.now().toString(36), tmFmt('date', (dayByKey(key) || {}).date), (rangeOfDay(tt, dayIdx(key)) || {}).dest || ''));
-    unparkDay(td, key, e);
+    if (dayIds(cur).length) { const pe = parkEntry(td, key, cur, 'pk' + Date.now().toString(36), tmFmt('date', (dayByKey(key) || {}).date), (rangeOfDay(tt, dayIdx(key)) || {}).dest || ''); dayNameTake(tt, key, pe); td.parked.push(pe); }
+    unparkDay(td, key, e, tt);
     td.parked = td.parked.filter(x => x !== e); });
 }
 function unparkAsNew(pkId) {
@@ -211,7 +314,7 @@ function unparkAsNew(pkId) {
   tripDaysChange('↺ היום חזר לטיול כיום נוסף', tt => { const segs = segLensOf(tt); let k = segs.map(s => s.dest).lastIndexOf(e.dest); if (k < 0) k = segs.length - 1;
     segs[k].len++; rebuildTripDays(tt, { mode: tt.start ? 'est' : 'none', start: tt.start, segs });
     const nr = segRanges(tt).find(r => r.i === k) || segRanges(tt).slice(-1)[0], key = 'd' + nr.b, td = tdOf(tt.id);
-    unparkDay(td, key, e);
+    unparkDay(td, key, e, tt);
     td.parked = td.parked.filter(x => x.id !== pkId); });
 }
 // 4.40.0: one place of a waiting day goes to a day of the trip - same part of the day and time, and the waiting day keeps the rest
@@ -219,7 +322,7 @@ function openParkedMove(pkId, id) { const it = planItem(id); if (!it) return;
   const e = parkedOf().find(x => x.id === pkId); if (!e) return;
   openFmChoice({ key: 'openParkedMove', closeId: 'pmClose', as: 'grid', title: `${SY.days} לשבץ${SEP}${itemIcon(it, { size: 18, cls: 'msi-in' })} ${nameB(it.name)}`,
     hints: [`היה ${escH(e.from)}. בוחרים יום בטיול: המקום עובר אליו עם החלק ביום והשעה שהיו לו, ויוצא מ"מחוץ לטיול".`],
-    options: TRIP_DAYS.filter(d => dayOk(d.key, it)).map(d => ({ v: d.key, html: `<b>${d.label}</b>`, sub: `יום ${TRIP_DAYS.indexOf(d) + 1}`, on: dayIds(STATE.itinerary[d.key]).some(x => String(x) === String(id)) })) },
+    options: TRIP_DAYS.filter(d => dayOk(d.key, it)).map(d => ({ v: d.key, html: `<b>${d.label}</b>`, sub: `יום ${TRIP_DAYS.indexOf(d) + 1}${dayNameOf(d.key) ? SEP + escH(dayNameOf(d.key)) : ''}`, on: dayIds(STATE.itinerary[d.key]).some(x => String(x) === String(id)) })) },
     key => moveParkedItem(pkId, id, key));
 }
 function moveParkedItem(pkId, id, key) {

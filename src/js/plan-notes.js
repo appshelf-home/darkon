@@ -47,7 +47,7 @@ function openNewNoteSheet(dayKey) { layerNote(openNewNoteSheet, arguments);
     ${fmText(F, 'name', { label: 'שם', req: true, placeholder: 'למשל: סיור מודרך' })}
     ${fmText(F, 'addr', { label: 'כתובת', note: '(לא חובה, בשביל ניווט ומפה)', dir: 'ltr', on: () => noteLayerSync(F) })}
     ${noteLayerField(F, day)}
-    ${fmChips(F, 'day', { label: 'יום', value: day, options: TRIP_DAYS.map(d => [d.key, d.label]), on: v => { fmSwap(F, 'nlayer', noteLayerField(F, v)); noteLayerSync(F); } })}
+    ${fmChips(F, 'day', { label: 'יום', value: day, options: TRIP_DAYS.map(d => [d.key, d.label, dayNameOf(d.key) ? escH(dayNameOf(d.key)) : '']) /* day-name: each day's name under its date */, on: v => { fmSwap(F, 'nlayer', noteLayerField(F, v)); noteLayerSync(F); } })}
     ${fmRange(F, 'start', 'end', { label: 'התחלה ' + tipI('note.noTime'), clear: true }, { label: 'סיום', note: '(לא חובה)', clear: true }, 'time')}
     ${fmSaveBar({ act: 'newNote.save' })}`;
   showSheetBackdrop('openNewNoteSheet'); fmAttach(F); noteLayerSync(F); fmRestart(F); // 5.0.0

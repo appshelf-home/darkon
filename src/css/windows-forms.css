@@ -202,6 +202,7 @@ button.iw-status { cursor: pointer; }
 .day-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: 6px; }
 .day-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--r-chip); border: 1px solid var(--outline); background: var(--surface); color: var(--on-surface); font-family: inherit; cursor: pointer; }
 .day-cell small { font-size: var(--fs-micro); color: var(--on-surface-variant); }
+.day-cell .dc-name { text-align: center; overflow-wrap: anywhere; } /* day-name: the day's name, whole, under its number */
 .day-cell[data-active="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .day-cell[data-active="true"] small { color: var(--on-primary); } /* final review 28b */
 .day-cell[data-anchor="true"] { box-shadow: 0 0 0 2px var(--primary); }

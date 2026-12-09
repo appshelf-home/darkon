@@ -282,6 +282,8 @@ body.tp-on { overflow: hidden; }
 .rp-day { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
 .rp-pick { min-height: 32px; border: 0; background: transparent; color: inherit; font: 700 var(--fs-body-small) Rubik, system-ui, sans-serif; display: inline-flex; align-items: center; gap: var(--icon-gap); padding: 0; justify-content: center; }
 .rp-t { color: var(--on-surface-variant); font-size: var(--fs-label); text-align: center; overflow-wrap: anywhere; }
+.rp-pick .rp-dn { display: none; } /* day-name: a day's name is in the menu's rows and on the line under the field, never twice in the bar */
+.fm-menu .rp-dn { display: block; font-weight: 400; } /* its own line under "יום N מתוך M" */
 .gl-again { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 #memBgRetry { height: auto; min-height: 32px; white-space: normal; text-align: start; } /* 11.44.1 (price-level-note item 7): the retry button's words wrap at 320 wide ("ענק") instead of spilling out */
 /* ride-km (Q4): the breakdown of "ק״מ בנסיעות" - one row per kind present */

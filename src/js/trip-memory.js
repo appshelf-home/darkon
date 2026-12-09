@@ -2,7 +2,7 @@
 function renderMemoriesScreen() { const ctl = ctlNS('trips'), arch = tripsArchived();
   document.getElementById('main').innerHTML = `<div class="section-head"><h2>${msi('photo_album', { cls: 'msi-in' })} כל הזיכרונות</h2><p>טיולים שנסגרו, החדש ראשון. נגיעה פותחת את הזיכרון.</p></div>`
     + cvLineHTML(true) + ppLineHTML(entGo(), true) + (arch.length ? tripMemsHTML(arch, false) : emptyHTML(msi('photo_album'), 'טיול שנסגר מופיע כאן', '', 'עוד אין זיכרונות'));
-  ctl.tc = (b, c) => runTripAction(c.ref.id, b.dataset.tc); }
+  ctl.tc = tripCardTap; } // memory-menu-dead (G207): the trips screen's own answer - its own copy had no ⋯
 // ---- closing: what it means depends on the state ----
 function closeTripStart(id) { const ctl = {}; layerNote(closeTripStart, arguments);
   const t = STATE.trips[id]; if (!t || t.archived) return; const st = tripState(t), sheet = document.getElementById('sheet'); // 11.37.0 (P2, G84): no closing door on a memory
@@ -69,12 +69,14 @@ function memoryMapSVG(M, w, h) { // 4.36.0: the static version (inside Claude, w
 function planAsItWasHTML(M, o) { o = o || {}; // o.sv (the memory screen, map-side-view): each day's Timeline walk gets its "גובה"; pages for people get none
   const days = dayList(M.t.start, M.t.end); if (!days.length) return '';
   const nameOf = id => { if (typeof id === 'string') { const f = (M.td.planItems || {})[id]; return f ? { ic: msi('sticky_note_2', { cls: 'msi-in' }), n: f.name } : ''; } const p = M.pmap.get(id); return p ? { ic: typeIcon(p.icon, { cls: 'msi-in' }), n: placeLabel(p, M.t) } : ''; }; // 10.8.0: line icons
-  const vis = new Set(M.td.visited || []);
+  const vis = new Set(M.td.visited || []), dctx = dayNameCtxMem(M);
   return days.map(d => { const it = (M.td.itinerary || {})[d.key] || {}, ids = ['morning', 'afternoon', 'evening', 'unassigned'].flatMap(k => it[k] || []);
     const sch = (M.t.schedule || []).filter(x => x.date === d.date).map(x => `<li class="mp-org">${x.start ? escH(x.start) + ' ' : ''}${escH(x.title)}</li>`);
     const mine = ids.map(i => { const n = nameOf(i); if (!n) return ''; const tm = (M.td.times || {})[d.key + '|' + i]; return `<li${vis.has(i) ? ' class="mp-vis"' : ''}>${tm && tm.start ? escH(tm.start) + ' ' : ''}${msiTie(n.ic, escH(n.n))}${vis.has(i) ? ' ✓' : ''}</li>`; }).filter(Boolean);
-    const sv = o.sv ? svBtnHTML(svTlRoute(M.t.id, d.date)) : ''; if (!sch.length && !mine.length && !sv) return '';
-    return `<div class="mp-day"><b>${tmFmt('day', d.date)}</b>${sv ? `<div class="sv-row">${sv}</div>` : ''}${sch.length || mine.length ? `<ul>${sch.join('')}${mine.join('')}</ul>` : ''}</div>`; }).join('');
+    const sv = o.sv ? svBtnHTML(svTlRoute(M.t.id, d.date)) : '', i = dayIdx(d.key), dn = dayName(M.t, i, dctx); if (!sch.length && !mine.length && !sv && !dn) return '';
+    // day-name (Q2, Q4): the day's name beside its date; on the memory screen a tap edits it (the memory's own path - the trip stays closed)
+    const nm = o.sv ? `${SEP}<span class="dh-name t-wrap${dn ? '' : ' dh-noname'}" role="button" tabindex="0" data-act="day.name" data-dn="${escH(i)}" data-dn-trip="${escH(M.t.id)}" aria-label="${escH(dn ? 'שם היום: ' + dn : 'לתת ליום שם')}">${dn ? escH(dn) : '＋ שם ליום'}</span>` : dn ? SEP + escH(dn) : '';
+    return `<div class="mp-day"><b>${tmFmt('day', d.date)}${nm}</b>${sv ? `<div class="sv-row">${sv}</div>` : ''}${sch.length || mine.length ? `<ul>${sch.join('')}${mine.join('')}</ul>` : ''}</div>`; }).join('');
 }
 function renderMemoryScreen() { const ctl = ctlNS('memory');
   const id = memoryTrip, M = id && tripMemoryData(id), main = document.getElementById('main');

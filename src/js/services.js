@@ -91,7 +91,7 @@ const SERVICES = {
   areaNames: { name: 'שם של אזור בעברית', providers: ['wikidata'], memory: null, keep: { ok: 0, empty: 0 }, prio: 'screen', offline: 'none', status: null, diag: 'תקלה אחרונה' },
   // 11.10.0 (decisions 2026-11-13 Q2): a name for a place Google Timeline offered (a reverse lookup) - only the offers' coordinates are
   // sent; the offers live for the session, so the names do too (no memory row)
-  placeName: { name: 'שם למקום שהוצע מציר הזמן', providers: ['nominatim', 'photon'], memory: null, keep: { ok: 0, empty: 0 }, prio: 'bg', offline: 'wait', status: null, diag: 'תקלה אחרונה' },
+  placeName: { name: 'שם למקום שהוצע מציר הזמן', providers: ['nominatim', 'photon'], memory: null, keep: { ok: 0, empty: 0 }, prio: 'screen', offline: 'wait', status: null, diag: 'תקלה אחרונה' }, // regress-three (decisions 2026-12-08 · Review of `clock-reverted`, Q1): the review's names wait on screen - ahead of the points' background lookups
   route: { name: 'מסלול', providers: ['fossgis'], memory: 'routes', keep: { ok: Infinity, empty: 30 }, prio: 'bg', offline: 'wait',
     status: { icon: 'route', what: 'קטעים' }, diag: 'תקלה אחרונה' },
   transit: { name: 'תחבורה ציבורית', providers: ['transitous'], memory: 'routes', keep: { ok: 14, empty: 30 }, prio: 'bg', offline: 'wait',

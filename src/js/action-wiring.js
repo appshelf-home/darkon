@@ -161,3 +161,5 @@ document.addEventListener('change', e => { const el = e.target; if (el.matches &
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; const el = e.target.closest && e.target.closest('[data-act-enter]');
   if (!el || actOff(el)) return; e.preventDefault(); runAct(el, e, el.dataset.actEnter); });
 document.addEventListener('toggle', e => { const el = e.target; if (el.matches && el.matches('details[data-act]')) runAct(el, e); }, true); // toggle does not bubble
+// csp (X11): a picture that fails to load leaves (data-gone) - the one listener for what the inline onerror="this.remove()" did; the content policy runs no inline handler
+document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.hasAttribute('data-gone')) el.remove(); }, true); // error does not bubble

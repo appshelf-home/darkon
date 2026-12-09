@@ -5,7 +5,7 @@
 //   Origin (when sent) must be one of ours; else Sec-Fetch-Site (modern browsers) must be same-origin; else the Referer's origin
 //   (older browsers; the app sets no blocking Referrer-Policy - t810) must be one of ours; nothing of the three -> refused.
 // This is a filter against other websites and casual use, not authentication: a request can forge its headers. The hard stops are
-// the platform's rate limit (each function's config.rateLimit) and, for place-id, its counters.
+// the platform's rate limit (place-id's and queue's config.rateLimit - the plan's two rules; maps-link has its own per instance) and, for place-id, its counters.
 export const APP_ORIGINS = ['https://darkon-eran.netlify.app', 'https://darkon-test--darkon-eran.netlify.app'];
 const originOf = u => { try { return new URL(u).origin; } catch (e) { return ''; } };
 export function fromApp(req) {

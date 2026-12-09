@@ -146,12 +146,14 @@ function fileClean(o, key, list) {
     if (k === 'addKey') { const ak = addKeyOf(v); if (ak) o[k] = ak; else { delete o[k]; FILE_DROPPED++; } continue; } // add-key (Q1): the key of the add a place completes - digits only (a closed field)
     if (k === 'recs') { const c = recClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // prev-recs (Q11): a summary of the closed form only - { id, v, r } each
     if (k === 'suggest') { const c = sgClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 3): an AI's suggestions - a known field, a value of its form, a reason (sgDoor reads them only from an AI)
-    if (k === 'aiFix') { const c = sgCleanStored(v); if (Object.keys(c).length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 5): the suggestions kept on a place (a backup's)
+    if (k === 'aiFix') { const c = sgCleanStored(v, v && v.dayNames ? 1 : 0); if (Object.keys(c).length) o[k] = c; else delete o[k]; continue; } // ai-fix-mine (item 5): the suggestions kept on a place (a backup's)
     if (k === 'altNames') { const c = altNamesClean(v); FILE_DROPPED += Array.isArray(v) ? v.length - c.length : 1; if (c.length) o[k] = c; else delete o[k]; continue; } // points-kit (1a): a place's other names - strings only, each one name
+    const aiN = aiDoorKey(o, key, k, v); if (aiN >= 0) { FILE_DROPPED += aiN; continue; } // ai-origin-keep: the list of the AIs and a waiting proposal's AI row, their closed form (draft-model.js)
     if (k === 'all' && key === 'snap') { o[k] = snapAllClean(v); continue; } // mem-all-places: a memory's copy, its closed form
     if (k === 'recId') { if (typeof v !== 'string' || !REC_ID.test(v)) { delete o[k]; FILE_DROPPED++; } continue; } // prev-recs: a trip's contribution id
     if (k === 'gid') { const g = gidClean(v); if (g) o[k] = g; else { delete o[k]; FILE_DROPPED++; } continue; } // 11.22.0 (place-gid-1): a well-formed Google id record only (a closed field)
     if (k === 'infoNA') { delete o[k]; continue; } // kit-install (5): the old "not relevant" marks (11.43.0-11.58.0) are no longer read - dropped quietly, in a file and in stored data (FILE_RULES)
+    if (/^dayNames(Hand|Why)?$/.test(k)) { const c = k > 'dayNamesI' ? dayWhyClean(v) : dayNamesClean(v, k > 'dayNames'); FILE_DROPPED += c.n; if (Object.keys(c.o).length) o[k] = c.o; else delete o[k]; continue; } // day-name (Q4): its closed form; day-name-kit (1b): the hand marks; day-name-why: an AI's reason for another name on a hand-named day
     if (k === 'roadDays') { if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(x => (x !== 'first' && x !== 'last') || typeof v[x] !== 'boolean')) { delete o[k]; FILE_DROPPED++; } continue; } // 11.19.0 (trip-travel-days): { first, last } booleans only
     if (key === 'meta' && k === 'country' && typeof v === 'string' && CLOSED_LISTS.obsoleteCountries.has(v)) { // 11.16.0 (Q8): an obsolete code
       const to = CLOSED_LISTS.obsoleteCountries.get(v); if (to) o[k] = to; else { delete o[k]; FILE_DROPPED++; } continue; } // its successor quietly; none - empty and counted
@@ -164,7 +166,8 @@ function fileClean(o, key, list) {
     if (k === 'color' && !FILE_COLOR.test(v)) { if (key === 'layer') o[k] = (BASE_TYPES[o.type] || {}).color || layerColorPick((list || []).filter(l => l !== o)); else delete o[k]; }
     else if (key === 'theme' && (k === 'primary' || k === 'accent') && !FILE_COLOR.test(v)) delete o[k];
     else if (key === 'theme' && k === 'headingFont' && !HEADING_FONTS.includes(v)) delete o[k];
-    else if ((k === 'mapsUrl' || k === 'album' || (key === 'src' && k === 'url')) && v && !FILE_LINK.test(v)) delete o[k];
+    else if (k === 'mapsUrl' && v && !FILE_MAPS.test(v)) { delete o[k]; FILE_DROPPED++; } // security-rest (S6): Google's maps only, counted
+    else if ((k === 'album' || (key === 'src' && k === 'url')) && v && !FILE_LINK.test(v)) delete o[k];
     else if (k === 'website' && v && !FILE_LINK.test(/^https?:/i.test(v) ? v : 'https://' + v)) delete o[k];
     else if (k === 'info' && (o.meta || o.places)) o[k] = cleanInfo(v, { icons: true }); } // 11.8.1: a destination's info sections; 11.12.0: their data-icon from the closed list
   if (key === 'meta') curCodeFill(o); // harness-gaps (3): a currency with no code of the list (flags-place-types.js)
@@ -184,11 +187,23 @@ function fileCleanStored() { const u = regRead('upkeep'); if (u.fileRules && !ve
 // an offline-map choice) are made through idFix; one of an older version is converted the same way here, before the door's general
 // pass, and when both forms stand side by side the older form's value wins (it was written after a restore had converted the other)
 const ID_KEY_MAPS = { routeHide: ['stops', 'legs', 'outs'], offmap: ['over'] };
+// security-rest (S7, S8): the file's shape before any other walk - one loop, no recursion, so no depth can overflow the stack. A key that
+// could reach an object's prototype (__proto__, constructor, prototype) is dropped and counted; a text longer than FILE_TEXT_MAX that is not
+// an image (a data link) or a picture (its key svg) is dropped and counted (a 2 MB name held the page for minutes); nesting deeper than FILE_DEPTH refuses the file
+// ('deep' - the door says it is not readable). Returns '' when the file may go on.
+const FILE_BAD_KEY = /^(__proto__|constructor|prototype)$/, FILE_DEPTH = 40, FILE_TEXT_MAX = 200000;
+function fileShape(o) { const st = [[o, 0]], seen = new Set();
+  while (st.length) { const [x, d] = st.pop(); if (!x || typeof x !== 'object' || seen.has(x)) continue; seen.add(x); if (d > FILE_DEPTH) return 'deep';
+    for (const k of Object.keys(x)) { const v = x[k];
+      if (FILE_BAD_KEY.test(k)) { delete x[k]; FILE_DROPPED++; continue; }
+      if (typeof v === 'string' && v.length > FILE_TEXT_MAX && !/^data:image\//i.test(v) && k !== 'svg' && k !== 'info') { delete x[k]; FILE_DROPPED++; continue; }
+      if (v && typeof v === 'object') st.push([v, d + 1]); } }
+  return ''; }
 function idsKeysMerge(o) { let n = 0; const seen = new Set();
   const rekey = m => { if (!m || typeof m !== 'object' || Array.isArray(m)) return; Object.keys(m).forEach(k => { const f = idFix(k, null, 'key'); if (f === k) return; m[f] = m[k]; delete m[k]; n++; }); };
   const walk = (x, depth) => { if (!x || typeof x !== 'object' || depth > 60 || seen.has(x)) return; seen.add(x);
     if (Array.isArray(x)) { x.forEach(y => walk(y, depth + 1)); return; }
-    Object.keys(x).forEach(k => { const v = x[k]; if (ID_KEY_MAPS[k] && v && typeof v === 'object') ID_KEY_MAPS[k].forEach(s => rekey(v[s])); walk(v, depth + 1); }); };
+    Object.keys(x).forEach(k => { const v = x[k]; if (Object.hasOwn(ID_KEY_MAPS, k) && v && typeof v === 'object') ID_KEY_MAPS[k].forEach(s => rekey(v[s])); walk(v, depth + 1); }); }; // S7: its own keys only
   walk(o, 0); return n; }
 function fileIdsFix(o, taken) {
   const bad = new Set(), own = new Set(taken || []), seen = new Set(); let n = idsKeysMerge(o), dropped = 0;

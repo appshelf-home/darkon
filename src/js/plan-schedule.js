@@ -31,7 +31,7 @@ function openTimeSheet(day, tok, draft) {
 // 4.52.0: the scheduling window, one look for every card: a grid of days, then for the day(s) the part of the day or a time.
 // My places can be on several days (each day a switch); a note and a line of the organized schedule are one item on one day
 // (choosing another day moves it).
-function schedDaysHTML(days, isOn, isOff, act) { return `<div class="day-grid">${days.map(d => `<button type="button" class="day-cell t-wrap" data-act="${act}.day" data-v="${d.key}" data-active="${!!isOn(d)}"${isOff && isOff(d) ? ' disabled' : ''}><b>${d.label}</b><small>יום ${TRIP_DAYS.indexOf(d) + 1}</small></button>`).join('')}</div>`; }
+function schedDaysHTML(days, isOn, isOff, act) { return `<div class="day-grid">${days.map(d => `<button type="button" class="day-cell t-wrap" data-act="${act}.day" data-v="${d.key}" data-active="${!!isOn(d)}"${isOff && isOff(d) ? ' disabled' : ''}><b>${d.label}</b><small>יום ${TRIP_DAYS.indexOf(d) + 1}</small>${dayNameOf(d.key) ? `<small class="dc-name">${escH(dayNameOf(d.key))}</small>` : ''}</button>`).join('')}</div>`; } // day-name: the day's name under its number
 // 10.4.0 (design-4, look.md "Scheduling window specifics"): each chosen day as a card - its label, the part of the day as one
 // segmented control (בלי · בוקר · צהריים · ערב · שעה, the time in its segment), then the row's own buttons (the caller closes both)
 function schedRowHTML(dayKey, slot, t, ref, act) { const d = dayByKey(dayKey); // sched-draft-all: every row has 🕐, also a day new in a draft
@@ -46,8 +46,7 @@ function openOneSchedSheet(tok) { // a note or a line of the organized schedule
       ${movable ? '' : '<div class="sh-hint">טיסה והגעה למלון מהתוכנייה קשורות להזמנה ונשארות בתאריך שלהן.</div>'}
       ${schedDaysHTML(TRIP_DAYS, d => d.key === curKey, d => !movable && d.key !== curKey, 'one')}
       ${curKey ? schedRowHTML(curKey, slot, t, '', 'one') + '</div></div>' : ''}
-      ${isS && schedEdChanged(s) ? fmEndActs([{ act: 'one.reset', label: 'חזרה למקור', ic: 'restart_alt' }]) : ''}
-      <div class="brow sheet-actions sheet-save-bar"><button class="btn-nav" data-act="win.done">✓ סיום</button></div>`; // end-actions-followups (Q2): the reset is a row of the end group
+      ${isS && schedEdChanged(s) ? fmEndActs([{ act: 'one.reset', label: 'חזרה למקור', ic: 'restart_alt' }]) : ''}`; // end-actions-followups (Q2): the reset is a row of the end group; savebar-done: its choices apply at once - no "✓ סיום", it closes by back and a pull down
   };
   winOpen('openOneSchedSheet', 'שיבוץ', draw); winRef('tok:' + tok); // 5.1.0
 }

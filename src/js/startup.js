@@ -95,9 +95,12 @@ let QUIET_SWAP = false; // 11.29.1: the next controllerchange is a quiet swap to
   const hadController = !!navigator.serviceWorker.controller; // 4.2.0: no reload on the very first install - unless "רענון" was tapped (G90)
   sysOn(navigator.serviceWorker, 'controllerchange', () => { if (QUIET_SWAP) { QUIET_SWAP = false; return; } if (!hadController && !SW_TAP.asked) return; swReload(); });
 })();
-// diet-mechanism (decisions 2026-11-23 · A diet for the main script, Q4): an opening decided by what is stored waits for its group before the
-// first screen is drawn (Android's launch screen stays meanwhile) - in this version a start from a shared file (its draft, round or
-// proposal is in the AI group); every other opening awaits nothing (each group already in resolves at once, the page inside Claude too)
+// diet-mechanism (decisions 2026-11-23 · A diet for the main script, Q4): an opening decided by what is stored or by its address waits for its
+// groups before the first screen is drawn (Android's launch screen stays meanwhile): a start from a shared file or app text (?shared=files,
+// a JSON text - its draft, round or proposal: ai and management, here), a stored map type that lives in a group (special-maps) and a new
+// user's opening tour (management) - both below, before startDraw; every other opening awaits nothing (each group already in resolves at
+// once, the page inside Claude too). A file opened with the installed app on a desktop (launchQueue, below) is exempt: its consumer is called
+// after the start, so the first screen may draw before its group comes - a short flash on a desktop, no fault (zigzag-whatsnew, A11)
 const START_GROUPS = new Set();
 (function handleShareTarget() { // 2.0.0: "share to app" from Google Maps (Android, installed app) opens a new place
   const q = new URLSearchParams(location.search); if (q.get('shared') || q.get('title') || q.get('text') || q.get('url')) SHARE_START = true; // place-find (G68): its windows' history waits for a touch (layer-manager.js)
@@ -112,7 +115,7 @@ const START_GROUPS = new Set();
   if (/^\s*\{/.test(q.get('text') || '')) { setTimeout(() => viaGroup('management', 'sharedTextIn', q.get('text')), 300); return; }
   setTimeout(() => psShareIn(shared), 300); // 11.20.0 (place-search-upgrade, Q9): the open search, or a new place at the trip's nearest destination
 })();
-if ('launchQueue' in window) { // 4.2.0: opening a .json file with the installed app (desktop Chrome: file_handlers)
+if ('launchQueue' in window) { // 4.2.0: opening a .json file with the installed app (desktop Chrome: file_handlers) - exempt from START_GROUPS (above)
   try { window.launchQueue.setConsumer(params => { if ((params.files || []).length) viaGroup('management', 'launchFilesIn', params.files); }); } catch (e) {} // diet-groups: the files' route in (management)
 }
 act('nav.section', c => {

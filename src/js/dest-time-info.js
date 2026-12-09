@@ -44,7 +44,7 @@ function renderInfoTab() {
     else if (diffDays === 0) cd.innerHTML = ic(`הטיסה היום!`);
     else cd.innerHTML = ic(`הטיסה כבר הייתה`);
   }
-  wireCurrencyConverter(); // diet-groups (11.62.0): renderChangelog (the screen "מה חדש" only) moved to tour.js, with its screen
+  wireCurrencyConverter(); // diet-groups (11.62.0): renderChangelog (the screen "מה חדש" only) moved to tour.js, with its screen (both in js/whatsnew-screen.js since whatsnew-group)
 }
 
 const INFO_ACC = {};

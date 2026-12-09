@@ -76,7 +76,7 @@ const H_ROOTS = { // json slots: the root, how deep it is split into slots, and 
   t: { get: () => STATE.trips, depth: 1 },
   d: { get: () => STATE.tripData, depth: 2 },
   e: { get: () => STATE.edits, depth: 2 },
-  s: { get: () => STATE, keys: ['settings', 'chipOrder', 'activeTrip', 'countries'], depth: 2 }, // toast-swipe: the theme is a view choice (H_VIEW) // countries-visited: a country marked by hand
+  s: { get: () => STATE, keys: ['settings', 'chipOrder', 'activeTrip', 'countries', 'aiLog'], depth: 2 }, // toast-swipe: the theme is a view choice (H_VIEW) // countries-visited: a country marked by hand; ai-origin-keep: which AI touched a trip (undone with the approval that wrote it)
   D: { get: () => DESTS, skip: d => !d || d.builtin || d.ghost, depth: 1 },
   r: { get: () => DRAFT, set: v => { DRAFT = v; }, depth: 1, own: true },
   v: { get: () => DEV, keys: UNDO_DEV, depth: 1 },

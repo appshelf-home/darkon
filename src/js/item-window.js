@@ -140,7 +140,7 @@ function iwSectionsHTML(it, ctx) {
   // 5. links (the map / measure is the first action)
   const L = [];
   if (p) { const c = routeCoordOf(p); if (c) L.push(lkBtn('streetview', 'Street View', `href="${streetViewUrl(c)}"`));
-    const gu = gidMapsUrl(p) || p.mapsUrl; if (gu) L.push(lkBtn('link', 'Maps', `href="${esc(gu)}"`)); // 11.22.0 (Q8 (1)): by the Google id - exactly this place
+    const gu = gidMapsUrl(p) || p.mapsUrl; if (gu) L.push(lkBtn('link', FILE_MAPS.test(gu) ? 'Maps' : esc(String(gu).replace(/^https?:\/\/([^/?#]+).*$/i, '$1')), `href="${esc(gu)}"`)); // security-rest (S6): another host shows its name // 11.22.0 (Q8 (1)): by the Google id - exactly this place
     const u = discWikiUrlFor(p); if (u) L.push(lkBtn('menu_book', 'ויקיפדיה', `href="${esc(u)}"`));
     if (p.address) L.push(lkBtn('content_copy', 'כתובת', 'data-act="item.copyAddress"'));
     if (c && ctx && ctx.mapHost && walkCan(ctx.mapHost)) L.push(`<button type="button" class="lk-btn" data-act="walk.from" data-v="${esc(ctx.mapHost)}">${msiT('directions_walk', 'מה במרחק הליכה מכאן', { size: 18 })}</button>`); // walk-time (Q2): from a map's place, a link - not a new primary

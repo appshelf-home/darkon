@@ -94,7 +94,7 @@ function settingsHTML() {
   const map = accHTML('set-map', SY.map + ' סוג המפה', `${choiceHTML({ id: 'setBaseMaps', list: true, label: 'בכל המפות במכשיר הזה (אפשר להחליף גם בכפתור שבפינת כל מפה)', act: 'set.basemap', cur: baseMapId(), attrs: k => ` data-basemap="${k}"`, opts: Object.entries(BASE_MAPS).map(([k, v]) => [k, v.label, v.sub || '', BASE_MAP_MS[k] || 'map']) })}
       <div class="set-sw-row">${setSwitchHTML('set.mapLight', ` data-v="${!!DEV.mapLight}"`, !DEV.mapLight, 'מפה כהה במצב כהה', 'המפה הרגילה מתכהה כשהאפליקציה כהה. כבוי: היא נשארת בהירה')}</div>
       <label class="sh-field fm-f">${fmLabel({ label: 'מפתח Esri ללוויין', note: '(רשות)' })}${fmInput({ id: 'setEsriKey', dir: 'ltr', data: 'autocomplete="off" spellcheck="false"', placeholder: 'AAPK…', value: String(DEV.esriKey || '') })}</label>
-      <div class="sh-hint" id="esriKeyStatus">${esriKeyStatusText()} ${tipI('set.esri')}</div>
+      <div class="sh-hint" id="esriKeyStatus"><span id="esriKeyText">${esriKeyStatusText()}</span> ${tipI('set.esri')}</div>
       <details class="sh-hint"><summary class="t-wrap">איך מקבלים מפתח (כ-5 דקות)</summary><ol style="margin:6px 0;padding-inline-start:20px">
         <li>נכנסים ל-<a href="https://location.arcgis.com" target="_blank" rel="noopener">location.arcgis.com</a> ונרשמים לחשבון חינמי (ArcGIS Location Platform).</li>
         <li>בלוח הבקרה: <b>Create developer credentials</b> ← <b>API key credentials</b>.</li>
@@ -107,7 +107,7 @@ function settingsHTML() {
       ${ch('which', 'אילו לינות בולטות בימי הטיול', [['night2', 'שני לילות', 'הלילה והלילה הקודם'], ['night', 'הלילה', 'רק הלילה'], ['all', 'כולן', 'כל הלינות']])}
       ${ch('size', 'גודל', [['s', 'קטן'], ['m', 'בינוני'], ['l', 'גדול']])}
       ${setSwitchHTML('set.hotel', ` data-hset="top" data-hval="${!h.top}"`, h.top, 'מעל כל הסיכות', 'כבוי: סיכה קרובה יכולה לכסות את הלינה')}`; })(), false);
-  const diag = (MAP_AVAILABLE ? accHTML('set-diag', '🩺 מקומות שלא על המפה', geocodeDiagnosticHTML(), false) : '') + accHTML('set-svc', '🩺 מצב השירותים', svcHealthHTML(), false); // 7.1.0 (ש11): two parts, each for its purpose
+  const diag = (MAP_AVAILABLE ? accHTML('set-diag', '🩺 מקומות שלא על המפה', geocodeDiagnosticHTML(), false) : '') + accHTML('set-svc', '🩺 מצב השירותים', svcHealthHTML(), false) + accHTML('set-ai', '🩺 קבצים מ-' + AI, aiDiagHTML(), false, aiDiagVal()); // 7.1.0 (ש11): two parts, each for its purpose; ai-origin-keep (Q3): the AIs' files, beside them
   const plan = accHTML('set-margins', '⏱️ זמן לפני נסיעה ואחריה', marginsSettingsHTML(), false, marginsValLine()) // 11.0.0 (travels-1-model, Q7; picture travels-map-2b, 6)
     + `<div class="set-sw-row">${setSwitchHTML('set.tlRemind', ` data-v="${hintSeen('tl.never')}"`, !hintSeen('tl.never'), 'תזכורת לציר הזמן של גוגל לפני טיול', 'שורה בכרטיס "לקראת הטיול": להדליק אותו, כדי שסגירת הטיול תהיה קלה')}</div>`; // 11.9.0 (timeline-import, Q3): brings back "לא מעניין אותי" (this phone)
   return accGroupHTML('כללי', gen + store) + accGroupHTML('תכנון', plan) + accGroupHTML('מפה', map + hotel) + accGroupHTML('תקלות ושירותים', diag); // 10.13.0 (Q14): groups; 11.0.0: "תכנון"

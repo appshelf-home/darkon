@@ -14,7 +14,7 @@ function fileMapView(F) {
     tags: x.s ? [cdMeta([x.s])] : [], desc: x.d ? `<span class="mc-desc">${x.d}</span>` : '',
     acts: `<div class="tl-acts mc-acts">${x.v ? `<a class="tl-act a-nav" href="${x.v}" target="_blank" rel="noopener" aria-label="ניווט">${actIc('navigation')}</a>` : ''}<a class="tl-act a-g" href="https://www.google.com/search?q=${encodeURIComponent(x.q || x.t)}" target="_blank" rel="noopener" aria-label="חיפוש ב-Google">${actIc('travel_explore')}</a></div>` }), null, null, null);
   const all = F.items.map((x, i) => { const p = { id: 'f' + i, color: x.h ? 'var(--hotel-pin)' : x.c, icon: x.i || '', name: x.t };
-    if (x.u) { const mk = L.circleMarker([x.a, x.o], { radius: 5, color: '#fff', weight: 1, fillColor: x.c, fillOpacity: .45, opacity: .6, bubblingMouseEvents: false }).on('click', () => card(x)).addTo(map); mk._x = x; cluItem('fmapLive', 'u' + i, mk, 'u'); return mk; } // mem-all-places (Q6): a place not visited, as on the memory map
+    if (x.u) { const mk = L.circleMarker([x.a, x.o], { radius: 5, color: '#495057', weight: 2, opacity: 1, fillColor: x.c, fillOpacity: 1, bubblingMouseEvents: false }) /* round22-fixes (G211): the app's UNVISITED_MARK */.on('click', () => card(x)).addTo(map); mk._x = x; cluItem('fmapLive', 'u' + i, mk, 'u'); return mk; } // mem-all-places (Q6): a place not visited, as on the memory map
     const mk = M.pin(p, { lat: x.a, lng: x.o }, x.h ? {} : { numbered: x.n !== '' && x.n != null, number: x.n !== '' && x.n != null ? x.n : (x.l ? '❤️' : null) }, () => card(x)); mk._x = x; M.grow({ lat: x.a, lng: x.o }); return mk; });
   if (F.r && F.r.length > 1) L.polyline(F.r, { color: '#1C2B33', weight: 3, opacity: .55, dashArray: '6 6' }).addTo(map);
   // memory-photos (Q4-Q5): the memory's photos at their highlights' places, as the phone's choice was when the page was made (F.ph); a tap shows them in the card
@@ -54,8 +54,13 @@ var DEV={hints:{}},STATE={settings:{prefs:{cluster:'full',selfLoc:'off'}},visite
 function act(n,f){ACTIONS[n]=f;}function showToast(){}function render(){}function persist(){}function leafGate(){return true}
 function runAct(el,ev,name){name=name||el.dataset.act;var f=ACTIONS[name];if(!f)return;try{f({el:el,v:el.dataset.v,ev:ev})}catch(e){console.error(e)}}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-act]');if(!a||a.closest('.leaflet-container'))return;runAct(a,e);});`;
+// csp (decisions 2026-12-02 · Review of `quality-review-2`, Q7): the top-level const / let values the pack reads by name - with no eval, which the
+// content policy refuses (a name declared by a group not in yet, or not at all, reads as undefined, as eval did). t1329 packs under the policy
+// and without it and finds the same page: a name the pack reaches that is missing here fails there by its name - add it to this list.
+const FMAP_VALS = { AI: () => AI, BASE_MAPS: () => BASE_MAPS, BASE_MAP_MS: () => BASE_MAP_MS, CLU_FULL_MAX_Z: () => CLU_FULL_MAX_Z, ESRI_SITE_KEY: () => ESRI_SITE_KEY, FS_ICON: () => FS_ICON, GIRAFFE_SVG: () => GIRAFFE_SVG, GROUP_AGAIN_MS: () => GROUP_AGAIN_MS, GROUP_FAIL: () => GROUP_FAIL, GROUP_QUIET_MS: () => GROUP_QUIET_MS, HE_LBL: () => HE_LBL, HE_VEC: () => HE_VEC, HINT: () => HINT, ICON_MS: () => ICON_MS, IL_FLAG_SVG: () => IL_FLAG_SVG, MS_CP: () => MS_CP, MS_DIR: () => MS_DIR, MS_SZ: () => MS_SZ, NUM_TONE: () => NUM_TONE, OFF_LAYERS: () => OFF_LAYERS, OFF_ROAD: () => OFF_ROAD, OFF_STYLE: () => OFF_STYLE, OFM_VEC: () => OFM_VEC, OSM_ATTR: () => OSM_ATTR, POP_GAP: () => POP_GAP, POP_MIN: () => POP_MIN, PREF_DEFS: () => PREF_DEFS, PROVIDERS: () => PROVIDERS, RELIEF_LYR: () => RELIEF_LYR, SAT_IMAGERY: () => SAT_IMAGERY, SCREEN_AT: () => SCREEN_AT, SEP: () => SEP, SERVICES: () => SERVICES, TIPS: () => TIPS, TOUCH: () => TOUCH, TRAVEL_MS: () => TRAVEL_MS, VT_SRC: () => VT_SRC, VT_TD: () => VT_TD, actIc: () => actIc, cdMeta: () => cdMeta, vtName: () => vtName, waitNum: () => waitNum, waitPct: () => waitPct };
+function fmapVal(n) { try { return Object.hasOwn(FMAP_VALS, n) ? FMAP_VALS[n]() : undefined; } catch (e) { return undefined; } }
 function fmapPack() {
-  const G = globalThis, ev = n => { try { return (0, eval)(n); } catch (e) { return undefined; } };
+  const G = globalThis;
   const host = new Set(['FMAP_PAGE', 'DESTS', 'POINTS', 'FP', 'FILTER', 'GEOCODE_CACHE', 'TRIP_DAYS', 'LAYER_DEFS', 'TRIP_HIDDEN', 'ARCHIVE_VIEW', 'activeTab', '_SIMULATED_DATE', '_tmFmtCache', '_sheetFromMap', '_lastBuild', 'DEV', 'STATE', 'MAPS', '_mapState', 'LIVE_MAPS', 'FS', 'FS_FILTER', 'MEAS', 'userPos', '_selfAt', '_keepMapView', '_dataGen', '_inAct', 'ACT_ERRORS', 'ACTIONS', 'WIN_STACK', 'MAP_AVAILABLE', 'DRAFT', 'act', 'runAct', 'showToast', 'render', 'persist', 'leafGate']); // 11.29.0: a page loads the library in its head - its maps never wait
   const stub = new Set(FMAP_STUB), fns = new Map(), vals = new Map(), todo = ['fileMapView'].concat(FMAP_ACTS.map(a => '\u0000' + a));
   const fsrc = f => { let t = Function.prototype.toString.call(f); if (!/^(async\s+)?function\b|^\(|^(async\s+)?[\w$]+\s*=>|^async\s*\(/.test(t)) t = 'function ' + t; return t; };
@@ -65,7 +70,7 @@ function fmapPack() {
     if (n[0] === '\u0000') { const f = ACTIONS[n.slice(1)]; if (f) { const t = fsrc(f); fns.set(n, `act(${JSON.stringify(n.slice(1))},${t});`); take(t); } continue; }
     if (Object.prototype.hasOwnProperty.call(G, n) && typeof G[n] === 'function') { if (G[n].__life) continue; /* 10.11.0: a browser function counted by LIFE is still the browser's */ const t = fsrc(G[n]); if (/\[native code\]/.test(t)) continue; fns.set(n, /^function|^async function/.test(t) ? t : `var ${n}=${t};`); take(t); continue; }
     if (n in G || FMAP_WORDS.has(n)) continue; // a browser global (window, document, JSON...) or a word of the language
-    const v = SESSION_STATE[n] ? SESSION_STATE[n]() : ev(n); if (v === undefined || typeof v === 'function' && /\[native code\]/.test(String(v))) continue;
+    const v = SESSION_STATE[n] ? SESSION_STATE[n]() : fmapVal(n); if (v === undefined || typeof v === 'function' && /\[native code\]/.test(String(v))) continue;
     // pages-live-map (G128): a value fmapSer cannot write (a canvas context the app made - _inkCtx, numbered pins' ink - a DOM node, a Promise) is declared
     // null, never left out: left out, the page's first read of it threw (a ReferenceError - the recommendations' numbered pins, once the app had drawn one)
     const s = fmapSer(v); vals.set(n, `var ${n}=${s == null ? 'null' : s};`); if (s != null) take(s); }

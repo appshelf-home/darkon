@@ -5,7 +5,9 @@
 // 'closing' (a companion's marks, ctx.tripId) · 'bundle' (a newer trip of a group site). Returns true when the file was taken.
 // one-way (13): the door's first step, once - the BOM off, JSON.parse, the app's mark. { data } = a file of the app; otherwise data is null
 // and why says which: 'unreadable' (not JSON, or empty) or 'notOurs' (JSON of something else) - each door keeps its own message.
-function parseAppText(text) { let v = null; try { v = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) {}
+// security-rest (S8): a file above FILE_MAX characters is not read at all (the largest real backup is far below), with its own message
+const FILE_MAX = 30e6, FILE_NOT_READ = 'הקובץ לא תקין, ולכן לא נפתח', FILE_TOO_BIG = 'הקובץ גדול מדי (יותר מ-30MB), ולכן לא נפתח';
+function parseAppText(text) { let v = null; if (String(text).length > FILE_MAX) return { data: null, why: 'big' }; try { v = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) {}
   return !v ? { data: null, why: 'unreadable' } : v.app === BACKUP_APP ? { data: v, why: null } : { data: null, why: 'notOurs' }; }
 function fileTooOld(data) {
   if (data.parts) return data.format !== BACKUP_FORMAT && data.format !== BACKUP_FORMAT_PREV && data.format !== BACKUP_FORMAT_OLD;
@@ -19,11 +21,15 @@ function openIncoming(data, door, ctx) {
   if (!data || data.app !== BACKUP_APP) { showToast('זה לא קובץ של ' + APP.appTitle); return false; }
   if (!groupHas('door')) { groupWait('door', () => openIncoming(data, door, ctx)); return true; } // diet-room: the door's cleaning is its own group - before anything reads the file
   if (incomingAI(data) && !groupHas('ai')) { groupWait('ai', () => openIncoming(data, door, ctx)); return true; } // diet-mechanism: a file for the AI group (a draft, a round, a proposal) waits for its group, then goes this way
-  FILE_DROPPED = 0; groupFn('door', 'fileIdsFix')(data, groupFn('door', 'idsTaken')()); // 11.21.4 (backup-ids, Q1): an id or key not of the form is converted, not refused - the user sees nothing
+  FILE_DROPPED = 0; // security-rest (S7, S8): the shape first (a prototype key or an endless text dropped, too deep refused); any exception of the
+  // door's walks ends in the toast "not readable", never a silent stop
+  try { if (groupFn('door', 'fileShape')(data)) { showToast(FILE_NOT_READ); return true; }
+  groupFn('door', 'fileIdsFix')(data, groupFn('door', 'idsTaken')()); // 11.21.4 (backup-ids, Q1): an id or key not of the form is converted, not refused - the user sees nothing
   if (!groupFn('door', 'fileIdsOk')(data)) { showToast('בקובץ יש מזהה לא תקין, ולכן הוא לא נפתח. כדאי לבקש מה-' + AI + ' לבנות אותו שוב'); return true; } // 11.8.1: ids go into attributes as they are (after the conversion: never expected)
-  groupFn('door', 'fileClean')(data); groupFn('door', 'fileRefsClean')(data); groupFn('door', 'tvStopsClean')(data); // final-review-followups (miss b): before anything reads the file; 11.12.0: references; along-drive: a drive's stops
+  groupFn('door', 'fileClean')(data); groupFn('door', 'fileRefsClean')(data); groupFn('door', 'tvStopsClean')(data); } catch (e) { console.warn('door', e); showToast(FILE_NOT_READ); return true; } // final-review-followups (miss b): before anything reads the file; 11.12.0: references; along-drive: a drive's stops
   sgDoor(data); // ai-fix-mine (item 3): an AI's suggestions are read only from an AI's file; an AI never writes the ones kept on the phone
   if (fileFromAI(data) || data.round || data.kind === 'proposal') recDropAll(data); // prev-recs (Q12): an AI never writes previous recommendations - what it wrote is never read
+  if (fileFromAI(data) || data.round || data.kind === 'proposal') aiLogDrop(data); // ai-origin-keep (Q2): an AI never writes the list of the AIs - its own row is the app's, written on approval
   if (FILE_DROPPED) data._dropped = FILE_DROPPED; else delete data._dropped; // A6: what the closed sets dropped - the summary's line
   if (data && data.trip && typeof data.trip === 'object') travelsMerge(data.trip); // 11.0.0 (travels-1-model, Q16): a program line that is one of the travels is one record (the draft lists it once)
   if (data.minAppVersion && versionLess(APP_VERSION, data.minAppVersion)) { showToast(`הקובץ מגרסה חדשה יותר (${data.minAppVersion}). מעדכנים קודם את האפליקציה`); return true; }
@@ -47,8 +53,8 @@ function openIncoming(data, door, ctx) {
 // so the door opens the paste window straight away
 act('import.file', async c => { const f = c.el.files && c.el.files[0], door = c.v || 'import'; c.el.value = ''; if (!f) return 'quiet'; const ctx = door === 'closing' && CLOSING ? { tripId: CLOSING.id } : {};
   const reading = await fmReading(c.el); let data = null; // P12: the line shows before the read, until the file is parsed
-  try { let text; try { text = await f.text(); } catch (e) { showToast('הקובץ לא נקרא: ' + e.message); return; }
-    const p = parseAppText(text); if (p.why === 'unreadable') { showToast('זה לא קובץ של ' + APP.appTitle); return; } data = p.data; } finally { reading(); } // not ours: openIncoming says so
+  try { let text; if (f.size > FILE_MAX) { showToast(FILE_TOO_BIG); return; } try { text = await f.text(); } catch (e) { showToast('הקובץ לא נקרא: ' + e.message); return; }
+    const p = parseAppText(text); if (p.why === 'big') { showToast(FILE_TOO_BIG); return; } if (p.why === 'unreadable') { showToast('זה לא קובץ של ' + APP.appTitle); return; } data = p.data; } finally { reading(); } // not ours: openIncoming says so
   openIncoming(data, door, ctx); redrawSoon(); });
 act('import.paste', c => { openPasteSheet(c.v || 'import'); return 'quiet'; });
 // 11.34.0 (phone-round-3-fixes P13, G82; decisions 2026-11-20 · The open bugs of phone round 3, Q1): the 9.3.0 guess - a picker that
@@ -127,7 +133,7 @@ function openReceive(data, o) { layerNote(openReceive, arguments); o = o || {};
     o.companion ? '' : sgRecvHTML(data), // ai-fix-mine (item 4): what the AI suggests to correct in what you set - decided here, applied with "לעדכן אותו"
     conf && conf.conf.length ? `<div class="sh-hint pw-conf">${conf.conf.length} מהעריכות נערכו גם אצלכם, ושלכם נשאר${ctl.take.size ? ` (חוץ מ-${ctl.take.size} שבחרתם מהקובץ)` : ''}. <button type="button" class="pw-link" data-act="recv.review">לבחור אחד-אחד</button></div>` : ''];
   const line = o.door === 'bundle' ? 'יש גרסה חדשה של הטיול באתר.' : o.companion ? 'הסימונים של מי שטייל איתכם.' : `${isTrip ? 'הטיול' : 'היעד'} הזה כבר בטלפון.`; // file-over-existing (Q4): the one line
-  partsWin(F, { key: 'openReceive', title: `📥 קובץ התקבל${SEP}${escH(name)}${thing.version ? SEP + 'גרסה ' + thing.version : ''}`, intro: `${line}${who ? ' ' + who + '.' : ''}<br>${o.companion ? 'מה שמסומן מתווסף בלי למחוק; מה שלא מסומן לא משתנה.' : 'התוכן מהקובץ נכנס, ומה שעשיתם בטלפון נשאר.'}`,
+  partsWin(F, { key: 'openReceive', title: `📥 קובץ התקבל${SEP}${escH(name)}${thing.version ? SEP + 'גרסה ' + thing.version : ''}`, intro: `${line}${who ? ' לפי הקובץ: ' + who + '.' : ''}<br>${o.companion ? 'מה שמסומן מתווסף בלי למחוק; מה שלא מסומן לא משתנה.' : 'התוכן מהקובץ נכנס, ומה שעשיתם בטלפון נשאר.'}`,
     body, send: { act: 'recv.go', label: o.companion ? '📥 צירוף הסימונים' : 'לעדכן אותו' }, more: o.companion ? [] : [{ act: 'recv.replace', label: 'להחליף לגמרי' }].concat(isTrip ? [{ act: 'recv.copy', label: 'עותק נפרד' }] : []), ctl });
   ctl.conf = conf;
 }
@@ -174,6 +180,7 @@ function receiveDestination(data, picks, take, mode, sg) {
   const dp = data.destination, nj = picks.includes('dests') ? addJoinFile(data, true) : 0; // add-key (Q3): a place an AI completed for one I added joins mine
   if (picks.includes('dests')) installDestination(dp);
   let n = 0; if (picks.includes('edits') && dp.edits) { const e = JSON.parse(JSON.stringify(STATE.edits)); n = mergeDestEdits(dp, e, take); STATE.edits = e; ensureEditsShape(); }
+  aiLogIn(data); aiLogAdd('dest:' + dp.id, aiOriginOf(data, 'update')); // ai-origin-keep (Q1-Q2): the file's own list, and an AI's update taken in - its row
   sgApply(sg); // ai-fix-mine (items 4-5): each suggestion on its place, with the window's mark
   refreshLayers(); // prev-recs: the destination's new places (and their summary) on the open trip's screens at once - it was only after the edits
   persist(); showUndoToast(`היעד ${dp.meta.name} ${mode === 'replace' ? 'הוחלף' : 'עודכן'} מקובץ${mode === 'replace' ? '' : placesUpdatedText(snap, data)}${n ? ` (+${n} עריכות)` : ''}${addJoinedText(nj)}`); // undo-history Q6: one row

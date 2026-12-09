@@ -34,12 +34,14 @@ function personalFromFile(data, f) {
   const p = data.personal; if (!p) return null;
   const o = mapPersonalRefs(planItemsUp(p), f || deviceRef); delete o.refs; return o;
 }
-// add incoming personal data to a trip's data: adds what is missing, never removes anything
+// add incoming personal data to a trip's data: adds what is missing, never removes anything; security-rest (S7): a key that could reach an
+// object's prototype is never written (the door drops it first - this is the sink's own guard)
+const PROTO_KEY = /^(__proto__|constructor|prototype)$/;
 function mergePersonal(td, inc) {
   td.favorites = [...new Set([...(td.favorites || []), ...(inc.favorites || [])])];
   td.visited = [...new Set([...(td.visited || []), ...(inc.visited || [])])];
-  td.itinerary = td.itinerary || {}; Object.entries(inc.itinerary || {}).forEach(([day, slots]) => { const dd = td.itinerary[day] = td.itinerary[day] || { unassigned: [], morning: [], afternoon: [], evening: [] };
-    Object.keys(slots || {}).forEach(k => { dd[k] = dd[k] || []; (slots[k] || []).forEach(id => { if (!Object.values(dd).some(a => a.includes(id))) dd[k].push(id); }); }); });
+  td.itinerary = td.itinerary || {}; Object.entries(inc.itinerary || {}).forEach(([day, slots]) => { if (PROTO_KEY.test(day)) return; const dd = td.itinerary[day] = td.itinerary[day] || { unassigned: [], morning: [], afternoon: [], evening: [] };
+    Object.keys(slots || {}).forEach(k => { if (PROTO_KEY.test(k)) return; dd[k] = dd[k] || []; (slots[k] || []).forEach(id => { if (!Object.values(dd).some(a => a.includes(id))) dd[k].push(id); }); }); });
   td.times = { ...(inc.times || {}), ...(td.times || {}) }; td.planItems = { ...(inc.planItems || {}), ...(td.planItems || {}) };
   if (inc.planX) { const a = td.planX = td.planX || {}, b = inc.planX; // 4.22.0: what is here wins
     a.sched = { ...(b.sched || {}), ...(a.sched || {}) };

@@ -75,6 +75,17 @@ if(s>4000&&!R.dataset.topo&&window.DEV&&DEV.baseMap!=='topo'&&typeof setBaseMap=
 if(s>${FMAP_NOLIVE_MS}&&R.dataset.fmap==='wait'){no.hidden=false;R.dataset.fmap='no-tiles';}},250);}
 start(false);if(!done){window.addEventListener('load',function(){start(false);setTimeout(function(){start(true);},2500);});}})();<\/script>` : ''}${o.script ? `<script>${o.script}<\/script>` : ''}</body></html>`;
 }
+// csp (decisions 2026-12-02 · Review of `quality-review-2`, Q7): a page for people opens as a file on another's device, where no header of the site
+// reaches - so it carries its own policy in a meta tag: only its own inline scripts run (each by its SHA-256, computed here as the page is made)
+// and Leaflet from cdnjs when the page asks it there; no inline handler, no plugin object, no <base>. Tiles, pictures and styles stay open
+// (the page has no origin of its own to name). No digest in this browser: the page as before, with no policy.
+async function pageCsp(html) {
+  const LT = String.fromCharCode(60), rx = new RegExp(LT + 'script>([\\s\\S]*?)' + LT + '\\/script>', 'g'), hs = [];
+  try { for (const m of html.matchAll(rx)) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])); hs.push(`'sha256-${btoa(String.fromCharCode(...new Uint8Array(d)))}'`); } }
+  catch (err) { return html; }
+  const pol = `script-src ${hs.join(' ') || "'none'"} ${LEAF_SRC.js.split('/').slice(0, 3).join('/')}; object-src 'none'; base-uri 'none'`, at = html.indexOf('<meta charset="UTF-8">');
+  return at < 0 ? html : html.slice(0, at + 22) + `<meta http-equiv="Content-Security-Policy" content="${escH(pol)}">` + html.slice(at + 22);
+}
 // the page's data for the map: one item per pin
 function fmapData(items, pic, opt) { return { items: items.map(x => ({ a: +x.lat.toFixed(5), o: +x.lng.toFixed(5), c: x.color, n: x.n == null ? '' : x.n, t: escH(x.name), s: escH(x.sub || ''), d: escH(x.desc || ''), q: x.q || '', l: x.love ? 1 : 0, h: x.hotel ? 1 : 0, v: escH(x.nav || ''), g: x.group || '', i: x.icon || '', ...(x.un ? { u: 1 } : {}) })), // mem-all-places (Q6): u - a place not visited (grey, no name, clustered)
   b: pic.bounds, r: (opt && opt.route) || [], fade: !!(opt && opt.fade),

@@ -8,3 +8,12 @@
   Cache-Control: no-cache
 /manifest-samsung.json
   Cache-Control: no-cache
+# security-rest (X11; decisions 2026-12-02 · Review of `quality-review-2`, Q7): the cheap headers on every path - no type sniffing, framed
+# only by the site itself (the app opens its own pages - terms, licences, about - in a frame: terms-sources.js openSitePage; so 'self', not
+# 'none'), no plugin object, no <base>; the browser features the app never uses closed (it uses geolocation, the camera through a file input,
+# the clipboard, share and full screen - those stay); a link to another site carries only the origin. The full script policy is task `csp`.
+/*
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'none'
+  Permissions-Policy: microphone=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=(), xr-spatial-tracking=(), accelerometer=(), gyroscope=(), magnetometer=()
+  Referrer-Policy: strict-origin-when-cross-origin

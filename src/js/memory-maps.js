@@ -11,13 +11,12 @@
 // for whoever opens them without a network. Map data and the relief picture are fetched once per trip and kept on the device
 // (not in backups: they can be rebuilt); tile pictures are made on demand.
 const RATE_COLOR = { love: '#E03131', like: '#2F9E44', dislike: '#495057' }, UNRATED_COLOR = '#ADB5BD';
+// round22-fixes (phone round 22, G211): a place not visited (mem-all-places) - a light grey dot in a dark grey ring, both opaque: seen on every base
+// map (the ring on a light map, the dot on a dark one, at least 3:1 - t1330) and still quieter than a visited place (no colour, a smaller dot, no
+// name, a grey ring where visited places have a white one); the legend's dot is the same
+const UNVISITED_COLOR = '#CED4DA', UNVISITED_RING = '#495057', UNVISITED_MARK = { radius: 5, color: UNVISITED_RING, weight: 2, opacity: 1, fillColor: UNVISITED_COLOR, fillOpacity: 1 };
 function rateColor(r) { return RATE_COLOR[r] || UNRATED_COLOR; }
-const MERC = {
-  x: lng => (lng + 180) / 360,
-  y: lat => { const s = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); },
-  lng: x => x * 360 - 180,
-  lat: y => { const n = Math.PI - 2 * Math.PI * y; return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); },
-};
+// the projection: MERC, the one Web Mercator (js/map-types.js; zigzag-whatsnew, A2)
 // a Web-Mercator fit of points into a w×h box (x(lng) / y(lat)); minKm (11.24.0, pic-frame-fit): the box's shorter side spans at least that
 // bad-coords (Q2, B1): only points that pass llOk count (a point of the wrong shape never makes the fit NaN); none - the fit stands on 0, 0
 function mercFit(cs, w, h, pad, maxZoom, minKm) {
@@ -181,14 +180,18 @@ function bboxOfItems(items, padFrac) { items = items.filter(x => llOk(x.c)); if 
 function heName(t) { return (t && (t['name:he'] || t.name || t['name:en'])) || ''; }
 // the same features fetchSchemData's Overpass path makes (water, park, river, road1-3, rail, metro, area / land is separate, country, city, np)
 async function vtSchemFeats(bb, kind, spanKm, push, feats, onProg, of) {
-  const tpl = await vtTemplate(), city = kind === 'city';
-  const z = city ? vtZoomFor(bb, Math.min(13, tpl.max), 10, 36) : vtZoomFor(bb, Math.min(8, tpl.max), 2, 16);
+  const tpl = await vtTemplate(); let city = kind === 'city';
+  let z = city ? vtZoomFor(bb, Math.min(13, tpl.max), 10, 36) : vtZoomFor(bb, Math.min(8, tpl.max), 2, 16);
+  // round22-fixes (phone round 22, G209-G210): a city's frame that a far point widened (a city on another continent in the trip picture) does not
+  // fit a city's zooms - it is drawn as a wide frame (its countries and cities, zoom 8 down to 2, at most 16 tiles), never asked tile by tile at
+  // zoom 10 (70,470 tiles queued on round 20's memory: the page stopped answering and the picture's background never came)
+  if (city && vtTileCount(bb, z) > 36) { city = false; z = vtZoomFor(bb, Math.min(8, tpl.max), 2, 16); }
   const tiles = vtTilesFor(bb, z), detail = city || spanKm < 700, want = city ? ['water', 'waterway', 'park', 'landcover', 'landuse', 'transportation', 'place'] : detail ? ['water', 'waterway', 'park', 'transportation', 'place'] : ['place'];
   const seen = new Set(), errs = []; let done = 0, ok = 0;
   const one = async ([tz, tx, ty]) => { const u = tpl.t.replace('{z}', tz).replace('{x}', tx).replace('{y}', ty); let L = null;
     const r = await vtTile('schem', u); if (r.kind === 'empty') L = {}; else if (r.kind === 'ok') { svcBudget(STATE.activeTrip, r.value.byteLength); try { L = mvtLayers(r.value, want); } catch (e) { errs.push(`${tz}/${tx}/${ty} pbf`); } } else errs.push(`${tz}/${tx}/${ty} ${r.kind}`);
     if (onProg) onProg(++done, tiles.length); if (!L) return; ok++;
-    const n2 = 2 ** tz, ll = (ext) => q => { const X = (tx + q[0] / ext) / n2, Y = (ty + q[1] / ext) / n2; return [X * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * Y))) * 180 / Math.PI]; };
+    const n2 = 2 ** tz, ll = (ext) => q => { const X = (tx + q[0] / ext) / n2, Y = (ty + q[1] / ext) / n2; return [MERC.lng(X), MERC.lat(Y)]; };
     const area = r => { let a = 0; for (let i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a; };
     const polys = (lyr, cls) => (L[lyr] ? L[lyr].feats : []).forEach(f => { if (f.type !== 3) return; const k = cls(f.props); if (!k) return; const tr = ll(L[lyr].extent);
       f.rings.forEach(r => { if (r.length > 3 && area(r) > 0) push(k, r.map(tr), { n: vtName(f.props) }); }); }); // exterior rings only, like the Overpass path

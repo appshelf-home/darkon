@@ -172,6 +172,7 @@ function mergeRound(data) {
     ['foreign', 'nameLead', 'description', 'transit', 'reservation', 'price', 'address', 'icon'].forEach(f => { if ((a[f] == null || a[f] === '') && r[f]) { a[f] = r[f]; any = true; } });
     if (!a.altNames && Array.isArray(r.altNames) && r.altNames.length) { a.altNames = r.altNames.slice(); any = true; } // points-kit (1a): the other names the AI found
     if (any) { changed[a.key] = 'upd'; upd++; } });
+  const ro = aiOriginOf(data, 'round'); if (ro) D.aiRounds = (D.aiRounds || []).concat(ro).slice(-50); // ai-origin-keep (Q1): the round's row waits in the draft - written when the draft is saved, never when it is given up
   D.byClaude = { ...(D.byClaude || {}) }; D.suggest = { ...(D.suggest || {}) };
   (rd.removed || []).forEach(r => { const k = targetItemKey(r.target); if (!k) return; D.off[k] = 1; D.byClaude[k] = r.reason || 'נסגר'; delete D.suggest[k]; });
   (rd.suggestRemove || []).forEach(r => { const k = targetItemKey(r.target); if (!k || D.off[k]) return; D.suggest[k] = r.reason || ''; });

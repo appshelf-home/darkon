@@ -11,3 +11,17 @@
 # that writes the header into the published _headers. The darkon-test branch deploy only - production (darkon-live) runs no command.
 [context.darkon-test]
   command = "printf '/*\\n  X-Robots-Tag: noindex\\n' >> _headers"
+
+# security-rest (X7; decisions 2026-12-02 · Review of `quality-review-2`, Q7): the functions' sources and their package.json are deployed with
+# the site (Netlify reads them from the folder) but are never served as its files - each answers 404 (forced, so a file that exists is
+# not served either)
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true

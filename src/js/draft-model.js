@@ -20,6 +20,38 @@ function saveDraft() { dataChanged(); if (!DRAFT) { regRawDel(DRAFT_KEY); return
 // Its readers: the door (openIncoming - previous recommendations dropped, the folded "how" steps, the kit seen), the suggestions (sgDoor,
 // tripMineKeep), the draft (the "AI can be wrong" line and the old kit's line, a base trip's marks - draftBaseOpen, draftBaseIn)
 function fileFromAI(d) { return !!(d && d.kitVersion) && !/ · v\d+\.\d+\.\d+$/.test(String(d.signature || '')); }
+// ai-origin-keep (decisions 2026-12-02 · Which AI touched a trip): the user's own list of which AI touched a trip or a destination - the row
+// "aiOrigin" (STATE.aiLog { "trip:<id>" | "dest:<id>": [{ ai, what, at, kit }] }). A row is written by the app only when an AI's file is
+// approved (a draft saved, a round's update in it, an update taken in, a schedule proposal applied, a trip picture taken in), from the
+// file's envelope: the signature's last part as written (none: "לא ידוע"), what it did, the day, its kitVersion. Never sent to an AI.
+const AI_WHAT = { build: 'בנייה', round: 'סבב שיפור', update: 'עדכון', schedule: 'הצעת לו״ז', picture: 'תמונת הטיול' };
+function aiDay() { return tmTodayOf(null); } // the phone's day (the TIME block)
+function aiOriginOf(d, what) { if (!fileFromAI(d) || !AI_WHAT[what]) return null; const s = String(d.signature || ''), n = s.slice(s.lastIndexOf(' · ') + 1).replace(/^·/, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return { ai: n || 'לא ידוע', what, at: aiDay(), kit: String(d.kitVersion).replace(/[^\d.]/g, '').slice(0, 20) }; }
+function aiLogAdd(key, rows) { rows = [].concat(rows || []).filter(Boolean); if (!key || !rows.length) return; const L = { ...(STATE.aiLog || {}) };
+  L[key] = (L[key] || []).concat(rows.map(r => ({ ...r }))).slice(-200); STATE.aiLog = L; } // the caller saves, in its own undo row
+// ai-origin-keep (Q2): the list of the AIs that touched a trip or a destination keeps its closed form at the door (fileClean, js/file-door.js - here, in the main script, for the door group's room; a backup's, a file to my
+// other phone or a friend's) - keys "trip:<id>" / "dest:<id>", each a list of at most 200 rows, each row only ai (one line, up to 60
+// characters), what (AI_WHAT), at (a date YYYY-MM-DD), kit (digits and dots, up to 20); any other key, field or value dropped and counted
+function aiRowClean(x) { if (!x || typeof x !== 'object' || Array.isArray(x) || typeof x.ai !== 'string' || !x.ai.trim() || !AI_WHAT[x.what] || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.at)) || !/^[\d.]{0,20}$/.test(String(x.kit == null ? '' : x.kit))) return null;
+  return { ai: x.ai.replace(/\s+/g, ' ').trim().slice(0, 60), what: x.what, at: x.at, kit: String(x.kit == null ? '' : x.kit) }; }
+function aiLogClean(v) { const out = {}; let n = 0; if (!v || typeof v !== 'object' || Array.isArray(v)) return [out, 1];
+  Object.keys(v).forEach(k => { const m = /^(trip|dest):(.+)$/.exec(k), L = v[k]; if (!m || !FILE_ID.test(m[2]) || !Array.isArray(L)) { n++; return; }
+    const rows = L.slice(-200).map(aiRowClean).filter(Boolean); n += L.length - rows.length; if (rows.length) out[k] = rows; }); return [out, n]; }
+// fileClean's one call: -1 - not the list's key; else how many values it dropped (the door counts them, FILE_DROPPED is its own)
+function aiDoorKey(o, key, k, v) { if (k === 'aiLog') { const [c, n] = aiLogClean(v); if (Object.keys(c).length) o[k] = c; else delete o[k]; return n; }
+  if (k !== 'ai' || key !== 'proposal') return -1; const c = aiRowClean(v); if (c) { o[k] = c; return 0; } delete o[k]; return 1; }
+function aiLogOf(keys) { const L = STATE.aiLog || {}, o = {}; keys.forEach(k => { if ((L[k] || []).length) o[k] = L[k].map(r => ({ ...r })); }); return Object.keys(o).length ? o : null; }
+function aiLogSum(L) { const rows = [].concat(...Object.values(L || {})), names = [...new Set(rows.map(r => r.ai))]; return rows.length ? `${rows.length === 1 ? 'קובץ אחד' : rows.length + ' קבצים'}${SEP}${names.join(', ')}` : ''; }
+// the list's words, for the diagnosis row and a report (management)
+function aiLogName(k) { const id = k.slice(k.indexOf(':') + 1), t = k.startsWith('trip:') && (STATE.trips[id] || ((STATE.trash.find(x => x.kind === 'trip' && x.trip && x.trip.id === id) || {}).trip));
+  if (k.startsWith('trip:')) return t ? String(t.name).split(' · ')[0] : 'טיול שכבר לא בטלפון'; const d = DESTS[id]; return d && d.meta ? d.meta.name : 'יעד שכבר לא בטלפון'; }
+function aiLogRowText(r) { return `${r.ai}${SEP}${AI_WHAT[r.what] || r.what}${SEP}${String(r.at).split('-').reverse().map(Number).join('.')}${r.kit ? SEP + 'הוראות ' + r.kit : ''}`; }
+function aiLogDrop(d) { delete d.aiLog; const pp = d.personal && d.personal.proposal; if (pp && typeof pp === 'object') delete pp.ai; } // an AI's file: what it wrote of the list is never read
+// a file's list in (a backup's is the row's own way, rowIn): joined row by row, nothing deleted; the file's trip key read as the trip it became
+function aiLogIn(d, tripKey) { const L = d && d.aiLog; if (!L || typeof L !== 'object') return; const from = d.kind === 'trip' && d.trip ? 'trip:' + d.trip.id : '', ds = new Set((d.kind === 'trip' ? d.destinations || [] : [d.destination]).map(x => x && 'dest:' + x.id)); // only this file's trip and destinations
+  Object.keys(L).forEach(k => { const key = k === from && tripKey ? tripKey : k; if (key !== tripKey && !ds.has(key)) return; const have = new Set(((STATE.aiLog || {})[key] || []).map(r => JSON.stringify(r)));
+    aiLogAdd(key, (L[k] || []).filter(r => !have.has(JSON.stringify(r)))); }); }
 function needsDraft(data) {
   if (!data || data.app !== BACKUP_APP) return false;
   if (data.kind === 'destination') return !!(data.destination && data.destination.id && !DESTS[data.destination.id]);

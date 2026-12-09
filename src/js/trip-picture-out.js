@@ -89,8 +89,11 @@ act('art.send', async c => { const F = fmOf(c.el); if (!F) return; const id = F.
 // from outside); no event attribute (on…, however it is separated); a link (href, xlink:href) only to inside the picture (#…), a picture
 // point (pimg:…) or an embedded image (data:image/…); a style or a presentation attribute may point only inside the picture (url(#…)).
 // The regular expressions before missed "<svg/onload=…>" and a style's url(…), and the picture is drawn with innerHTML. Guard: t1048.
-const SVG_NS = 'http://www.w3.org/2000/svg', SVG_DROP = /^(script|foreignobject|iframe|object|embed|handler|listener)$/i;
+// security-rest (S2): an allowlist of the elements a still picture draws - no animation element (set, animate*, discard) can rewrite a
+// link or an image's address after the walk; a value is tested as the URL parser reads it (tab, newline and control characters out)
+const SVG_NS = 'http://www.w3.org/2000/svg', SVG_KEEP = /^(svg|g|defs|symbol|use|title|desc|metadata|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textpath|image|a|style|clippath|mask|pattern|marker|lineargradient|radialgradient|stop|filter|fe[a-z]+)$/i;
 const SVG_LINK_OK = /^\s*(#|pimg:|data:image\/(png|jpe?g|gif|webp);base64,)/i, SVG_URL_BAD = /url\(\s*(['"]?)\s*(?!#)[^)]*\)|@import|expression\(|javascript:/i;
+const svgBare = v => String(v).replace(/[\u0000-\u001f\u007f]/g, '');
 function cleanSvg(svg) {
   const s = String(svg || '').trim(); if (!/^<svg[\s>]/i.test(s) || !/<\/svg>\s*$/i.test(s) || s.length > 4e6) return null;
   let x = s; const head = (x.match(/^<svg[^>]*>/i) || [''])[0]; // the namespaces an SVG written for a page may leave out
@@ -98,9 +101,9 @@ function cleanSvg(svg) {
   let doc; try { doc = new DOMParser().parseFromString(x, 'image/svg+xml'); } catch (e) { return null; }
   const root = doc && doc.documentElement; if (!root || root.namespaceURI !== SVG_NS || root.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) return null;
   [...root.querySelectorAll('*')].reverse().concat(root).forEach(el => {
-    if (el !== root && (el.namespaceURI !== SVG_NS || SVG_DROP.test(el.localName) || (el.localName === 'style' && SVG_URL_BAD.test(el.textContent)))) { el.remove(); return; }
-    [...el.attributes].forEach(a => { const n = a.name.toLowerCase(), v = a.value;
-      if (/^on/.test(a.localName.toLowerCase()) || (/(^|:)href$/.test(n) && !SVG_LINK_OK.test(v)) || SVG_URL_BAD.test(v)) el.removeAttributeNode(a); }); });
+    if (el !== root && (el.namespaceURI !== SVG_NS || !SVG_KEEP.test(el.localName) || (el.localName === 'style' && SVG_URL_BAD.test(svgBare(el.textContent))))) { el.remove(); return; }
+    [...el.attributes].forEach(a => { const n = a.name.toLowerCase(), v = svgBare(a.value), hr = /(^|:)href$/.test(n);
+      if (/^on/.test(a.localName.toLowerCase()) || (hr && (!SVG_LINK_OK.test(v) || (el.localName === 'use' && !/^\s*#/.test(v)))) || SVG_URL_BAD.test(v)) el.removeAttributeNode(a); }); });
   return new XMLSerializer().serializeToString(root);
 }
 async function receiveMementoArt(data) {
@@ -122,6 +125,7 @@ async function mementoArtIn(data, id, t, svg) {
   // map data is not on hand (picArtCredits); never a credit text from the returned picture
   const m0 = picModel(id), L0 = m0 && picLayout(m0); await picLoadGeo(id); const cr = picBaseCredit(id, L0);
   await photoPut('art:' + id, { svg, at: Date.now(), by: 'Claude', look: m0 ? m0.look : 'real', ...(cr ? { cr } : {}) });
+  aiLogAdd('trip:' + id, aiOriginOf(data, 'picture')); // ai-origin-keep (Q1): an AI's trip picture taken in - its row
   MEMO_VIEW[id] = { ...(MEMO_VIEW[id] || {}), style: 'art' }; tdOf(id).mementoStyle = 'art'; tdSave(id);
   showUndoToast(SY.claude + ' ' + fileDroppedNote('התקבלה גרסה מאוירת של תמונת הטיול: ' + t.name + (had ? (SEP + 'הקודמת עברה לסל') : ''), data._dropped)); // item 7: one report per receipt // Q6: one toast = one row
   closeSheet(); memoryTrip = id; goTab('memory');

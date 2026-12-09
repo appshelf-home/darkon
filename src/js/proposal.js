@@ -58,6 +58,7 @@ function propApply(keys) {
   const P = propOf(); if (!P || !propCan()) return; keys = keys.filter(k => P.days[k] && dayByKey(k)); if (!keys.length) return;
   const all = propDays(P), whole = keys.length === all.length, edited = new Set(all.filter(k => propEdited(P, k))), R = propBuild(keys, P);
   STATE.itinerary = R.it; STATE.times = R.times; R.fav.forEach(id => STATE.favorites.add(id));
+  if (P.ai && !(P.applied || []).length) aiLogAdd('trip:' + STATE.activeTrip, { ...P.ai, at: aiDay() }); // ai-origin-keep (Q1): an AI's proposal applied - its row, once (its first day or the whole)
   const items = { ...STATE.planItems };
   keys.forEach((k, i) => { const note = String(P.days[k].note || '').trim(); if (!note) return; const fid = 'n_' + Date.now().toString(36) + i; items[fid] = { name: note, address: '', icon: 'note' }; ensureDay(k).unassigned.unshift(fid); });
   STATE.planItems = items;
@@ -84,7 +85,7 @@ function propFromFile(fp, t, o) { // -> { days, note, keep, answers } with this 
 }
 // the proposal into the trip's data (the trip must be the active one for the fixed things and the days' signatures)
 function propStore(X) { const keys = Object.keys(X.days), had = propOf();
-  propSet({ at: Date.now(), note: X.note, keep: X.keep, n0: keys.length, days: X.days, applied: [], seen: propSeen(), sig: propSigs(keys) }, X.answers || undefined);
+  propSet({ at: Date.now(), note: X.note, keep: X.keep, n0: keys.length, days: X.days, applied: [], seen: propSeen(), sig: propSigs(keys), ...(X.ai ? { ai: X.ai } : {}) }, X.answers || undefined); // ai-origin-keep: the AI's row waits with it, written when it is applied
   PROP_OPEN = null; return !!had; }
 // a proposal file for a trip that is here (kind "proposal"): it waits at the top of that trip's plan; a new one replaces the old (undo)
 function receiveProposal(data) {
@@ -93,12 +94,12 @@ function receiveProposal(data) {
   const st = tripState(t); if (st === 'ended' || st === 'archived') { showToast('הטיול הזה כבר הסתיים'); return; }
   if (data.tripId !== STATE.activeTrip) switchTrip(data.tripId, true);
   const X = propFromFile(data.proposal, activeTripObj()); if (!X) { showToast('לא נמצאה בקובץ הצעת לו״ז לימים של הטיול'); return; }
-  closeAllSheets(); const had = propStore(X); if (activeTab !== 'itinerary') goTab('itinerary'); appScroll(0);
+  X.ai = aiOriginOf(data, 'schedule'); closeAllSheets(); const had = propStore(X); if (activeTab !== 'itinerary') goTab('itinerary'); appScroll(0);
   showUndoToast(fileDroppedNote(had ? 'הצעה חדשה מה-' + AI + ' החליפה את הקודמת' : `התקבלה הצעת לו״ז מה-${AI}${SEP}${propN(Object.keys(X.days).length)}`, data._dropped)); // item 7: what the entry check dropped joins this message
 }
 // a proposal that came inside a trip file (a new trip from the draft, or an update): stored after the trip is in (importTripNow), no toast of its own
 function propAfterImport(data, nid, gone) { if (!data || !data.proposal || nid !== STATE.activeTrip) return;
-  const X = propFromFile(data.proposal, activeTripObj(), gone ? { gone } : null); if (X) propStore(X); }
+  const X = propFromFile(data.proposal, activeTripObj(), gone ? { gone } : null); if (X) { X.ai = aiOriginOf(data, 'schedule'); propStore(X); } }
 // ---- the request window: which days, "keep what I placed", what Claude will do, copy the instructions / send the request ----
 function propAskDays(F) { const all = TRIP_DAYS.filter(d => !(tripState(activeTripObj()) === 'during' && d.date < todayStr())).map(d => d.key), mode = fmGet(F, 'which');
   return mode === 'empty' ? all.filter(k => !mergedIds(k).length) : mode === 'pick' ? all.filter(k => (F.opts.picked || []).includes(k)) : all; }

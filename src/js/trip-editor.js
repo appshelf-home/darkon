@@ -232,6 +232,7 @@ act('te.save', c => { const F = teF(c); if (!F) return; const st = F.opts.st, cu
   const make = (bt, btd, ai, tail) => { const nid = 't_' + Date.now().toString(36), nt = { id: nid, version: 1, name, start: '', end: '', segments: [], travels: [], lodging: [], travelers: who, legMain, createdAt: Date.now() }; // harness-gaps (2): every trip has its version
     let td; if (copy) td = teCopyBase(st, nt, o, bt, btd, !fixed); else { td = newTd(); rebuildTripDays(nt, o, td); } overlap(nt);
     if (ratingsOn) importRatingsOffer(td, fixed ? nt.segments : st.lens); // 4.29.0
+    const aiRows = Array.isArray(ai) ? ai : null; ai = !!ai; if (aiRows) aiLogAdd('trip:' + nid, aiRows); // ai-origin-keep: ai - the AI draft's rows (draftBaseIn)
     const nr = bt ? recFromBase(bt, btd, nt, ai) : 0; // trip-base-plus (Q4-Q6, Q13): the base's ✓ and ratings, one contribution of their own
     STATE.trips[nid] = nt; STATE.tripData[nid] = td; if (copy && (nt.lodging || []).length) hotelsToTrips([nt]); // a hotel is the trip's (9.3.0)
     persist(); switchTrip(nid, true, pv ? pastLand(pv) : undefined);

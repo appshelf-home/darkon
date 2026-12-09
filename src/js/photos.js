@@ -69,8 +69,11 @@ async function photoRead(inp, px) { const fs = [...(inp.files || [])], out = [];
 function localImg(url) { return new Promise(res => { const im = new Image(); let done = false; const fin = ok => { if (done) return; done = true; res(ok ? im : null); }; // only data: / blob: - nothing leaves the phone
   im.onload = () => fin(im.naturalWidth > 0); im.onerror = () => fin(false); setTimeout(() => fin(false), 20000); im.src = url; }); }
 function shrinkImage(file, max) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }).then(localImg).then(img => {
-  if (!img) throw new Error('the image did not load'); const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72); }); }
+  if (!img) throw new Error('the image did not load'); return shrinkLoaded(img, max); }); }
+// the shrink itself (zigzag-whatsnew, A1): a loaded image -> JPEG with its longest side at most max px; the file reader above and the trip's
+// cover picture from the service (coverShrink, js/photos-memory.js, its own quality) both shrink here
+function shrinkLoaded(img, max, q = 0.72) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }
 // crop to a shape (a point of the trip picture): the small square image, shown round - crop {cx, cy, k} - the centre (0..1 of the image) and the zoom over "cover"
 function photoCropTo(im, crop) { const w = im.naturalWidth, h = im.naturalHeight, k = Math.max(1, crop.k || 1), s0 = Math.max(PIC_IMG_PX / w, PIC_IMG_PX / h), s = s0 * k, size = PIC_IMG_PX / s;
   const sx = Math.max(0, Math.min(w - size, (crop.cx == null ? .5 : crop.cx) * w - size / 2)), sy = Math.max(0, Math.min(h - size, (crop.cy == null ? .45 : crop.cy) * h - size / 2));

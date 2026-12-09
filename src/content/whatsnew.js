@@ -1,243 +1,40 @@
-// ================= "מה חדש" - CHANGELOG (management group; split from content/version.js in diet-groups, 11.62.0 - APP_VERSION and APP_DATE stay there, the hot spot of every update) =================
-const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version distributed to someone (the owner decides; app.json activeUsers) - from
-  // then one entry per update a user receives (the open entry is updated while unreleased; a line a later change made untrue is dropped)
-  // 11.55.1 (whatsnew-split; kind z): 11.47.0 was released (23.11.2026), so by the rule above ("a new entry - the previous version was
-  // released") the entry splits in two: 11.47.0's entry below holds exactly its 41 lines as released (its release.json at ad0e44aa, the
-  // satellite line in its 11.47.0 wording, "ועוד" last), and this entry only the lines added after it - 23: the satellite line's later
-  // wording (the relief left it, the terms page's version 1.7), 11.48.0's two, 11.49.0's six, 11.50.0's two, 11.51.0's one, 11.52.0's two,
-  // 11.53.0's one, 11.54.0's two and 11.55.0's six (each merge's "For the merge"); no "ועוד" here - its small fixes are 11.47.0's. A user
-  // updating from 11.47.0 reads only what is new. tests/t1220.py guards it: no unreleased entry repeats a line of a released one
-  // (dist/release.json liveRelease). The comments from 11.47.1 to 11.55.0 below say how this entry's lines came; the chain before
-  // them, 11.47.0's entry. 11.55.1's own fix (the add-place search's placeholder fits) is unseen.
-  // 11.47.1 (one-way with arch-guard; kind z, no behavior change) joins it too: the entry moves to it and gains no line - one implementation
-  // per kind, the guards, the saving format's register and errors naming their part are unseen
-  // 11.48.0 (tl-paths with ride-km; kind y) joins it too: the entry moves to it and gains two lines, before "ועוד" - the Timeline's path cleaned,
-  // walk and ride, hidden by choice (work.md tl-paths item 6) and "ק״מ בנסיעות" (ride-km item 5); items 7 (the offline maps' view after a
-  // move by hand) and 8 (a long choice from a bottom sheet) fix what the set already promises - silent
-  // 11.48.1 (review-fixes-11471; kind z) joins it too: the entry moves to it and gains no line - the map's status line taking its tap, the
-  // long names that fit, the placeholder escaped, ⛶ beside the trip picture's head and the build's fixed ZIP are fixes inside the same set
-  // 11.49.0 (the parallel day's merge: skill-install, map-side-view, memory-photos with trip-replay, hebrew-map, relief-phone; kind y) joins
-  // it too: the entry moves to it and gains six lines, before "ועוד" - each branch's own line(s) from its summary's "For the merge"; the
-  // satellite-and-relief line drops the relief (relief-phone: the relief is no longer Esri's) and names the terms page's version 1.5
-  // 11.50.0 (the parallel day's second merge: card-actions; kind y) joins it too: the entry moves to it and gains two lines, before "ועוד",
-  // from the branch's "For the merge" (the cards' actions; the closing step's switcher)
-  // 11.51.0 (the parallel day's third merge: map-3d; kind y) joins it too: the entry moves to it and gains one line, before "ועוד", from
-  // the branch's "For the merge" (the tilted 3D map)
-  // 11.52.0 (the parallel day's fourth merge: private-names, off-roads, terms-inside; kind y) joins it too: the entry moves to it and gains
-  // two lines, before "ועוד", from the branches' "For the merge" (the offline maps' roads; the terms page inside the app) - private-names
-  // has none (wording only); the terms page's line names its version 1.7 (map-3d raised it to 1.6, private-names to 1.7)
-  // 11.53.0 (the parallel day's fifth merge: wait-look, 3d-find; kind y) joins it too: the entry moves to it and gains one line, before
-  // "ועוד", from wait-look's "For the merge" (the one "in progress" look); 3d-find adds none - it rewords map-3d's line to point to the menu
-  // 11.54.0 (the parallel day's sixth merge: storage, off-prune; kind y) joins it too: the entry moves to it and gains two lines, before
-  // "ועוד", from the branches' "For the merge", each without its leading emoji (t1043): the storage section; the update that frees
-  // 11.55.0 (the parallel day's seventh merge: along-drive, countries-visited, off-frame, survival-words, passport-book, walk-time; kind y)
-  // joins it too: the entry moves to it and gains six lines, before "ועוד", from the branches' "For the merge", each without its leading
-  // emoji (t1043; the reviews of countries-visited, survival-words, along-drive)
-  // 11.56.0 (the parallel day's last merge: countries-globe; kind y) joins it too: the entry moves to it and gains one line, last, from
-  // the branch's "For the merge" (the globe and a list row that shows its country)
-  // 11.56.1 (legal-credits-2; kind z) joins it too: the entry moves to it and gains one line, last (the credits and licences brought up to
-  // date); the first line's terms page version becomes 1.9 (walk-time raised it to 1.8, legal-credits-2 to 1.9: jsDelivr no longer reached)
-  // 11.56.2 (legal-privacy-2; kind z) joins it too: the entry moves to it; the two lines naming the terms page say version 1.10 (what
-  // "along the drive" sends, the report's work list, others' names) and the credits line gains the report window's notice
-  // 11.56.3 (trip-picture-credits; kind z) joins it too: the entry moves to it; the credits line gains the illustrated picture's credits,
-  // stamped by the app (and "בעיבוד" for photos drawn by the look); the labels' providers and the kit's wording are unseen
-  // 11.56.4 (access-statement; kind z) joins it too: the entry moves to it; the two lines naming the terms page say version 1.11, and the
-  // credits line gains the accessibility statement and its link in settings
-  // 11.56.5 (hidden-data; kind z) joins it too: the entry moves to it and gains one line, last (what files and pages carry about photos and
-  // about the people who travelled with you)
-  // 11.56.6 (limits-and-safety; kind z) joins it too: the entry moves to it and gains one line, last (the check line on safety facts, the
-  // wait and the time limit of "along the drive"); the two lines naming the terms page say version 1.12 (FOSSGIS through the shared queue,
-  // the viewed tiles kept until their 200 MB); the services' pace and the queue are unseen
-  // 11.56.7 (along-time-field; kind z) joins it too: the entry moves to it and gains one line, last (the look fixes of phone round 6 a
-  // user notices); the logo's tap highlight, the request line, the closing step's text and the tests' waits go unnamed
-  // 11.57.0 (round6-behaviour; kind y) joins it too: the entry moves to it and gains one line, last (the 3D compass, the maps coming back by
-  // themselves, the plan's day titles); back closing a menu, a marked row staying put, the memory picture's background and the routes' pace go unnamed
-  // 11.58.0 (add-key; kind y) joins it too: the entry moves to it and gains one line, last (the places the user added come back once, the
-  // doubled merged once); the kit's addKey and the checker's errors go unnamed
-  // 11.59.0 (kit-install; kind y) joins it too: the entry moves to it, its skill line names Gemini, and it gains one line, last ("לא רלוונטי"
-  // dropped); the blocks that fold, "עוזר אחר", the ZIP's manifest and the weather line's place go unnamed
-  // 11.60.0 (ride-no-home; kind y) joins it too: the entry moves to it; the ride-km line says the km are inside the trip, without the way
-  // from home and back (the line is unreleased - rewritten, not a second line); the two lines naming the terms page say version 1.13 ("AI
-  // אחר", wording only); typing that kept the keyboard (G133), the picture editor's search and the guide's install line go unnamed
-  // 11.61.0 (diet-mechanism; kind y) joins it too: the entry moves to it, with no line of its own - the AI's screens, the draft and the
-  // proposal now load on demand, saved on the phone with the app; nothing the user sees changes (the failure message only with no network)
-  // 11.62.0 (diet-groups; kind y) joins it too: the entry moves to it, with no line of its own - the memories, the special maps and the
-  // management screens now load on demand as well, saved on the phone with the app; nothing the user sees changes
-  // 11.62.1 (build-deterministic; kind z) joins it too: the entry moves to it, with no line of its own - the build compresses through one
-  // pinned deflate, the same bytes in every environment; nothing the user sees changes
-  // 11.62.2 (whatsnew-close; kind z) joins it too: the entry moves to it, with no line of its own - then 11.60.0, released live on
-  // 25.11.2026, is closed by shared/whatsnew/close_entry.py (the release chat's step from now on, PROCESS.md section 6): its 31 lines were
-  // all this entry's (11.61.0-11.62.2 added none a user notices), so 11.60.0 gets its own entry and the open entry, left empty, is removed
-  // (the standard: nothing noticeable, no entry) - a user updating from 11.60.0 reads nothing again; the next noticeable line opens one
-  // 11.63.0 (two-windows; kind y): the next noticeable line opens a new entry - a stale second window no longer writes back what was
-  // deleted or changed in another window (decisions 2026-11-25 · Deleted trips came back: two windows of the app; idea imwwdymj1)
-  // 11.63.1 (t830-steady; kind z) joins it too: the entry moves to it, with no line of its own - a page for people no longer carries the app's
-  // services' state (another trip's addresses waiting for the network, a provider down); nothing the user sees changes
-  // 11.63.2 (friend-page-map; kind z): the entry moves to it with one line - the friends' page's live map draws its tiles again, its map type
-  // switches and its full screen fills the screen (phone round 6, G128-G130)
-  // 11.63.3 (nav-short-page; kind z) joins it too: the entry moves to it, with no line of its own (the task: a fix of a look) - the bottom bar
-  // returns when the page stops scrolling, a credit never breaks inside itself, the picture's numbers count what it shows, the memory map's
-  // filter sits in its title row, "עיון מלא" opens its own trip, the 3D view waits with the one "in progress" bar (phone round 7, G135-G139)
-  // 11.64.0 (prev-recs; kind y): the entry moves to it with one line - "המלצות קודמות", the anonymous summary of others' visits and ratings
-  // on every place, and the share window's box that adds mine (decisions 2026-11-24 · A new trip based on another trip, Q5-Q15)
-  // 11.65.0 (trip-base-plus; kind y): the entry moves to it with one line - "⧉ טיול חדש על בסיסו" copies the schedule, travels, lodging and
-  // the trip's own places, also from a trip file a friend sent (decisions 2026-11-24 · A new trip based on another trip, Q2-Q4, Q14, Q17, Q18)
-  // 11.65.1 (archive-redraw; kind z) joins it too: the entry moves to it, with no line of its own - an archive view ends only by an explicit
-  // action (a redraw of a covered screen never ends it), and two fixes inside 11.64.0's "המלצות קודמות" line (a place I added carries my
-  // contribution; my own marks back through a friend's base not counted as others') - decisions 2026-11-26 · Reviews of steps 1-4, 5 and 6
-  // 11.66.0 (name-lead; kind y): the entry moves to it with one line - a place shows one name per line, the local one for hotels and places
-  // whose Hebrew name is only a transliteration; a setting "שם המקומות" and ⇄ in a place's window (decisions 2026-11-26 · Which of a
-  // place's two names leads, Q1-Q10). Item 9's banners' outline is a look fix, with no line
-  // 11.67.0 (big-dest-search; kind y): the entry moves to it with one line - places in a large destination are found near where the
-  // travellers are that day, and places not found before are looked up once more (decisions 2026-11-26 · Finding places in a large
-  // destination, Q2-Q4); item 8 (Google's search by the name on the sign) is a small fix inside 11.66.0's line, with no line of its own
-  // 11.67.1 (ai-names; kind z): the entry moves to it with one line - the AI doors' clearer names and an example per door (decisions
-  // 2026-11-26 · Clear names for the AI doors, Q2-Q3); item 4a's WhatsApp line in the share window has no line of its own (that decision, Q1)
-  // 11.67.2 (diet-room; kind z) joins it too: the entry moves to it, with no line of its own - parts not needed at an ordinary opening moved
-  // into groups loaded on demand (four new: proposal, discoveries, pages, editors, door), saved on the phone with the app; nothing the user
-  // sees changes (decisions 2026-11-26 · Review of `big-dest-search`, Q1); item 5 reads the AI doors' words from the dictionary, unchanged
-  // 11.68.0 (file-over-existing; kind y): the entry moves to it with one line - a full file of a trip or destination already on the phone
-  // updates it and keeps what was done on the phone; "לתקן עם AI" beside the count of places not found (decisions 2026-11-26 · An updated
-  // trip file for a trip already on the phone, Q2-Q5); item 6 (the demo files brought to the current kit) is unseen
-  // 11.69.0 (destination-view; kind y): the entry moves to it with three lines - a destination's places without opening a trip; back leaves a
-  // memory's full view; deleting a place says which trips use it (decisions 2026-11-26 · A destination's places without opening a trip, Q1-Q6)
-  // 11.70.0 (trip-cards; kind y): the entry moves to it with one line - every trip has the same card, a tap opens it, ✏️ 📤 ⋯ in the same
-  // place, "מחכה לסגירה" leads to the closing (decisions 2026-11-26 · The trips screen's cards behave differently in every state, Q2-Q8)
-  // 11.71.0 (ai-fix-mine; kind y): the entry moves to it with one line - what an AI finds wrong in what you set comes as a suggestion you
-  // decide on, instead of being dropped (decisions 2026-11-26 · An AI's correction of what the user set reaches the user, Q2-Q5)
-  // 11.71.1 (step-bar; kind z): the entry moves to it with two lines - in closing a trip "הבא" and "הקודם" always at the screen's bottom
-  // (decisions 2026-11-26 · The next step always in reach, Q1-Q3); an open day's "רשימה | מפה" across the row and "גובה" a row of its own
-  // under it (decisions 2026-11-26 · A day's controls in the plan, Q1); item 6 (the Santiago day's numbers) changed nothing - unseen
-  // 11.71.2 (tl-zigzag; kind z): the entry moves to it with one line - the Timeline path no longer zig-zags between two places, a re-import
-  // of the file needed (decisions 2026-11-26 · The Timeline path's remaining jumps, Q1)
-  // 11.72.0 (passport-look; y): one line - the passport book's new look (decisions 2026-11-26 · "הדרכון שלי" feels like a real booklet)
-  // 11.72.1 (draw-no-write; kind z): the entry moves to it with one line - a range of numbers or times reads left to right ("3–5 דקות"), and
-  // the windows' short motion is back on the site (decisions 2026-11-27 · Review of night chain steps 1-4 after 11.67.1, Q8, Q10); the draw
-  // that wrote (Q3) and the suites are unseen
-  // 11.73.0 (map-credit-line; kind y): the entry moves to it with one line - the map's sources in one thin line at its bottom, a tap shows
-  // them all (decisions 2026-11-27 · The map's credits take over the map, Q1-Q5)
-  // 11.74.0 (page-look; kind y): the entry moves to it with one line - the pages sent look like the app, and their live map opens from a
-  // mail's file (decisions 2026-11-27 · The pages for people in the app's current look, Q1-Q3; G128 reopened); the passport's smoother paper (G146) is unseen as a line
-  // 11.74.1 (ai-origin; kind z): the entry moves to it with no line - one rule for a file from an AI (decisions 2026-11-27 · Review of
-  // night chain steps 1-4 after 11.67.1, Q6) and no blue tap background (G145) bring back what was meant, unseen as a line
-  // 11.74.2 (dup-both-names; z): one line - a place known by its other name too (decisions 2026-11-27 · Duplicates by either of a place's names), and G147's walk
-  // 11.74.3 (chain-followups; z): the entry moves to it with no line - a name join only when near, the kit's check on the app's rule
-  // 11.74.4 (pages-live-map; z): 11.74.3 was released live (28.11.2026), so a new open entry above its own - one line: the recommendations'
-  // live map opens from a file on the phone as the summary's does (G128), and where no live map opens the picture keeps its line (G149)
-  // (decisions 2026-11-28 · Phone round 11's follow-up)
-  // 11.74.5 (pack-fresh-state; z): the open entry moves to it with no line - the page's map from what the app is, never from its state at
-  // that moment, and the line under the picture only after the live map's own wait: the line above stays true (decisions 2026-11-28 · Review of `pages-live-map`)
-  // 11.75.0 (install-help; kind y): the open entry moves to it with one line - install instructions for every browser with drawn steps, the
-  // bar "פתיחה בדפדפן" inside another app, the window after the install naming the app drawer, the install page to send (decisions
-  // 2026-11-28 · Clear install instructions, Q2-Q7)
-  // 11.76.0 (toast-swipe; kind y): the open entry moves to it with one line - a sideways swipe dismisses a pop-up message, and the view
-  // choices (map type, dark map, theme, text size, the places' name) leave the undo and the log (decisions 2026-11-28 · Pop-up messages and the map type's undo)
-  // 11.76.1 (round12-fixes; kind z): the open entry moves to it with two lines - "פתיחה מחדש" goes to the reopened trip (decisions 2026-11-29 ·
-  // After "פתיחה מחדש" the reopened trip becomes the open trip); "רענון" in one tap, Samsung's install steps and the one tap that installed nothing
-  // 11.76.2 (round12-fixes-2; kind z): the open entry moves to it; its line on the one tap says from which update it works (decisions
-  // 2026-11-29 · Review of `round12-fixes`, Q3) - the fix runs in the open page and its worker, so it shows from the update after it
-  // 11.76.3 (round12-fixes-3; kind z): the open entry moves to it, its lines unchanged - the worker's refusal after "רענון" gets an end and the
-  // saved page's background refresh a limit of 5 s (decisions 2026-11-29 · Review of `round12-fixes-2`, Q1-Q2): the same line's promise, kept
-  // 11.76.4 (round13-fixes; kind z): the open entry moves to it with one line - an accepted install that made no app says so, and the iPhone's
-  // steps, icon and status bar (decisions 2026-11-29 · Phone round 13's follow-up); Samsung's install itself is not promised until the lab and
-  // phone round 14 show it installs
-  // 11.76.5 (lab-test-only; kind z): the open entry moves to it with one line - phone round 14 showed Samsung Internet installs Darkon, so
-  // Samsung's steps lead to its menu's install, not to the home-screen shortcut (G156); the install lab's removal is unseen
-  // 11.77.0 (brochure-page; kind y): the open entry moves to it with one line - the brochure, a page of the site (/about) to send by link,
-  // and its link in settings; the worker's /about and the install page's shared wiring are unseen
-  // 11.77.1 (round15-fixes; kind z): the open entry moves to it with one line - the map's ＋ no longer hides the map's credits, settings' links
-  // two by two, the install instructions' "כבר התקנתם?" where the browser cannot tell; the brochure's line names ⋮'s new row and the page's
-  // full name (decisions 2026-11-30 · Phone round 15's follow-up, Q2-Q3: a line a later change made untrue is updated); the page's own fixes are unseen in the app
-  // 11.78.0 (open-trip-picture; kind y): 11.77.1 was released live (30.11.2026), so a new open entry above it, with one line - every trip's
-  // cover: my photo, else the main destination's Wikipedia picture with its credit, else the drawn one; "תמונת שער" in the trip's editor
-  // (decisions 2026-11-30 · A picture for a trip not yet closed, Q1-Q7); the storage screen's line naming the covers is unseen
-  // 11.79.0 (brochure-page-2; kind y): 11.78.0 is not released, so the open entry moves to it and gains one line - the page "על מחתימים
-  // דרכון" reworked by the review of `brochure-review` (decisions 2026-11-30, Q1-Q23): shorter, the AI loop and "why" up front, the top
-  // bar that folds; in the app, the install section's installed form shows only on that page (unseen in the app)
-  // 11.79.1 (trip-flags-once; kind z): 11.79.0 is not released, so the open entry moves to it and gains one line - one flag per country on a
-  // trip's card (decisions 2026-11-30 · One flag per country on a trip's card, Q1); the brochure's repeated map line (3.1.1) is unseen in the app
-  // 11.80.0 (places-by-days; kind y): 11.79.1 is not released, so the open entry moves to it and gains one line - the places screen's fourth
-  // order "לפי ימים" (decisions 2026-11-30 · Sorting the places by days and hours, Q1-Q7)
-  // 11.81.0 (past-trips; kind y): 11.80.0 is not released, so the open entry moves to it and gains one line - a new trip whose dates have
-  // passed asks to close now, close later, or fix the dates (decisions 2026-11-30 · Past trips straight into memory, Q1-Q8)
-  // 11.81.1 (past-dates-fix; kind z): 11.81.0 is not released, so the open entry moves to it and gains one line - a trip draft warns of a
-  // travel, a hotel or a program line outside the trip's days (decisions 2026-12-01 · Review of night chain steps 1-2, Q1); Claude's mark in a
-  // destination's ⋯ (dest-ai-mark) is a look fix, unseen as a line
-  // 11.81.2 (round17-fixes; kind z): 11.81.1 is not released, so the open entry moves to it with no new line - the cover button's shorter
-  // words ("תמונה אוטומטית", phone round 17 G177) are a word change (the first line's "ולחזור לאוטומטית" stays true); the brochure's
-  // underline (G178, brochure 3.1.2) is unseen in the app
-  // 11.81.3 (brochure-variety; kind z): 11.81.2 is not released, so the open entry moves to it with no new line - the change is the brochure's
-  // page (/about, brochure 3.2.0: the memory chapter over four trips, the before/after slider, the replay's loop), not the app
-  // 11.81.4 (cover-not-found with replay-redraw; kind z): 11.81.3 is not released, so the open entry moves to it and gains one line - a
-  // destination whose name is no Wikipedia page gets its cover by a name search, then a known place around it (decisions 2026-12-01 · A cover
-  // for a destination whose name is no Wikipedia page, Q1-Q5); the replay that no longer stops (replay-redraw) is a fix, unseen as a line
-  // 11.81.5 (countries-line-under; kind z): no entry - 11.81.4 below is released (1.12.2026) and stays as it is; the countries line beneath
-  // a screen opened in the app's first moments showing its count on return (decisions 2026-12-01 · Review of `crawl-archive-drop`, Q1) is a
-  // fix, unseen as a line
-  // 11.81.6 (round18-fixes; kind z): 11.81.4 is the released entry, 11.81.5 had none - an open entry of its own with one line for phone
-  // round 18's two seen changes: a way out at the draft's head (G181, Q2) and the replay's day line without the hotel (G194, Q3); a cover
-  // missed before an update asked again at once (G180) is a fix, unseen as a line
-  // 11.81.7 (brochure-round18; kind z): 11.81.6 is not released, so the open entry moves to it and its line gains the replay's route line,
-  // drawn stronger over the map (phone round 18 G194); the rest of the task is the brochure's (/about 3.3.0)
-  // 11.82.0 (suggest-more; kind y): 11.81.7 is not released, so the open entry moves to it and gains one line - the AI's suggestions reach the
-  // booking, the price, the layer and the area of a place the user set (decisions 2026-11-30 · An AI's suggestions for more of what the user set)
-  // 11.83.0 (plan-check; kind y): 11.82.0 is not released, so the open entry moves to it and gains one line - the plan's check, its door
-  // and its count (decisions 2026-12-01 · A check of a trip's plan)
-  // 11.83.1 (round18-found; kind z): 11.83.0 is not released, so the open entry moves to it and gains one short line - a page for people's live
-  // map opens with all its places in view (decisions 2026-12-02 · Review of the chain after round18-fixes, Q4); "לאורך הדרך" kept through a
-  // redraw is a fix, unseen as a line
-  // 11.83.2 (hostile-hour; kind z): 11.83.1 is not released, so the open entry moves to it and gains one short line - an illustrated picture that
-  // comes from a file or a share asks before it replaces the trip's picture (decisions 2026-12-02 · Review of `quality-review-2`, Q1, S1), and an
-  // app file from a link or a share opens only after a window naming where it came from (Q4) - one line; the escaped hours and the door's
-  // form for every time and date are unseen
-  // 11.83.3 (bad-coords; kind z): 11.83.2 is not released, so the open entry moves to it with no new line - a centre or a coordinate of the
-  // wrong shape that no longer freezes the memory screen or empties the map is a fix, unseen as a line (decisions 2026-12-02 · Review of
-  // `quality-review-2`, Q2)
-  // 11.84.0 (points-lookup; kind y): 11.83.3 is not released, so the open entry moves to it and gains one line - places are found in more
-  // places, and a point the app is not sure of is no longer shown as sure (decisions 2026-12-02 · Points that find themselves, Q3-Q4)
-  // 11.85.0 (points-background; kind y): 11.84.0 is not released, so the open entry moves to it and gains one line - places are looked up in
-  // the background for every trip, destination and memory, the ring in the top bar, a memory keeps getting its points (decisions 2026-12-02 ·
-  // Points that find themselves, Q6-Q7)
-  // 11.86.0 (points-mark; kind y): 11.85.0 is not released, so the open entry moves to it and gains one line - a place with no point or a
-  // doubtful one is marked on the cards, the screens and the maps, and one list by days holds them with their fixes (decisions 2026-12-02 ·
-  // Points that find themselves, Q5; the management group's ceiling raised for it - decisions 2026-12-03 · Review of `points-background`, Q1)
-  // 11.87.0 (points-names; kind y): 11.86.0 is not released, so the open entry moves to it and gains one line - the memories' old points
-  // checked once (fixed, or marked to check), and a place found by any of its names on the map (decisions 2026-12-03 · Review of
-  // `points-lookup`, Q2; Review of `points-background`, Q1-Q2: the management group's ceiling raised for it)
-  // 11.88.0 (points-kit; kind y): 11.87.0 is not released, so the open entry moves to it and gains one line - the AI writes each place's
-  // point with its source and its other names, and the app checks it against the search, in a draft too (decisions 2026-12-02 · Points that
-  // find themselves, Q4; Review of `points-lookup`, Q2)
-  // 11.89.0 (points-strict; kind y): 11.88.0 is not released, so the open entry moves to it and gains one line - a place's point only when
-  // the lookup is sure it is the place (not a hotel of its name, another branch, a namesake), and a promenade or a scenic route by its name
-  // (decisions 2026-12-03 · Review of `points-names`, Q1; Review of `t477-setup`, Q1)
-  // 11.89.1 (picture-freeze, with t1102-steady's fix; kind z): 11.89.0 is not released, so the open entry moves to it and gains one line - a
-  // trip picture with a city far away no longer freezes the app (decisions 2026-12-03 · Review of `t1102-steady`, Q1)
-  // 11.89.2 (main-room; kind z): 11.89.1 is not released, so the open entry moves to it with no new line - only the moment the trip and
-  // place editors load changed (decisions 2026-12-03 · Review of `points-mark`, Q1)
-  // 11.89.3 (harness-gaps; kind z): 11.89.2 is not released, so the open entry moves to it with no new line - the management group (this
-  // part's) had no byte left under its ceiling; the line it would have had is named in notes/harness-gaps-summary.md for a spec chat
-  // 11.90.0 (points-context; kind y): 11.89.3 is not released, so the open entry moves to it and gains two lines - harness-gaps' line
-  // (decisions 2026-12-04 · Review of `harness-gaps`, Q1) and a vague place known by its day (decisions 2026-12-03 · A place known by its context, Q1)
-  // 11.90.1 (fold-choice; kind z): 11.90.0 is not released, so the open entry moves to it with no new line - the management group
-  // had 5 bytes left under its ceiling; the task's line is named in notes/fold-choice-summary.md for a spec chat
-  // 11.90.2 (menu-scroll): a fault's fix - the general line at the end (decisions 2026-12-05 · Review of fold-choice, Q3)
-  // 11.90.3 (plan-check-fixes; kind z): 11.90.2 is not released, so the open entry moves to it and gains the night's line (its task file
-  // gives it a line of its own - the same Q3); the plan check's list losing "סיום" is in the general line
-  // 11.90.4 (replay-lines; kind z): 11.90.3 is not released, so the open entry moves to it and gains the replay's line (its task file
-  // gives it one line - decisions 2026-12-05 · Review of fold-choice, Q3)
-  // 11.90.5 (archive-undo; kind z): a fix unseen as a line - the open entry moves to it, the general line covers it
-  // 11.91.0 (ai-update-door; kind y): the open entry moves to it and gains the direct door's line (fold-choice review, Q3)
-  // 11.92.0 (mem-all-places; kind y): 11.91.0 is not released, so the open entry moves to it and gains the memory map's line
-  // (decisions 2026-12-03 · Every place of the trip's destinations on the memory map)
-  // 11.92.1 (layer-split; z): no line - the open entry moves
-  // 11.93.0 (points-gate; y): the open entry moves to it and gains the gate's line
-  // 11.94.0 (points-one-path; y): the open entry moves to it and gains the one lookup's line
-  // 11.95.0 (points-candidates; y): the open entry moves to it and gains the candidates' line
-  // 11.95.1 (points-dest-area; z): the open entry moves to it and gains the destination's area line
-  // 11.95.2 (points-memory-fix; z): the open entry moves to it and gains the memory's fix line
-  // 11.95.3 (points-link-row; z): the open entry moves to it and gains the row's Google link and map line
-  // 11.95.4 (points-none-kept; z): the open entry moves to it and gains the AI's "none:" and the kept old point's line
-  // 11.95.5 (marks-fixes; z): the open entry moves to it and gains the row's tap and the map's label line
+// ================= "מה חדש" - CHANGELOG (own group "whatsnew" since whatsnew-group; split from content/version.js in diet-groups, 11.62.0 - APP_VERSION and APP_DATE stay there, the hot spot of every update) =================
+const CHANGELOG = [ // one entry per update a user receives, newest first; empty until the first version distributed to someone (app.json activeUsers)
+  // The rule (standard guide-whatsnew-tour.md; spec/guide-whats-new-and-the-tour.md): the open entry (APP_VERSION, while unreleased) gains
+  // each version's lines, and a line a later change made untrue is dropped. When the previous version was released, the release chat splits
+  // the entry off by shared/whatsnew/close_entry.py: the released entry keeps exactly its released lines, the open entry only those added after.
+  // tests/t1220.py guards it: no unreleased entry repeats a line of a released one (dist/release.json liveRelease).
+  // Beside each new version: one comment line naming its task and its changelog file - how its lines came is written there, not here
+  // (whatsnew-cut, 11.100.1; decisions 2026-12-08 · Review of `skill-scope`, Q1). The comment chain before 11.95.6 is in git history and in
+  // each version's changelog/<v>.md.
+  // 11.95.6 (memory-menu-dead; z): no entry - a fix after a release (G207)
+  // 11.95.7 (replay-lines-2; z): 11.95.5 is released, so a new entry with the replay's line (its task file: one line, the stop's icon)
+  // 11.96.0 (day-name; y): the open entry moves to it and gains the day's name line
+  // 11.96.1 (whatsnew-group; z): the open entry moves to it unchanged (no line: nothing the user does differently)
+  // 11.97.0 (day-name-kit; y): the open entry moves to it and gains the AI's day names line
+  // 11.98.0 (kit-rules; y), 11.98.1 (skill-scope; z), 11.99.0 (ai-origin-keep; y): it moves on unchanged
+  // 11.100.0 (day-name-why; y): moves on; the AI's day name "with its reason"
+  // 11.100.1 (whatsnew-cut; z): moves on unchanged - changelog/11.100.1.md
+  // 11.100.2 (showcase-safety; z): moves on unchanged - changelog/11.100.2.md
+  // 11.100.3 (points-words; z): moves on unchanged - changelog/11.100.3.md
+  // 11.100.4 (savebar-done; z): moves on unchanged - changelog/11.100.4.md
+  // 11.100.5 (sw-pages; z): moves on unchanged - changelog/11.100.5.md
+  // 11.100.6 (regress-three; z): moves on unchanged - changelog/11.100.6.md
+  // 11.100.7 (security-rest; z): moves on and gains the file windows' line - changelog/11.100.7.md
+  // 11.100.8 (csp; z): moves on unchanged - changelog/11.100.8.md
+  // 11.100.9 (zigzag-whatsnew; z): moves on unchanged - changelog/11.100.9.md
+  // 11.100.10 (round22-fixes; z): moves on and gains the stuck memory's line - changelog/11.100.10.md
+  // 11.100.11 (rate-limit-rules; z): moves on unchanged - changelog/11.100.11.md
+  // 11.100.12 (day-name-auto; z): moves on and gains the day's main sights line - changelog/11.100.12.md
+  // 11.100.13 (day-name-home-travel; z): moves on; the main sights line gains the day of the flight from home - changelog/11.100.13.md
+  { version: '11.100.13', date: '9.12.2026', items: [
+    'יום בלי שם משלו נקרא עכשיו לפי המקומות החשובים בו, כמו "מצודת הדייגים וגשר השלשלאות" ולא בית הקפה של הבוקר - גם יום הטיסה מהבית, כשיש בו אטרקציות.',
+    'זיכרון שבתמונת הטיול שלו יש גם מקום רחוק, כמו עיר ביבשת אחרת, כבר לא נתקע כשפותחים אותו: הרקע של התמונה מצויר כמפה רחבה, והמפה והסינון עונים מיד.',
+    'בקבלת קובץ ובשחזור גיבוי, הפרטים על מקור הקובץ (מאיזה טלפון ומתי) מסומנים עכשיו "לפי הקובץ", כי הקובץ הוא שאומר אותם. בשחזור כתוב גם ליד כל חלק מה יש כאן עכשיו. קובץ פגום, או גדול מ-30MB, לא נפתח - עם הודעה שאומרת למה.',
+    'בניגון הטיול במפת הזיכרון, הקו של כל יום עובר עכשיו על הקווים של המפה - גם דרך שהגיעה אחרי שהניגון התחיל, גם טיול יום, וטיסת החזור על הקו של טיסת ההלוך. ועצירת הניגון בסמל עצירה, לא ב-✕.',
+    'לכל יום בטיול שם קצר, כמו "בישקק ← קרקול": בשורת היום, בניגון הטיול, ברשימות הימים ובסיכום לחברים. בלי שם משלו, היום נקרא לפי הנסיעה, העיר או המקום המרכזי בו; נגיעה בשם משנה אותו.',
+    'ה-\u2068AI\u2069 כותב עכשיו שם קצר לכל יום כשהוא בונה או מעדכן טיול לפי תוכנית, כמו הכותרות של הימים בטיול מאורגן. שם שכתבתם ביד נשאר: שם אחר שה-\u2068AI\u2069 מציע מחכה עם הסיבה ב"הצעות לתיקון", לתקן או להשאיר שלכם.',
+  ] },
   { version: '11.95.5', date: '5.12.2026', items: [
     'במפת הזיכרון, "גם מקומות שלא היינו בהם" בסינון מראה עכשיו את כל המקומות של היעדים של הטיול, באפור ומקובצים כשצפוף. ובסיכום הטיול אפשר לבחור לצרף אותם למפה.',
     'מקום שנמצא בשמו אבל רחוק מהיום שלו בטיול לא מונח יותר על המפה כבטוח: הוא מסומן "לבדיקה", עם המקום שנראה נכון יותר לידו.',
@@ -353,129 +150,6 @@ const CHANGELOG = [ // 10.14.0 (guide diet Q5): empty until the first version di
     'מקומות שהוספתם ושלחתם ל-\u2068AI\u2069 להשלמה חוזרים פעם אחת - שלכם, עם הפרטים שהוא השלים. מקומות שכבר הוכפלו כך מאוחדים פעם אחת כשהגרסה נפתחת, עם ביטול.',
     'ב"כללי" אין יותר "לא רלוונטי ליעד הזה": ה-\u2068AI\u2069 כותב כל סעיף חסר, גם בשורה קצרה כשאין מה לומר, והשורה "חסר מידע" נעלמת.',
   ] },
-  // 11.15.1: the first entry (a first user since 15.11.2026) - the update from the released 11.13.0: 11.14.0, 11.15.0 and 11.15.1 together;
-  // 11.16.0 (phone-round-1-followups) joins the same release: the entry moves to it, and gains no line - its changes (a number on a very
-  // light layer colour, an unnamed Timeline offer, one status line at 320, obsolete country codes) are in "small fixes" or unseen
-  // 11.17.0 (night chain step 2: review-11.16.0-followups + content-may-be-wrong) joins the same release: the entry moves to it and gains one
-  // line, the notes that content may be wrong; the country table and the unnamed place's stored name are unseen
-  // 11.18.0 (night chain step 3: timeline-offers + place-hide-delete) joins the same release: the entry moves to it and gains two lines
-  // 11.19.0 (night chain step 4: trip-travel-days + small-fixes 21) joins the same release: the entry moves to it and gains two lines
-  // 11.20.0 (night chain step 5: place-search-upgrade) joins the same release: the entry moves to it and gains one line
-  // 11.21.0 (review-night-chain-followups) joins the same release: the entry moves to it; the search line says the way out at the end of every
-  // list and the form kept across Google Maps; Israel's polygon, the one "from Claude" test and the last day's suggestion are unseen
-  // 11.21.1 (form-keep-everywhere) joins the same release: the entry moves to it and gains no line - the search line already says "the same
-  // form as you left it"; every form now does so, a stale form is gone, the Claude copy's quieter row and the polygon's border are unseen
-  // 11.21.2 (test-address) joins the same release: the entry moves to it and gains no line - the test marks are seen only on the test app
-  // 11.21.3 (form-keep-context) joins the same release: the entry moves to it and gains no line - the search line already says "the same
-  // form as you left it", now true for a new place's day and suggestions too; the polygon's Jordan Valley points are unseen
-  // 11.21.4 (backup-ids) joins the same release: the entry moves to it and gains one line - a backup with a destination named in Hebrew
-  // (or a picture point named in letters with spaces) was refused by 11.13.0 and now always restores
-  // 11.21.5 (time-zone-cache) joins the same release: the entry moves to it and gains one line - the plan draws about four times faster
-  // (a day with a travel no longer builds thousands of time-zone formatters per redraw; on a phone it could freeze and close the app)
-  // 11.21.6 (phone-round-2-fixes) joins the same release: the entry moves to it and gains one line - a Google link with a name and an
-  // address but no point (Google's share links now) finds the place; the badge, the closing's dates and the stored keys are unseen
-  // 11.21.7 (phone-round-2b-fixes P2, P3; P1 went to a spec chat): a new entry - 11.21.6 was released; the closing's dates and the
-  // offline areas of two hotels in one region are things a user meets. The 11.21.6 line on Google links stays (history); not claimed here
-  // 11.22.0 (place-gid-1, chain step 1) joins the same release: the entry moves to it and gains four lines - a place linked to Google Maps
-  // (the exact opening, relink and unlink), a share of a place already in the trip, a Google link with no point (decisions 2026-11-18 ·
-  // Review of the 11.21.7 summary, Q3: never that it finds the point), the Timeline import by Google's id; the one-time move of ids out of
-  // links, the file door and a file's place that is already on the phone ("כבר קיים" in the draft) are unseen or self-explaining
-  // 11.23.0 (place-gid-2, chain step 2) joins it too: the entry moves to it and gains one line - places from anywhere are linked in the
-  // background; the server, the monthly pause and the re-checks are unseen
-  // 11.23.1 (gid-fixes-jordan, night chain 19.11 step 2) joins it too: the entry moves to it and gains no line; the Timeline line drops
-  // "ומקום שזוהה לפי המרחק נשמר מקושר" (decisions 2026-11-18 · Review of the 11.22.0 summary, Q1 - a place matched by distance no longer
-  // takes the visit's id); a directions link, the day's pause, a destination's update moving a place, Israel's polygon and the plan's
-  // first opening after a share are unseen
-  // 11.23.2 (phone-round-2b-fixes P4-P14, night chain 19.11 step 3) joins it too: the entry moves to it; the offline-maps line gains the
-  // hotel's name (P5); four lines - "איך היה" (P4), every hidden place counted (P7), a travel end's proposal (P11), the route kept (P13) -
-  // and one "ועוד" line for the small ones (P9, P12, P10, P8, P14); the underline (P6) is unseen
-  // 11.24.0 (small-ui-set, night chain 19.11 step 4; kind y) joins it too: the entry moves to it and gains four lines - the opening screen
-  // on a trip day (A), the trip editor's "כולו בדרך" rows (B), "זיכרונות" as a grid (C), the trip picture's map area (D)
-  // 11.25.0 (picker-rule, night chain 19.11 step 5; kind y) joins it too: the entry moves to it and gains one line - filters apply at
-  // once with no "סיום", a choice that changes the plan or fills a field is kept on "✓ סיום" (replaces nothing: 11.21.6's line was released)
-  // 11.26.0 (closing-where, night chain 19.11 step 6; kind y) joins it too: the entry moves to it and gains one line - the closing's "where we
-  // were": one mark on every row, "עוד לא סומנו" | "הכל", the Timeline's offers as rows, another place from the search, resuming at the last step
-  // 11.27.0 (closed-day-drop, night chain 19.11 step 7; kind y) joins it too: the entry moves to it and gains one line - a plan card dragged
-  // onto a closed day: released on its head it moves there, held a moment the day opens
-  // 11.28.0 (area-search, night chain 19.11 step 8; kind y) joins it too: the entry moves to it and gains one line - the destination's centre
-  // and the picture's city search areas, each row with its kind and country, a pick fills the empty country and name, "לחפש גם מקומות"
-  // 11.28.1 (sched-draft-all; kind z) joins it too: the entry moves to it and gains no line - 11.25.0's line says the scheduling window is kept
-  // on "✓ סיום" and now names all of it: days, parts of the day, times, a row's ✕ and another time in the same day
-  // 11.28.2 (area-search-he; kind z) joins it too: the entry moves to it and gains one line - an area typed in Hebrew is found through
-  // Wikidata's English name, the English hint when nothing is found, and a Google link with a name only searched in the trip's area first
-  // 11.29.0 (launch-fast; kind y) joins it too: the entry moves to it and gains one line, first - the app opens from the copy on the phone
-  // (also with no signal) on the app's blue launch screen; a new version through the bar or at the next opening. Leaflet's later load is unseen
-  // 11.29.1 (sw-bar-quiet; kind z) joins it too: the entry moves to it and gains one line, second (after the opening's) - the bar shows only
-  // when the open page is older than the waiting version; the status bar always blue and the install that keeps the saved page are unseen
-  // 11.30.0 (wx-one-place; kind y) joins it too: the entry moves to it and gains one line, third (after the bar's) - "מזג אוויר ולבוש" in one
-  // place: Claude's words on the climate and what to wear under each destination's months, by the trip's season, sunrise and sunset in every day;
-  // "רענון" that always reloads (item 7) is unseen
-  // 11.31.0 (photo-frame; kind y) joins it too: the entry moves to it and gains one line, fourth (after the weather's) - each photo's framing,
-  // from "מסגור" in the full view; a near day's sunrise and sunset with no forecast (item 7) and the instructions' season names (item 8) are unseen
-  // 11.32.0 (place-find; kind y) joins it too: the entry moves to it and gains one line, fifth (after the framing's) - a Google link with no
-  // point finds the place by its name in the address's city, never a street's point; the editor's "where" apart from Google's link. The
-  // Hebrew search abroad through Wikidata, the place that comes again at the same point (G67) and back after a share (G68) are in the line
-  // or unseen
-  // 11.33.0 (text-size; kind y) joins it too: the entry moves to it and gains one line, sixth (after the place's) - settings › "גודל טקסט":
-  // like the phone (the default, snapped to the five sizes) or a fixed size; the icons, buttons and rows grow with the text
-  // 11.34.0 (phone-round-3-fixes; kind y) joins it too: the entry moves to it and gains one line, after the closed day's drag - a line of the
-  // group's schedule moves to another day like any card; the other fixes of phone round 3 (the file picker, closing on the last day, the
-  // friends' page map line, a refused drop over a closed day, the memories' grid, the report's row, the bottom bar, the switch row, the
-  // mark's halves, "היינו בהכל") are fixes, in the lines already there or unseen
-  // 11.35.0 (size-fixes; kind y) joins it too: the entry moves to it and gains one line, after the text size's - a place search puts a
-  // transit stop named for a place below the place itself; the large sizes' fixes (the map's measuring ways, the way lines' icon and distance,
-  // the night's tag, the touch sizes at "קטן") are in the text size's line ("nothing cut") and unseen; the guide's trim is unseen
-  // 11.35.1 (size-fixes-2; kind z) joins it too: the entry moves to it and gains no line - every mirrored icon beside text tied to its word
-  // (the measuring's walk estimate, the flight countdown, a place's or a program item's icon beside its name) is in the text size's line
-  // ("nothing cut") and unseen
-  // 11.36.0 (back-exit; kind y) joins it too: the entry moves to it and gains two lines, after the opening screen's - back on a main screen
-  // asks for a second press (settings › "יציאה מהאפליקציה"), and a pull down no longer reloads; a trip loaded from a file opening at the
-  // top of its screen with the bottom bar is in "ועוד"
-  // 11.36.1 (value-no-cut; kind z) joins it too: the entry moves to it and gains no line - a measured value never cut by "…" (the map's
-  // measuring title wraps) and a " · " never opening a line are in the text size's line ("nothing cut") and unseen
-  // 11.37.0 (phone-round-4-fixes; kind y) joins it too: the entry moves to it and changes one line - the area pick's line says a new pick
-  // replaces what an earlier pick filled (P3); the rest is fixes (a memory offers no closing, a day's program places on the filtered map, a
-  // report kept without its photo, the tour's whole mark on the bottom bar) or unseen
-  // 11.37.1 (back-exit-fix; kind z) joins it too: the entry moves to it and gains no line - the back line already says what happens; no
-  // scroll jump at the first back, a confirmation dialog closed by back on its own, and "ביטול" kept under the exit message make it true
-  // 11.38.0 (value-tie-source; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - a distance and a length of
-  // time read the same on every screen (one format each: the timeline's "2.5 שע׳" is "2:15 ש׳"), never parted from their unit at a line's end
-  // 11.38.1 (code-seams; kind z) joins it too: the entry moves to it and gains no line - parts of the source split at their seams, nothing seen
-  // 11.38.2 (privacy-server; kind z) joins it too: the entry moves to it and gains no line - the server functions limited and checked
-  // (their new addresses), the map library with its integrity hash, invented test data: nothing a user sees changed
-  // 11.39.0 (legal-page; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - the terms and privacy page and
-  // "מקורות ורישיונות" under the version in settings, and the page's link in the report window; the copyright line's name is unseen
-  // 11.40.0 (legal-credits; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - the Commons photos' author and
-  // licence in the trip picture and what is sent of it, Wikipedia's text with its source and licence in the friends' pages, their live map from
-  // OpenFreeMap and its buttons' icons back; the registry's terms, the map credits' printed address and Open-Meteo's credit are small and in passing
-  // 11.41.0 (legal-server; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - the satellite and relief maps for everyone
-  // through the app's own key, offers near home not sent for a name, the fonts from the app itself, and the terms page's update (version 1.2;
-  // decisions 2026-11-21 · Review of the legal-page summary, Q2: a page change is named in "מה חדש"); the shared queue on the server, Google's id
-  // found inside a box and a Wikipedia photo held back until its credit arrives are unseen or in the lines already there
-  // 11.41.1 (phone-round-4b-fixes P1; kind z) joins it too: the entry moves to it and gains no line - a share whose short link the server
-  // could not open is found by the name in the share's text, and the share opens sooner; the Google line already says a place from a link
-  // with no point is found by its name
-  // 11.41.2 (legal-server-fixes; kind z) joins it too: the entry moves to it and gains no line - the 11.41.0 line now says a place near home
-  // is not sent for a search also once it is added and named, and the page's version 1.4 (decisions 2026-11-21 · Review of the legal-server
-  // summary, Q1: the page's change named in "מה חדש"); the queue's time limit, the edge's wait and the fonts' precache are unseen
-  // 11.42.0 (booking-price; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - booking and price chosen from a
-  // list, an entry price with the month it was checked (decisions 2026-11-20 · Booking and price as structured fields, Q4 addition 3: the
-  // conversion is silent, one line in "מה חדש" only); the hotel's price per night or for the stay is in the same line's words
-  // 11.43.0 (info-complete; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - the General screen's row for
-  // missing general info, sent to Claude, which also checks the existing info with approval; "not relevant" from its ⋮; the season follows
-  // the tapped month (work.md info-complete item 5: one line)
-  // 11.44.0 (any-ai; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - work with any AI chat, tested with
-  // Claude (work.md any-ai item 5); the entry's own words for the assistant become "AI" (decisions 2026-11-20 · any AI assistant, Q1)
-  // 11.44.1 (price-level-note; kind z) joins it too: the entry moves to it and gains no line - a price level with one word in parentheses
-  // read as that level, a price note with a digit whole on the card, layout gaps at 320 wide; the 11.42.0 line's words still hold
-  // 11.45.0 (kit-fixes; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - a place's local name under its
-  // name, found by the search, with its field in the editor (work.md kit-fixes item 10: one line; the rest - the AI instructions 3.8.0, a
-  // program line naming a destination place, a price range read as one level - is silent or in the lines already there)
-  // 11.46.0 (phone-round-4c-fixes; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - a share from Google Maps
-  // opens "מקום חדש" at once and says what it is doing until the point fills (P3); back on a main screen, "כמו בטלפון" while the app is
-  // open, a quiet place in a destination, "חלקי היום" at ענק and a price word with "ו" are fixes of what the lines already promise (silent)
-  // 11.47.0 (off-map-areas; kind y) joins it too: the entry moves to it and gains one line, before "ועוד" - the offline maps' map: each area
-  // its number on its row and on its pin, a row tap shows its area, a pin tap zooms in, "כל האזורים" back (work.md off-map-areas item 4)
   { version: '11.47.0', date: '23.11.2026', items: [
     'האפליקציה נפתחת מהר יותר, גם בלי קליטה: מהעותק שבטלפון, על מסך פתיחה בכחול של האפליקציה. גרסה חדשה מגיעה ב"יש גרסה חדשה · רענון" או בפתיחה הבאה.',
     'הפס "יש גרסה חדשה" מופיע רק כשבאמת מחכה גרסה חדשה יותר מזו שפתוחה - ולא אחרי כל עדכון.',

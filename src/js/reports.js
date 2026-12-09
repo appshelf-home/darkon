@@ -34,8 +34,14 @@ function reportDetails(cx, err) { const ua = reportUA(navigator.userAgent || '')
     ['מסך וטקסט', `${innerWidth}×${innerHeight} ×${Math.round((window.devicePixelRatio || 1) * 100) / 100}${SEP}טקסט ${Math.round(fs / 16 * 100)}%${SEP}${isDarkUI() ? 'כהה' : 'בהירה'}`],
     ['זמן ורשת', `${tmFmt('date', cx.at)} ${tmFmt('stamp', cx.at)}${SEP}${cx.online ? 'יש רשת' : 'אין רשת'}`]];
   if (err) rows.push(['השגיאה', `${err.msg}${SEP}${err.where}${err.part ? SEP + err.part : ''}`]); // arch-guard (2): the part it came from
+  const ai = reportAiRow(); if (ai) rows.push(ai); // ai-origin-keep (Q3): which AI touched the trip or destination the report is about
   rows.push(['מזהה מכשיר', reportDevId()]);
   return rows; }
+// ai-origin-keep (Q3): a report about a trip (a trip open, its memory too) or a destination (its view) attaches the list of the AIs that touched
+// it - the trip's and its destinations' - its newest 20 files; "אין" when none. Nothing when no trip or destination is open
+function reportAiRow() { const t = !DEST_VIEW && STATE.activeTrip && STATE.trips[STATE.activeTrip], keys = DEST_VIEW ? ['dest:' + DEST_VIEW.did] : t ? ['trip:' + t.id].concat(tripDests(t).map(d => 'dest:' + d)) : [];
+  if (!keys.length) return null; const L = STATE.aiLog || {}, rows = [].concat(...keys.map(k => (L[k] || []).map(r => (k.startsWith('dest:') && t ? (DESTS[k.slice(5)] || { meta: {} }).meta.name + ': ' : '') + aiLogRowText(r))));
+  return ['קבצים מ-' + AI, rows.length ? rows.slice(-20).join('; ') : 'אין']; }
 function reportErrors() { return ERR_RING.slice(-10).map(e => `${tmFmt('stamp', e.at)}${SEP}${e.where}${e.part ? SEP + e.part : ''}${SEP}${e.msg}`); }
 // ---- the window (Q3, Q7) ----
 function openReport(kind, err, cx) { if (!reportCan()) return; layerNote(openReport, arguments);

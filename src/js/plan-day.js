@@ -117,8 +117,13 @@ function dayHeadInfo(d) {
   let city = ''; try { city = dayPlaceNames(d).join(' ← '); } catch (e) {} if (!city) city = destsOfDay(d.key).map(destName).join(' ← ');
   const tr = travelsOf().filter(f => f.date === d.date).sort((a, b) => String(a.depart || '').localeCompare(String(b.depart || '')))[0];
   const sum = [n + schedN ? `${n + schedN} בתוכנית` : 'עוד ריק', legsDaySummary(d.key), /* 5.15.0 (ד2): the group's items count too, and no group label on every day */ tr ? `${msi(TRAVEL_MS[tr.mode] || 'flight', { cls: 'msi-in' })}\u00a0${tr.depart ? escH(tr.depart) + ' ' : ''}${(TRAVEL_MODES[tr.mode] || TRAVEL_MODES.flight)[1]}` : ''].filter(Boolean).join(SEP);
-  return { title: `${d.date === iso ? ('היום' + SEP) : ''}${tmFmt('day', d.date)}${city ? SEP + city : ''}`, sum, past: d.date < iso, today: d.date === iso };
+  const day = `${d.date === iso ? ('היום' + SEP) : ''}${tmFmt('day', d.date)}`, i = dayIdx(d.key), t = activeTripObj(); let name = ''; try { name = t.id ? dayName(t, i) : ''; } catch (e) {}
+  return { title: `${day}${city ? SEP + city : ''}`, day, name, city, i, sum, past: d.date < iso, today: d.date === iso }; // day-name (Q2): the head shows the day's name, else its city
 }
+// day-name (Q2, item 4): the name in the day's head - a tap opens its one field; a day with no name of any layer shows its city there, and
+// one with neither a quiet "＋ שם ליום"
+function dayNameTapHTML(info) { const v = info.name || info.city, own = !!info.name;
+  return `<span class="dh-name t-wrap${own ? '' : ' dh-noname'}" role="button" tabindex="0" data-act="day.name" data-dn="${escH(info.i)}" aria-label="${escH(own ? 'שם היום: ' + info.name : 'לתת ליום שם')}">${v ? glueText(escH(v)) : '＋ שם ליום'}</span>`; }
 function fillPlanWeather() { // the weather sign in each day's line, once the trip weather is in
   if (!_wxData) return; const { fc, clim, horizon } = _wxData;
   document.querySelectorAll('[data-dwx]').forEach(el => { const iso = el.dataset.dwx, b = _wxData.days.find(x => x.day.date === iso); if (!b) return;
@@ -158,7 +163,7 @@ function renderItineraryTab() {
   TRIP_DAYS.forEach(d => {
     const _tl = dayTimelineHTML(d), dayOpen = openDays.has(d.key), info = dayHeadInfo(d), total = mergedIds(d.key).length, schedN = scheduleOf(d.date).length;
     html += `<div class="accordion-item day-item${info.past ? ' past' : ''}${info.today ? ' today' : ''}" data-day-item="${d.key}" data-ref="day:${d.key}" data-open="${dayOpen}">
-      <button class="accordion-header day-head t-wrap" data-act="day.toggle"><span class="dh-t"><b>${info.past ? msi('check', { cls: 'msi-in dh-past' }) + '\u00a0' : ''}${glueText(escH(info.title))}</b><small>${glueText(info.sum)}</small></span><span class="dh-wx" data-dwx="${d.date}"></span><span class="dh-more" role="button" tabindex="0" data-act="day.menu" aria-label="פעולות על היום">${msi('more_horiz')}</span><span class="accordion-arrow">${msi('expand_more')}</span></button>
+      <button class="accordion-header day-head t-wrap" data-act="day.toggle"><span class="dh-t"><b>${info.past ? msi('check', { cls: 'msi-in dh-past' }) + '\u00a0' : ''}${glueText(escH(info.day))}${SEP}${dayNameTapHTML(info)}</b><small>${glueText(info.sum)}</small></span><span class="dh-wx" data-dwx="${d.date}"></span><span class="dh-more" role="button" tabindex="0" data-act="day.menu" aria-label="פעולות על היום">${msi('more_horiz')}</span><span class="accordion-arrow">${msi('expand_more')}</span></button>
       <div class="accordion-body">`; // 4.23.0: the favorites of the day moved into ＋ מקום
     if (!total && !schedN) html += (noPlan ? '' : emptyHTML(msi('event_note'), `＋ מקום למטה, או ${msi('calendar_month', { cls: 'msi-in' })} בכרטיס של כל מקום.`, '', 'היום ריק')) + nightRowHTML(d); // plan-check-fixes (G195): the night in an empty day too
     else {

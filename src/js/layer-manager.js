@@ -247,7 +247,7 @@ function showSheetBackdrop(kind, opt) {
     const e = { key: kind, shape: 'sheet', draw: opt.draw || (b ? () => b.fn.apply(null, b.args) : null), live: !!opt.live, step, gen: _dataGen }; // gen: snapped at the open too (11.15.1, Q2), so a return compares with a real save
     WIN_STACK.push(e); layerPushHistory(); _sheetOpen = true; sheetShape(e);
     if (bd.hidden) { bd.hidden = false; lockPage(); }
-    sheet.scrollTop = 0; layerAsideSync();
+    sheet.scrollTop = 0; layerAsideSync(); if (opt.onCancel) _sheetOnCancel = opt.onCancel; // savebar-done: a window with no bar clears its own state on any close
   } else { // the same window drawn again
     if (top.el) { top.el.remove(); top.el = null; layerUnderSync(); }
     _stash = null;

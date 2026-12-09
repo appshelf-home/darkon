@@ -75,6 +75,8 @@ async function waitingCopy(path) { // the newest darkon-shell-* other than this 
   for (const k of ks) { const c = await caches.open(k), h = (await c.match(path)) || (path === './index.html' ? await c.match('./') : null); if (h) return h; }
   return null;
 }
+// sw-pages (Q5, X3): the app's own page - the scope's root or its index.html, with any query; only it is answered and refreshed as the app
+function appPage(url) { const root = new URL(self.registration.scope).pathname; return url.origin === location.origin && (url.pathname === root || url.pathname === root + 'index.html'); }
 async function plain(hit) { return hit && hit.redirected ? new Response(await hit.blob(), { status: 200, headers: hit.headers }) : hit; } // a navigation may not be answered by a redirected response
 self.addEventListener('message', e => {
   if (e.data === 'skip') self.skipWaiting();
@@ -148,7 +150,9 @@ self.addEventListener('fetch', e => {
   const page = req.mode === 'navigate' && url.origin === location.origin && PAGES['/' + url.pathname.split('/').pop()];
   // install-help (decisions 2026-11-28 · Clear install instructions, Q3): /install/ goes to /install, as the site itself answers (Netlify's 301) -
   // so the page's relative addresses (its icon, the fonts) stay right; the app's own root ends with "/" and is not a page
-  if (req.mode === 'navigate' && url.origin === location.origin && url.pathname.length > 1 && url.pathname.endsWith('/') && PAGES['/' + url.pathname.slice(0, -1).split('/').pop()]) { e.respondWith(Response.redirect(url.pathname.slice(0, -1) + url.search, 301)); return; }
+  // sw-pages (decisions 2026-12-02 · Review of `quality-review-2`, Q5, X4): the target is built from the origin, its leading slashes collapsed -
+  // a path that starts with "//" (//other.site/about/) is never a protocol-relative address, so the redirect never leaves the site
+  if (req.mode === 'navigate' && url.origin === location.origin && url.pathname.length > 1 && url.pathname.endsWith('/') && PAGES['/' + url.pathname.slice(0, -1).split('/').pop()]) { e.respondWith(Response.redirect(url.origin + url.pathname.replace(/^\/+/, '/').slice(0, -1) + url.search, 301)); return; }
   if (page) { // 11.39.0 (legal-page): the saved copy first, refreshed in the background; the network when nothing is saved
     e.respondWith((async () => {
       const c = await caches.open(SHELL), hit = await plain(await c.match(page)), y = yielding(); // as the app's page: never a redirected response
@@ -159,7 +163,12 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  if (req.mode === 'navigate') {
+  if (req.mode === 'navigate' && !appPage(url)) { // sw-pages (Q5, X3): another file of the site (/package.json, a brochure shot, a function's
+    // source) - the network as it is, never stored as the app; its own saved copy only when the network fails (offline), else the failure
+    e.respondWith((async () => { try { return await net(req, undefined, yielding() ? NET_LIMIT : 0); } catch (err) { return (await plain(await caches.match(req))) || Response.error(); } })());
+    return;
+  }
+  if (req.mode === 'navigate') { // the app's own page (appPage): the saved copy, refreshed in the background
     e.respondWith((async () => {
       const c = await caches.open(SHELL), hit = await plain((await c.match('./index.html')) || (await c.match('./'))), y = yielding();
       if (y) { const w = await plain(await waitingCopy('./index.html')); if (w) return w; } // round12-fixes-2 item 1: the new version at once, no network
@@ -177,7 +186,7 @@ self.addEventListener('fetch', e => {
   if (LIB_HOSTS.includes(url.hostname)) {
     e.respondWith((async () => {
       const c = await caches.open(LIBS); const hit = await c.match(req); if (hit) return hit;
-      const r = await net(req); if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r;
+      const r = await net(req); if (r && r.ok) c.put(req, r.clone()); return r; // security-rest (X5): a CORS answer only - never an opaque one (no size, no integrity check)
     })());
     return;
   }

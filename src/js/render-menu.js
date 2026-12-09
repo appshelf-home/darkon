@@ -65,7 +65,7 @@ function _render() {
   if (activeTab === 'settings') { groupScreen('management', 'renderSettingsScreen'); return; }
   if (activeTab === 'map') { renderMapScreen(); return; }
   if (activeTab === 'guide') { groupScreen('management', 'renderGuideScreen'); return; }
-  if (activeTab === 'whatsnew') { groupScreen('management', 'renderWhatsNewScreen'); return; }
+  if (activeTab === 'whatsnew') { groupScreen('whatsnew', 'renderWhatsNewScreen'); return; }
   if (activeTab === 'trash') { renderTrashScreen(); return; }
   if (activeTab === 'memories') { groupScreen('memories', 'renderMemoriesScreen'); return; } // 11.24.0 (memories-grid): every memory in the trips screen's grid
   if (activeTab === 'countries') { groupScreen('memories', 'renderCountriesScreen'); return; } // countries-visited: "מדינות שביקרנו" (js/memory-screen.js)
@@ -173,7 +173,7 @@ act('install.barX', () => { devSet({ installBarGone: true }); installBarSync(); 
 // Android: the same address in the phone's main browser; when nothing left this page in 1.5 s, the steps (⋮, open in the browser); iPhone: the steps only
 act('install.open', () => {
   if (installDet().os !== 'android') { openInstallHelp(); return; }
-  installNav(INSTALL.intentURL(location.href));
+  installNav(INSTALL.intentURL(location.origin + location.pathname)); // security-rest (S10): never the whole address
   setTimeout(() => { if (!document.hidden) openInstallHelp(); }, 1500);
 });
 function installNav(u) { location.href = u; } // the one leave toward the browser (t1270 puts a recorder in its place: a headless browser's unknown scheme stalls the page)

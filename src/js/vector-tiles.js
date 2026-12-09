@@ -57,8 +57,11 @@ function mvtLayers(buf, want) { const out = {}, r = pbfReader(buf);
 async function vtUnzip(b) {
   if (b.length && b[0] === 0x1f && b[1] === 0x8b && window.DecompressionStream) b = await gunzipBytes(b);
   return b; }
-const vtX = (lng, z) => Math.floor((lng + 180) / 360 * 2 ** z), vtY = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
-function vtTilesFor(bb, z) { const [s, w, n, e] = bb, x0 = vtX(w, z), x1 = vtX(e, z), y0 = vtY(n, z), y1 = vtY(s, z), out = [];
+// the tiles of a box: the one projection, clamped (MERC.tile, js/map-types.js; zigzag-whatsnew, A2 - a box that reaches a pole asked for rows below 0)
+function vtTilesFor(bb, z) { const [s, w, n, e] = bb, [x0, y0] = MERC.tile(n, w, z), [x1, y1] = MERC.tile(s, e, z), out = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push([z, x, y]); return out; }
-function vtZoomFor(bb, zMax, zMin, maxTiles) { for (let z = zMax; z > zMin; z--) if (vtTilesFor(bb, z).length <= maxTiles) return z; return zMin; }
+// round22-fixes (phone round 22, G209): a box's tile count, worked out without listing them - a frame across an ocean at a city's zoom is tens of
+// thousands of tiles (round 20's Edinburgh memory with New York in its picture: 70,470 at zoom 10), and listing them blocked the page
+function vtTileCount(bb, z) { const [s, w, n, e] = bb, [x0, y0] = MERC.tile(n, w, z), [x1, y1] = MERC.tile(s, e, z); return Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1); }
+function vtZoomFor(bb, zMax, zMin, maxTiles) { for (let z = zMax; z > zMin; z--) if (vtTileCount(bb, z) <= maxTiles) return z; return zMin; }
 const vtName = p => (p && (p['name:he'] || p.name || p['name:en'] || p.name_en)) || '';

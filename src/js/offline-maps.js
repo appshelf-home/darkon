@@ -21,8 +21,7 @@ const offMB = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + 'GB' : b > 0 
 const offMBh = b => `<bdi dir="ltr">${offMB(b)}</bdi>`; // 4.46.3: in HTML lines with Hebrew around
 
 // ---- what to download: areas around where you travel, and roads you drive yourself ----
-function offTileXY(lat, lng, z) { const n = 2 ** z, la = Math.max(-85.05, Math.min(85.05, lat)), r = la * Math.PI / 180;
-  return [Math.max(0, Math.min(n - 1, Math.floor((lng + 180) / 360 * n))), Math.max(0, Math.min(n - 1, Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)))]; }
+function offTileXY(lat, lng, z) { return MERC.tile(lat, lng, z); } // the one projection (js/map-types.js; zigzag-whatsnew, A2)
 function offBoxTiles(bb, z) { const [s, w, n, e] = bb, [x0, y0] = offTileXY(n, w, z), [x1, y1] = offTileXY(s, e, z), out = [];
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push(`${z}/${x}/${y}`); return out; }
 function offLineTiles(path, z) { const out = new Set(), step = 360 / 2 ** z / 3;

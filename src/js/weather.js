@@ -19,7 +19,7 @@ function wxDayLocs(day) { // where the day's weather is for: [{ name, coord, rol
   const vs = routeVisits(), date = day.date, out = [];
   const coordOf = v => v.coord || routeCoordOf(v.places[0]) || destCenterC(v.dest);
   // kit-install (6): the one rule of a day's place name - a destination's only stop by the destination, several stops each by its own (the plan's titles too)
-  const nm = v => v.dest && DESTS[v.dest] && vs.filter(x => x.dest === v.dest).length <= 1 ? destName(v.dest) : v.name;
+  const nm = v => routeStopName(v, vs);
   const stay = vs.find(v => v.from <= date && date < v.to), leave = vs.find(v => v.to === date && v !== stay);
   if (leave && stay) { out.push({ name: nm(leave), coord: coordOf(leave), role: 'leave', dest: leave.dest }); out.push({ name: nm(stay), coord: coordOf(stay), role: 'arrive', dest: stay.dest }); }
   else if (stay) out.push({ name: nm(stay), coord: coordOf(stay), role: 'sleep', dest: stay.dest });

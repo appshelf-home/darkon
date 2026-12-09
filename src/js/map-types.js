@@ -16,6 +16,19 @@ const SAT_IMAGERY = k => [['https://ibasemaps-api.arcgis.com/arcgis/rest/service
 // credit is crd, [provider, options of svcCredit], read by the map's credit line (mapCrOf) - Leaflet's own attribution corner is off on every map
 // (S10) the live map inside a file sent to friends has no page address, so its "מפה" is OpenFreeMap's vector tiles (fmapVecLayer), never OSM's tiles
 const OFM_VEC = 'ofm:vector';
+// THE ONE WEB MERCATOR PROJECTION (zigzag-whatsnew, A2; decisions 2026-12-02 · Review of `quality-review-2`, Q8): x / y in 0..1 of the world
+// (y down), the latitude clamped to Web Mercator's own limit (±85.0511), so a box that reaches a pole never asks for a tile row outside the
+// world; lng / lat back; tile - the tile [x, y] at zoom z that holds a point. The tiles' lists (vector-tiles, offline-maps) and the memory
+// maps' fit read it; no part writes the projection again (t1159's row "mercator"), but two that cannot read it: the relief's worker core and
+// the world map's mercY (js/world-borders.js uses no other part).
+const MERC_LAT = 85.0511;
+const MERC = {
+  x: lng => (lng + 180) / 360,
+  y: lat => { const s = Math.sin(Math.max(-MERC_LAT, Math.min(MERC_LAT, lat)) * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); },
+  lng: x => x * 360 - 180,
+  lat: y => { const n = Math.PI - 2 * Math.PI * y; return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); },
+  tile: (lat, lng, z) => { const n = 2 ** z, f = v => Math.max(0, Math.min(n - 1, Math.floor(v * n))); return [f(MERC.x(lng)), f(MERC.y(lat))]; },
+};
 const RELIEF_LYR = 'mapterhorn:relief'; // relief-phone: the relief layer drawn on the phone (reliefLayer)
 const BASE_MAPS = {
   osm: { label: 'מפה', sub: 'רחובות, מקומות ושמות', layers: () => typeof FMAP_PAGE !== 'undefined' ? [[OFM_VEC, { crd: ['openfreemap'], cr: svcCreditText('openfreemap', { print: true }), maxZoom: 19 }]]
@@ -83,7 +96,7 @@ function esriKeyStatusText() {
   return 'המפתח עוד לא נבדק (נבדק כשיש רשת).';
 }
 function checkEsriKey() {
-  const k = String(DEV.esriKey || '').trim(), show = () => { const el = document.getElementById('esriKeyStatus'); if (el) el.textContent = esriKeyStatusText(); };
+  const k = String(DEV.esriKey || '').trim(), show = () => { const el = document.getElementById('esriKeyText'); if (el) el.textContent = esriKeyStatusText(); }; // regress-three: the text alone - the line's ⓘ stays
   show(); if (!k) return Promise.resolve(null);
   // 7.1.0: one satellite tile through the client (service "בדיקת מפתח Esri"); no network - checked when it is back
   return svcAsk('esriCheck', { key: 'esri:' + k, build: prov => prov === 'esri' ? { url: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/2/1/2?token=' + encodeURIComponent(k), as: 'img', ms: 15000 } : null, parse: d => d }).then(r => {

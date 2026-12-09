@@ -141,7 +141,7 @@ async function geoDestArea(W, lists) { if (!W || !W.did || !W.dn || !W.dc || (W.
 // כולם" - clear dropped), placed only on the user's tap. A file's own point (manualCoord) is never "none:" (the validator refuses both).
 const GATE_NONE = /^\s*none\b\s*:?\s*/i;
 function gateNone(p) { const cs = p && !p.manualCoord && typeof p.coordSource === 'string' ? p.coordSource : ''; if (!GATE_NONE.test(cs)) return '';
-  const why = cs.replace(GATE_NONE, '').replace(/\s+/g, ' ').trim(); return 'לפי ה-\u2068AI\u2069 אין לו נקודה אחת' + (why ? ': ' + (why.length > 90 ? why.slice(0, 89) + '…' : why) : ''); }
+  const why = cs.replace(GATE_NONE, '').replace(/\s+/g, ' ').trim(); return 'לפי ה-\u2068AI\u2069 אין לו מיקום אחד' + (why ? ': ' + (why.length > 90 ? why.slice(0, 89) + '…' : why) : ''); }
 function gateNoneOut(g, p, r) { const n = r && gateNone(p); if (!n) return r; const { clear, ...x } = r; return { ...x, gate: n, cand: r.cand && r.cand.length ? r.cand : gateCand(g, r) }; }
 // ---- Q3: stored points checked again (a row of the migration register: pointsAgain; it took in big-dest-search's geoAgain) ----
 // Once: every place on the phone whose point came from the app's lookup before the checked rules (an answer with no `how`) or that it did

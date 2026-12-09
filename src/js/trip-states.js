@@ -298,7 +298,7 @@ function renderTripsScreen(noActive) { const ctl = ctlNS('trips');
     ${nTrash ? `<button type="button" class="ent-trash t-wrap" id="tripsTrash" data-act="trips.tripsTrash">${msi('delete', { size: 22 })}<span class="ent-rt"><b>סל המחזור</b><small>${nTrash === 1 ? 'אחד שנמחק' : nTrash + ' שנמחקו'}${SEP}30 יום</small></span>${msi('chevron_right', { cls: 'ent-go' })}</button>` : ''}`;
   ctl.newTripBtn = () => { if (!Object.keys(DESTS).filter(k => !DESTS[k].ghost).length) { showToast('קודם צריך יעד: ייבוא מקובץ, "לבנות עם ' + AI + '" או "＋ יעד חדש"'); return; } openTripEd(null); };
   ctl.newDestBtn = () => openNewDestChoice();
-  ctl.tc = (b, c) => b.dataset.tc === 'label' ? 'quiet' : b.dataset.tc === 'more' ? openTripActions(c.ref.id) : runTripAction(c.ref.id, b.dataset.tc); // 7.2.0 (פ3): the trip is on its card; trip-cards: the card's own tap is 'open'
+  ctl.tc = tripCardTap; // 7.2.0 (פ3): the trip is on its card; trip-cards: the card's own tap is 'open'
   ctl.dview = b => openDestView(b.dataset.dv); // destination-view (Q6): a tap on the destination opens its view
   ctl.dmore = b => openDestActions(b.dataset.dmore); // trip-cards (Q7): the destination's ⋯
   ctl.tripsTrash = () => { goTab('trash'); };
@@ -374,6 +374,9 @@ function openShareChoice(id) { const ctl = {}; layerNote(openShareChoice, argume
   showSheetBackdrop('openShareChoice'); layerTop().ctl = ctl;
 }
 ctlActs('shareChoice', ['shc']);
+// memory-menu-dead (G207): one answer to a trip or memory card's taps, for every screen that draws the cards (the trips screen, "כל הזיכרונות") -
+// the memories' screen had its own copy without ⋯, so its ⋯ fell to runTripAction, which has no 'more'
+function tripCardTap(b, c) { const k = b.dataset.tc; return k === 'label' ? 'quiet' : k === 'more' ? openTripActions(c.ref.id) : runTripAction(c.ref.id, k); }
 function runTripAction(id, k) {
   if (!STATE.trips[id]) return;
   if (k === 'timeline') viaGroup('memories', 'openTlImport', id); // 11.9.0

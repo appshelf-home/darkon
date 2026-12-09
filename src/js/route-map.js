@@ -31,6 +31,9 @@ function routeVisits() { // [{ n:[numbers], name, from, to, nights, hotels:[name
     const c = (inT && inT.to) || (outT && outT.from); if (c) v.name = c; });
   return merged;
 }
+// kit-install (6): the one rule of a stop's town - a destination's only stop by the destination, several stops each by its own (the weather,
+// the plan's titles and a day's automatic name - day-name)
+function routeStopName(v, vs) { return v.dest && DESTS[v.dest] && vs.filter(x => x.dest === v.dest).length <= 1 ? destName(v.dest) : v.name; }
 function routeOffered() { return hasTrip() && routeVisits().length > 1; }
 // 4.24.0: hiding a stop or a leg in the route map only (the trip itself doesn't change). Personal per trip, in planX
 // (so it travels in backup and only with the plan when a trip is sent). Keys are dates, the same on every device.

@@ -7,7 +7,8 @@ function kitBehind(v) { const a = String(v || '').split('.').map(Number), b = St
 function kitHave() { const a = DEV.kitDl || '', b = DEV.kitSeen || ''; return !a ? b : !b ? a : versionLess(a, b) ? b : a; }
 function kitStale() { return !!kitHave() && !!kitBehind(kitHave()); } // the ⋮ dot: until the skill is current
 function kitCardDue() { return kitStale() && (!DEV.kitDismiss || !!kitBehind(DEV.kitDismiss)); } // the card: and not put off at this kit
-function kitSeenFile(v) { if (/^\d+\.\d+\.\d+$/.test(String(v || '')) && (!DEV.kitSeen || versionLess(DEV.kitSeen, v))) devSet({ kitSeen: v }); }
+// security-rest (S9): taken only up to the app's own kit version - a file that names a later one cannot switch the update card off for good
+function kitSeenFile(v) { if (!/^\d+\.\d+\.\d+$/.test(String(v || ''))) return; if (versionLess(KIT_FACTS.version, v)) v = KIT_FACTS.version; if (!DEV.kitSeen || versionLess(DEV.kitSeen, v)) devSet({ kitSeen: v }); }
 function kitDotSync() { const d = document.getElementById('kitDot'); if (d) d.hidden = !kitStale(); }
 // the card on the trips screen, in the shape of the welcome-back card
 function kitCardHTML() {

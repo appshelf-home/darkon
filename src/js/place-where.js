@@ -99,12 +99,12 @@ function geoFar(p) { return !!geoFarWhy(p); }
 function geoFarWhy(p) { if (p && p.manualCoord && /^\s*doubtful\b/i.test(p.coordSource || '')) return 'ה-\u2068AI\u2069 לא בטוח במקום'; // points-context: the AI's own doubt ("Locations")
   const k = p && p.manualCoord && p.address && GEO_CHECK + p.address; if (!k || !(k in GEOCODE_CACHE)) return ''; const v = GEOCODE_CACHE[k];
   if (!v) return /openstreetmap|\bosm\b/i.test(p.coordSource || '') ? 'לא נמצא בחיפוש' : '';
-  return distanceKm(p.manualCoord, v) > Math.max(geoKindKm(p), v.ex || 0) ? 'נמצא רחוק מהנקודה שבקובץ' : v.two ? 'יש שני מקומות בשם הזה' : ''; }
+  return distanceKm(p.manualCoord, v) > Math.max(geoKindKm(p), v.ex || 0) ? 'נמצא רחוק מהמיקום שבקובץ' : v.two ? 'יש שני מקומות בשם הזה' : ''; }
 function geoDoubt(p, all) { if (p && p.doubt && !p.manualCoord) return String(p.doubt); // a memory's old point the recheck did not confirm (snapAgain)
   const how = geoHow(p); if (!how || how === 'hand') return '';
   if (how === 'file') return geoFarWhy(p); const v = p.address && GEOCODE_CACHE[p.address]; if (v && v.gate) return String(v.gate); // points-gate: the two judges disagree
   const c = routeCoordOf(p), same = (all || []).filter(q => q !== p && q.address !== p.address && !q.manualCoord && (q => q && distanceKm(c, q) < 0.05)(routeCoordOf(q))).length;
-  return same ? `אותה נקודה כמו ${same === 1 ? 'מקום אחד' : same + ' מקומות'}` : ''; }
+  return same ? `באותו מיקום כמו ${same === 1 ? 'מקום אחד' : same + ' מקומות'}` : ''; }
 // the place's names: its foreign name, its name, and the address's first part when it names the place (not a house number and its street:
 // a number at its start or end; "17-Mile Drive Pacific Grove Gate" names the place)
 // a name with another in brackets is both ("Heavenly Lake (Tianchi)": "Heavenly Lake" and "Tianchi")

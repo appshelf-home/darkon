@@ -102,6 +102,8 @@ button.badge[data-resvinfo] { border: none; font: inherit; cursor: pointer; }
 .tc-row > .tc-more { margin-inline-start: auto; width: 34px; padding: 0; flex: 0 0 auto; font-size: var(--fs-title-small); }
 .dh-more { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 36px; min-height: 24px; padding: 2px 8px; /* text-size: its touch size kept at a small text */ font-size: var(--fs-title-medium); line-height: 1; color: var(--on-surface-variant); border-radius: var(--r-chip); cursor: pointer; }
 .dh-more:active { background: var(--outline-variant); }
+.dh-name { cursor: pointer; border-radius: var(--r-chip); } /* day-name: the day's name in its head - a tap opens its field */
+.dh-name:active { background: var(--outline-variant); }
 .te-len-h { font-weight: 600; margin-bottom: 4px; }
 /* 10.2.0 (design-2, look.md "Cards"): THE CARD - one language for the places list, the plan, hotels, the map's floating cards, pick rows and
    read-only cards. Row 1: the leading circle (the layer's tint and its type icon; travel violet; note / group item grey) with the day map's order

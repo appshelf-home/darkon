@@ -11,9 +11,10 @@
 // ratio - a spike's way out and back against the straight line; w / r / f - walking, a ride, a flight: the top speed and the shortest spike.
 // old*: a day stored before (no times, no kinds) - a step longer than oldJump splits the line, a spike longer than oldSpike is dropped.
 // zz - the zig-zag (tl-zigzag): a point within near of a side's centre is on that side; the two centres at least gap apart; a run with at
-// least flips side changes, each faster than kmh (a walker crossing would leave a point between), is a location flipping between two places.
+// least flips side changes, each faster than kmh (a walker crossing would leave a point between), is a location flipping between two places;
+// back - how far before a failed scan's far point (or end) the next scan starts (zigzag-whatsnew: never the whole stay again).
 const TL_CLEAN = { still: 0.05, minH: 1 / 120, ratio: 2, run: 3, w: { kmh: 20, spike: 0.15 }, r: { kmh: 250, spike: 1 }, f: { kmh: 1100, spike: 30 }, oldJump: 1, oldSpike: 0.15,
-  zz: { near: 0.1, gap: 0.2, flips: 3, kmh: 8 } };
+  zz: { near: 0.1, gap: 0.2, flips: 3, kmh: 8, back: 20 } };
 const TL_CLEAN_LAST = {}; // the last import's counts (what each rule dropped) - for the tests and the summary's table, never stored (filled in place: no new mutable binding)
 function tlCleanStats() { return { visit: 0, speed: 0, spike: 0, split: 0, gap: 0, zig: 0, kept: 0 }; }
 // tl-zigzag (decisions 2026-11-26 · The Timeline path's remaining jumps, Q1): a location flipping between two fixed places (a Wi-Fi or a
@@ -29,7 +30,9 @@ function tlZigzag(pts, st) { const Z = TL_CLEAN.zz, d = distanceKm, out = []; le
       else { const a = d(C[0], q), b = d(C[1], q); s = a <= Z.near && a <= b ? 0 : b <= Z.near ? 1 : -1; if (s < 0) break; }
       if (s !== side[side.length - 1] && d(pts[e - 1].ll, q) / Math.max((pts[e].ms - pts[e - 1].ms) / 36e5, TL_CLEAN.minH) > Z.kmh) flips++;
       if (N[s]++) C[s] = mean(C[s], N[s], q); side.push(s); }
-    if (flips < Z.flips) { out.push(pts[i]); i++; continue; }
+    // zigzag-whatsnew (M4): a scan that found no run never goes back over the stay it read - the next start is Z.back points before its first
+    // far point (or before its end), not the next point: a later start further back scans the same stay to the same place (O(back·n), not n²)
+    if (flips < Z.flips) { const j = Math.max(i + 1, (C[1] ? i + side.indexOf(1) : e) - Z.back); while (i < j) out.push(pts[i++]); continue; }
     const sideOf = x => d(C[0], x.ll) <= d(C[1], x.ll) ? 0 : 1, prev = out[out.length - 1], next = pts[e], more = side.filter(s => s).length * 2 > side.length ? 1 : 0;
     let b = prev ? sideOf(prev) : null, a = next ? sideOf(next) : null; if (b === null) b = a === null ? more : a; if (a === null) a = b;
     let best = side.length, cost = side.filter(s => s !== b).length, c = cost; // the crossing at k: before it the side b, from it the side a

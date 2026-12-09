@@ -304,11 +304,9 @@ let TL_WIN = null, TL_WIN_V = null; // the window's trip, and its view (closing-
 // the review in a window - the memory screen's ⋮ row "ייבוא מציר הזמן של גוגל" (a closed trip; also Budapest's real path)
 function openTlReview(id, redraw) { layerNote(openTlReview, arguments); const top = layerTop(); redraw = redraw || !!(top && top.key === 'openTlReview' && TL_WIN === id); // its own draw (winRedraw) passes only the id
   if (!redraw || !TL_WIN_V) TL_WIN_V = {}; TL_WIN = id; const sheet = document.getElementById('sheet'), sc = redraw ? (sheet.querySelector('.sheet-body') || sheet).scrollTop : 0;
-  sheet.innerHTML = `${fmHead(`${msi('timeline', { size: 20 })} איפה ${TX.visited}${SEP}ציר הזמן`)}<div class="sheet-body gl-win">${tlSummaryHTML(id)}${tlReviewHTML(id, TL_WIN_V)}${whereMoreRowHTML()}</div>
-    <div class="brow export-actions sheet-save-bar"><button type="button" class="btn-nav" id="tlDone" data-act="tl.done">סיום</button></div>`; // 11.10.0: "סיום" closes, it saves nothing - not the save bar's #fmSave, or a marked row would make the window "unsaved" and stop it from drawing again
-  if (!redraw) showSheetBackdrop('openTlReview'); else { const b = sheet.querySelector('.sheet-body'); if (b) b.scrollTop = sc; }
+  sheet.innerHTML = `${fmHead(`${msi('timeline', { size: 20 })} איפה ${TX.visited}${SEP}ציר הזמן`)}<div class="sheet-body gl-win">${tlSummaryHTML(id)}${tlReviewHTML(id, TL_WIN_V)}${whereMoreRowHTML()}</div>`; // savebar-done: no "סיום" - it saved nothing (its marks apply at once); it closes by back and a pull down
+  if (!redraw) showSheetBackdrop('openTlReview', { onCancel: () => { TL_WIN = null; TL_WIN_V = null; } }); else { const b = sheet.querySelector('.sheet-body'); if (b) b.scrollTop = sc; }
 }
-act('tl.done', () => { TL_WIN = null; TL_WIN_V = null; closeSheet(); });
 // the door on the memory screen's ⋮ and the closing step: a chooser with the file input, "איך מייצאים", the privacy line
 function tlDoorHTML(id, main) { return fmFile({ label: `${msi('file_open', { size: 18 })} ${tlOf(id) && !main ? 'בחירת קובץ חדש' : 'בחירת הקובץ'}`, cls: main ? 'btn-nav' : 'icon-btn btn-copy', act: 'tl.file', v: id, accept: '.json,.csv,application/json,text/csv' }); }
 // the step's and the window's doors: the file chooser, "איך מייצאים" and the privacy line - or, for a trip without dates (C8), the line

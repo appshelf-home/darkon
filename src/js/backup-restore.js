@@ -2,12 +2,15 @@
 function openRestore(raw) { layerNote(openRestore, arguments);
   const data = raw, keys = PART_LIST.filter(k => data.parts[k]); if (!keys.length) { showToast('אין בקובץ חלקים לשחזור'); return; }
   const F = fmNew({ data }), isEdits = raw.kind === 'edits', other = isEdits || (data.device && data.device !== (STATE.settings.deviceName || ''));
-  const body = [fmChecks(F, 'parts', { label: 'מה לשחזר', items: partItems(keys, k => PART_INFO[k].count(data.parts[k])), value: keys }),
+  // security-rest (S5): each part shows what is here now beside what the file brings - a chosen part replaces it
+  const items = partItems(keys, k => PART_INFO[k].count(data.parts[k])).map(x => { const h = PART_INFO[x.k].count(partOut(x.k, SCOPE_ALL)); return h ? { ...x, sub: (x.sub ? x.sub + SEP : '') + 'עכשיו כאן: ' + h } : x; });
+  const body = [fmChecks(F, 'parts', { label: 'מה לשחזר', items, value: keys }),
     fileDroppedHTML(data._dropped), // A6
     keys.includes('edits') ? fmChips(F, 'mode', { label: PART_INFO.edits.label, value: other ? 'merge' : 'replace', options: [['merge', 'מיזוג עם שלי'], ['replace', 'החלפה']] }) : ''];
+  const src = [data.device ? 'מ' + escH(data.device) : '', data.createdAt ? tmFmt('date', data.createdAt) : '', data.appVersion ? 'גרסה ' + escH(data.appVersion) : ''].filter(Boolean).join(SEP); // S5: the file's own words, labelled so
   // 10.9.0 (design-forms, gap 60, design-gaps Q18): a short title with the line icon and ⓘ, the source on its own line, one explanation line
   partsWin(F, { key: 'openRestore', title: `♻️ ${isEdits ? 'שחזור עריכות' : 'שחזור מגיבוי'} ${tipI('restore.how')}`,
-    intro: `<span class="pw-src">${[data.device ? 'מ' + escH(data.device) : '', data.createdAt ? tmFmt('date', data.createdAt) : '', data.appVersion ? 'גרסה ' + escH(data.appVersion) : ''].filter(Boolean).join(SEP)}</span><br>חלק שבוחרים מחליף את מה שיש עכשיו; חלק שלא בוחרים לא משתנה.`,
+    intro: `<span class="pw-src">${src ? 'לפי הקובץ: ' + src : ''}</span><br>חלק שבוחרים מחליף את מה שיש עכשיו; חלק שלא בוחרים לא משתנה.`,
     body, send: { act: 'restore.go', label: msi('restore', { size: 18 }) + ' שחזור' } });
 }
 act('restore.go', c => { const F = fmOf(c.el); if (!F) return; const data = F.opts.data, parts = fmGet(F, 'parts') || [];

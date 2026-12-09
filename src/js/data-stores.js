@@ -129,6 +129,7 @@ const TRASH_DAYS = 30;
 async function regPurgeTripRows(id) {
   [...MEMO.keys()].filter(k => /^(frame:)?(photo|pimg):/.test(k) ? String(k).replace(/^frame:/, '').split(':')[1] === String(id) : k === 'art:' + id || k === 'cover:' + id).forEach(k => MEMO_DB.del(k)); // 11.31.0: a photo's framing too
   if (STATE.chipOrder && STATE.chipOrder[id]) { const co = { ...STATE.chipOrder }; delete co[id]; STATE.chipOrder = co; persist(); }
+  if (aiLogPurge(['trip:' + id])) persist(); // ai-origin-keep (Q2): its list of the AIs that touched it
   const gk = (await GEO_DB.keys()).filter(k => String(k).startsWith('schem:' + id + ':')); await GEO_DB.del(gk);
   if (typeof offDeletePack === 'function') try { await offDeletePack(id, true); } catch (e) {}
   const st = DEV.stamps || {}, gone = Object.keys(st).filter(k => k.split('|')[0] === String(id)); // passport-book: the trip's stamps' characters
@@ -144,7 +145,9 @@ async function regRunPurges() { const u = regRead('upkeep'), list = u.purge || [
   for (const x of due) if (!back(x)) { if (x.kind === 'trip') await regPurgeTripRows(x.id); else if (x.kind === 'photo') photoGone(x.id); }
   if (due.length) hRebase(); // a change the app made on its own: not part of the next row
 }
-function trashPurged(entries) { entries.forEach(t => { if (t.kind === 'trip' && t.trip) regQueuePurge('trip', t.trip.id); if (t.kind === 'photo') regQueuePurge('photo', t.ref); }); if (entries.some(t => t.kind === 'dest')) purgeDestTrashRows(); }
+// ai-origin-keep (Q2): a trip or destination gone for good takes its key of the list (a destination back on the phone keeps it)
+function aiLogPurge(keys) { const L = STATE.aiLog || {}, gone = keys.filter(k => L[k]); if (!gone.length) return false; const o = { ...L }; gone.forEach(k => delete o[k]); STATE.aiLog = o; return true; }
+function trashPurged(entries) { entries.forEach(t => { if (t.kind === 'dest' && t.destId && !DESTS[t.destId]) aiLogPurge(['dest:' + t.destId]); if (t.kind === 'trip' && t.trip) regQueuePurge('trip', t.trip.id); if (t.kind === 'photo') regQueuePurge('photo', t.ref); }); if (entries.some(t => t.kind === 'dest')) purgeDestTrashRows(); }
 function trashExpire() { const old = STATE.trash.filter(t => Date.now() - t.at >= TRASH_DAYS * 864e5); if (!old.length) return; STATE.trash = STATE.trash.filter(t => !old.includes(t)); trashPurged(old); persist(); }
 // ---- daily cleanup, in the background, once a day when the app opens (standard) ----
 function regDailyCleanup(force) {

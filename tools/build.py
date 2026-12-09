@@ -517,6 +517,75 @@ def pages_check(sw, names):
     return errs
 
 
+# ---- csp (decisions 2026-12-02 · Review of `quality-review-2`, Q7; the review's X11): the content security policy of the site's pages,
+# written by the build into _headers beside the cheap headers of its "/*" block. script-src: the site itself, the SHA-256 of each inline
+# script the built page carries (a JSON data block is not run and needs none) and the one outside script host, cdnjs (Leaflet, loaded with
+# its integrity hash) - never 'unsafe-inline' or 'unsafe-eval', so no inline handler and no text made into code runs. connect-src and
+# img-src: the hosts of the services registry (js/services.js PROVIDERS - spec/external-services.md), every language's Wikipedia (the
+# discoveries ask the language of the place) and cdnjs (Leaflet's own pictures and the page's library text); style-src keeps 'unsafe-inline'
+# (the app's style attributes); worker-src blob: (MapLibre's and the relief's workers). A violation is the browser's: blocked and written to
+# the console (enforced, never Report-Only). The site's own pages (the brochure, the install page, the terms) get the same frame of rules
+# with only their own scripts' hashes and nothing outside; the pages for people carry their own (js/page-maps.js pageCsp).
+CSP_FIXED = "frame-ancestors 'self'; object-src 'none'; base-uri 'none'"   # the cheap rules of "/*" (security-rest), repeated in every page's policy
+CSP_LIB = 'https://cdnjs.cloudflare.com'                                    # the one outside script host (sw.js LIB_HOSTS)
+CSP_MORE = ['https://*.wikipedia.org']                                      # hosts the code builds from a value: discoveries.js / disc-door.js `https://${lang}.wikipedia.org`
+CSP_PAGES = {'/': 'index.html', '/index.html': 'index.html', '/about': 'about.html', '/about.html': 'about.html',
+             '/install': 'install.html', '/install.html': 'install.html', '/terms': 'terms.html', '/terms.html': 'terms.html'}  # each path the site serves a page at
+
+
+def inline_scripts(html):
+    """the text of each inline script that runs (no src, not a JSON data block), as the built page carries it"""
+    return [body for attrs, body in re.findall(r'<script\b([^>]*)>(.*?)</script>', html, re.S)
+            if 'src=' not in attrs and not re.search(r'type=["\']?application/(?:ld\+)?json', attrs)]
+
+
+def script_hashes(html):
+    return ["'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf-8')).digest()).decode() + "'" for b in inline_scripts(html)]
+
+
+def provider_hosts(s):
+    """every host of the services registry (js/services.js PROVIDERS), as https origins, sorted"""
+    m = re.search(r'\nconst PROVIDERS = \{\n(.*?)\n\};\n', s, re.S)
+    assert m, "csp: the services registry (const PROVIDERS = {...}) is not in the source"
+    hosts = {h for lst in re.findall(r"\bhosts: \[([^\]]*)\]", m.group(1)) for h in re.findall(r"'([a-z0-9.-]+)'", lst)}
+    assert hosts, 'csp: no host in the services registry'
+    return sorted('https://' + h for h in hosts)
+
+
+def csp_app(html, s):
+    """the app page's policy"""
+    out = ' '.join(provider_hosts(s) + CSP_MORE + [CSP_LIB])
+    return '; '.join([f"default-src 'self'", "script-src 'self' " + ' '.join(script_hashes(html) + [CSP_LIB]),
+                      f"style-src 'self' 'unsafe-inline' {CSP_LIB}", f"img-src 'self' data: blob: {out}", "font-src 'self' data:",
+                      f"connect-src 'self' data: blob: {out}", "worker-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'",
+                      "media-src 'self' data: blob:", CSP_FIXED])
+
+
+def csp_site_page(html):
+    """a page of the site itself (the brochure, the install page, the terms): its own scripts only, nothing from outside"""
+    hs = script_hashes(html)
+    return '; '.join(["default-src 'self'", "script-src " + (' '.join(hs) if hs else "'none'"), "style-src 'self' 'unsafe-inline'",
+                      "img-src 'self' data:", "font-src 'self' data:", "connect-src 'self'", "frame-src 'none'", "manifest-src 'self'", CSP_FIXED])
+
+
+def headers_built(text, pages, s):
+    """_headers with a Content-Security-Policy line for each page path (CSP_PAGES): added to the path's own block when it has one, else
+    a block of its own at the end; pages = {file name: built html} (a page the build does not write gets no line)"""
+    lines, out = text.rstrip('\n').split('\n'), {}
+    for path, fn in CSP_PAGES.items():
+        if fn in pages: out[path] = csp_app(pages[fn], s) if fn == 'index.html' else csp_site_page(pages[fn])
+    res, cur = [], None
+    def close():
+        if cur in out: res.append('  Content-Security-Policy: ' + out.pop(cur))
+    for l in lines:
+        if l and not l[0].isspace() and not l.startswith('#'):
+            close(); cur = l.strip()
+        res.append(l)
+    close()
+    for path, pol in out.items(): res += [path, '  Content-Security-Policy: ' + pol]
+    return '\n'.join(res) + '\n'
+
+
 class FixedZip:
     """review-fixes-11471 (6; decisions 2026-11-23 · Review of the `test-dedupe` and `one-way` summaries, Q4): a ZIP's entries carry the time
     they were written (writestr) or the file's own time (write), so two builds of the same commit gave the same page and map in different
@@ -557,6 +626,11 @@ def main():
         sw = sw_built(open(os.path.join(srcdir, 'sw.js'), encoding='utf-8').read(), s, version,
                       sorted('./fonts/' + fn[:-4] for fn in (os.listdir(os.path.join(srcdir, 'fonts')) if os.path.isdir(os.path.join(srcdir, 'fonts')) else []) if fn.endswith('.woff2.b64'))
                       + ['./maplibre/' + fn for fn in mlfiles] + ['./countries-50m.json'], ['./' + n for n, _b, _m in gfiles])  # kept by the library cache at activate, like the fonts; legal-credits-2 (S9): the route pictures' borders
+        ipage = install_page(srcdir) if parts else None
+        ad = about_dir(srcdir) if parts else None
+        apage, aimgs = about_page(srcdir, s, version) if ad else (None, [])
+        pages = {'index.html': built, **({'install.html': ipage} if ipage else {}), **({'about.html': apage} if apage else {})}
+        if os.path.isfile(os.path.join(srcdir, 'terms.html')): pages['terms.html'] = open(os.path.join(srcdir, 'terms.html'), encoding='utf-8').read()
         z = FixedZip()  # review-fixes-11471 (6): every entry with one fixed time; build-deterministic: one pinned deflate
         names = sorted(os.listdir(srcdir))
         if parts:  # only what the site serves: the page (built from the parts) and the files outside the join
@@ -571,12 +645,12 @@ def main():
                 elif name == 'sw.js':
                     z.writestr('sw.js', sw.encode())
                 elif name == 'install.html' and parts:
-                    z.writestr('install.html', install_page(srcdir).encode())  # install-help: the one source put in
+                    z.writestr('install.html', ipage.encode())  # install-help: the one source put in
+                elif name == '_headers':
+                    z.writestr('_headers', headers_built(open(p, encoding='utf-8').read(), pages, s).encode())  # csp: each page's policy
                 else:
                     z.write(p, name)
-        ad = about_dir(srcdir) if parts else None
         if ad:  # brochure-page: the brochure, /about, and its shots
-            apage, aimgs = about_page(srcdir, s, version)
             z.writestr('about.html', apage.encode())
             for p, n in aimgs: z.write(p, n)
             z.writestr('site-test/about.html', about_test(srcdir, apage).encode())  # the test address's copy: its preview from its own site

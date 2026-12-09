@@ -2,7 +2,7 @@
 var MEM_UNVISITED = false;
 const MEM_MAP_VIEW = {};
 function memLegendHTML(withMissed) {
-  return `<div class="mem-legend"><span><i style="background:${RATE_COLOR.love}"></i>❤️ אהבנו</span><span><i style="background:${RATE_COLOR.like}"></i>👍 היה טוב</span><span><i style="background:${RATE_COLOR.dislike}"></i>👎</span><span><i style="background:${UNRATED_COLOR}"></i>בלי דירוג</span><span>${msi('hotel', { size: 16 })} לינה</span>${withMissed ? `<span><i style="background:${UNRATED_COLOR};opacity:.45"></i>אפור${SEP}לא היינו</span>` : ''}</div>`;
+  return `<div class="mem-legend"><span><i style="background:${RATE_COLOR.love}"></i>❤️ אהבנו</span><span><i style="background:${RATE_COLOR.like}"></i>👍 היה טוב</span><span><i style="background:${RATE_COLOR.dislike}"></i>👎</span><span><i style="background:${UNRATED_COLOR}"></i>בלי דירוג</span><span>${msi('hotel', { size: 16 })} לינה</span>${withMissed ? `<span><i style="background:${UNVISITED_COLOR};border-color:${UNVISITED_RING}"></i>אפור${SEP}לא היינו</span>` : ''}</div>`;
 }
 function memMapBlockHTML(M) {
   const D = mementoData(M.t.id); if (!D || (!D.visited.length && !D.stops.length)) return '';
@@ -35,6 +35,15 @@ function memLegRoad(l) { return l.mode === 'car' || l.mode === 'bus'; }
 function memLegLines(l) { if (l.chain) return l.chain.map(sg => ({ pts: sg.pts, mode: sg.mode, approx: !!sg.approx }));
   const cached = memLegRoad(l) && !l.path ? roadPathGet(l.a, l.b) : null;
   return [{ pts: l.path || (cached && cached.path) || (l.mode === 'flight' ? arcPoints(l.a, l.b) : [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]]), mode: l.mode, approx: false }]; }
+// replay-lines-2 (phone round 21, G206; round 19's G197): a Timeline ride on a day with a flight that spans 300 km or more is the flight - drawn as
+// the app draws a flight, an arc between its two ends, and the same arc both ways (its ends in one order, the points turned back to the ride's
+// direction): Google keeps a flight as its two ends and a few points near an airport, so the flight out bent at its takeoff and the flight home
+// ran straight beside it. Read by the memory map and so by its replay (map._rpLn)
+const MEM_FLIGHT_KM = 300;
+function memFlightDays(M) { const o = new Set(); travelsOf(M.t).forEach(f => { if ((f.mode || 'flight') === 'flight' && f.date) { o.add(f.date); o.add(travelLandDate(f)); } }); return o; }
+function memRideLine(g, fd) { const p = g.p, a = { lat: p[0][0], lng: p[0][1] }, b = { lat: p[p.length - 1][0], lng: p[p.length - 1][1] };
+  if (g.m !== 'r' || !fd.has(g.d) || distanceKm(a, b) < MEM_FLIGHT_KM) return p;
+  const turn = a.lat > b.lat || (a.lat === b.lat && a.lng > b.lng), arc = turn ? arcPoints(b, a) : arcPoints(a, b); return turn ? arc.reverse() : arc; }
 // 5.9.0 (decision מ3): a point of a past trip - the same floating card in its third state, read only: the small line with the
 // rating, 🧭 and 🔍 in their fixed places (the ⭐ and 📏 slots stay empty so nothing moves); a tap opens the details window read
 // only (no ✏️, "היינו" instead of the scheduling line). Ratings do not change here - an archived trip is read only.
@@ -64,15 +73,19 @@ function initMemMap(M) {
   if (view) map.setView(view.c, view.z); else if (fr.core.length) map.fitBounds(L.latLngBounds(fr.core.map(x => [x.c.lat, x.c.lng])), { padding: [26, 26], maxZoom: 16 });
   map.on('moveend', () => { MEM_MAP_VIEW[id] = { c: map.getCenter(), z: map.getZoom() }; });
   const legs = memLegs(M);
-  const drawLegs = () => { (map._memLegs || []).forEach(x => { try { map.removeLayer(x); } catch (e) {} }); map._memLegs = [];
-    legs.forEach(l => { memLegLines(l).forEach(sg => { const S = ROUTE_STYLE[sg.mode] || ROUTE_STYLE.none; map._memLegs.push(L.polyline(sg.pts, { color: S.color, weight: S.w, opacity: sg.approx ? .4 : .6, dashArray: sg.approx ? '4 6' : S.dash || null, interactive: false }).addTo(map)); });
+  const st = memStops(M), drawLegs = () => { (map._memLegs || []).forEach(x => { try { map.removeLayer(x); } catch (e) {} }); map._memLegs = []; map._rpLn.legs = [];
+    legs.forEach((l, i) => { memLegLines(l).forEach(sg => { const S = ROUTE_STYLE[sg.mode] || ROUTE_STYLE.none, dash = sg.approx ? '4 6' : S.dash || null; map._memLegs.push(L.polyline(sg.pts, { color: S.color, weight: S.w, opacity: sg.approx ? .4 : .6, dashArray: dash, interactive: false }).addTo(map));
+        if (st[i + 1] && sg.pts && sg.pts.length > 1) map._rpLn.legs.push({ d: st[i + 1].from, m: 'move', p: sg.pts, dash: !!dash }); });
       if (!l.chain && memLegRoad(l) && !l.path && !roadPathGet(l.a, l.b) && !l.asked) { l.asked = true; roadPathWant(l.a, l.b).then(v => { if (v && MAPS.memMap && MAPS.memMap.map === map) drawLegs(); }); } }); };
   // 11.9.0 (timeline-import, Q1): each day's real path from Google Timeline, under the moves and the travels (their kept paths are not replaced);
   // tl-paths (Q2-Q3): cleaned segments - walking a solid line, a ride a dashed lighter one, both in the --visited token (the CSS of .gl-walk /
   // .gl-ride); hidden by the filter's "המסלול שהלכנו"
-  if (MEM_F.path) tlPaths(id).forEach(g => L.polyline(g.p, { weight: g.m === 'r' ? 2.5 : 3, className: 'gl-path ' + (g.m === 'r' ? 'gl-ride' : 'gl-walk'), interactive: false }).addTo(map));
+  // replay-lines-2 (G205-G206): every line is kept with its day (map._rpLn: tl, legs, outs - memDrawn), and the replay reads each day's lines from
+  // there at the day's draw, so it draws exactly what the map shows - a road that came late, the filter's choice, an outing's loop included
+  const fd = memFlightDays(M); map._rpLn = { tl: [], legs: [], outs: [] };
+  if (MEM_F.path) tlPaths(id).forEach(g => { const p = memRideLine(g, fd); map._rpLn.tl.push({ d: g.d, m: g.m, p, dash: g.m === 'r' }); L.polyline(p, { weight: g.m === 'r' ? 2.5 : 3, className: 'gl-path ' + (g.m === 'r' ? 'gl-ride' : 'gl-walk'), interactive: false }).addTo(map); });
   if (legs.length) drawLegs();
-  memOutings(M, memStops(M)).forEach(o => { tvLoop(o.c, o.g).forEach(pts => L.polyline(pts, { color: ROUTE_STYLE.none.color, weight: 3, opacity: .6, dashArray: '6 6', className: 'rt-out', interactive: false }).addTo(map)); // Q8: an outing, a loop
+  memOutings(M, st).forEach(o => { tvLoop(o.c, o.g).forEach(pts => { map._rpLn.outs.push({ d: o.date, m: 'move', p: pts, dash: true }); L.polyline(pts, { color: ROUTE_STYLE.none.color, weight: 3, opacity: .6, dashArray: '6 6', className: 'rt-out', interactive: false }).addTo(map); }); // Q8: an outing, a loop
     L.marker([o.g.lat, o.g.lng], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="rt-goal">${msi(TRAVEL_MS[o.mode] || 'flight', { size: 14 })}<b class="rt-lbl">${escH(o.name)}${SEP}טיול יום</b></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 400 }).addTo(map); });
   if (!legs.length && I.hotels.length > 1) L.polyline(I.hotels.map(h => [h.c.lat, h.c.lng]), { color: '#1C2B33', weight: 3, opacity: .55, dashArray: '6 6' }).addTo(map);
   // 4.38.1: the places sit above the hotels (their own pane), and are a little bigger when the map is zoomed far out
@@ -80,7 +93,7 @@ function initMemMap(M) {
   const dots = [];
   // mem-all-places (Q4): the places not visited cluster when crowded (the map component's clustering, a quiet grey bubble of their own - group 'u');
   // the visited places, the hotels and the photos are never handed to it, so they never cluster
-  I.extra.forEach((x, i) => { const mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', radius: 5, color: '#fff', weight: 1, fillColor: UNRATED_COLOR, fillOpacity: .45, opacity: .6, bubblingMouseEvents: false }).on('click', () => memCard(x)).addTo(map); dots.push({ mk, r: 5 }); cluItem('memMap', 'u' + i, mk, 'u'); });
+  I.extra.forEach((x, i) => { const mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', ...UNVISITED_MARK, bubblingMouseEvents: false }).on('click', () => memCard(x)).addTo(map); dots.push({ mk, r: 5 }); cluItem('memMap', 'u' + i, mk, 'u'); });
   I.places.slice().sort((a, b) => (a.hi || a.key ? 1 : 0) - (b.hi || b.key ? 1 : 0)).forEach(x => {
     const big = x.hi || x.key || x.r === 'love', mk = L.circleMarker([x.c.lat, x.c.lng], { pane: 'memPts', radius: big ? 9 : 6, color: '#fff', weight: 2, fillColor: x.color, fillOpacity: 1, bubblingMouseEvents: false }); dots.push({ mk, r: big ? 9 : 6 });
     mk.on('click', () => memCard(x)); // 5.9.0 (decision מ3): the floating card, read only
@@ -142,34 +155,37 @@ const RP_DIM = [['overlayPane', 'rp-dim'], ['markerPane', 'rp-dim'], ['memPts', 
 const REPLAY_SPEEDS = [1, 2, 4], REPLAY_DAY_MS = 3600, REPLAY_TICK = 60;
 function memReplayBtn(MM, M) {
   const host = MM.el; if (!host || dayList(M.t.start, M.t.end).length < 2) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'rp-btn'; b.dataset.v = M.t.id; b.innerHTML = msi('play_arrow', { cls: 'rp-go' }) + msi('close', { cls: 'rp-x' }); host.appendChild(b); mapCtl(b); replayBtnSync(b, false);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rp-btn'; b.dataset.v = M.t.id; b.innerHTML = msi('play_arrow', { cls: 'rp-go' }) + msi('stop', { cls: 'rp-x' }) /* replay-lines-2 (G204): its own stop, never ✕ - the full screen's ✕ beside it */; host.appendChild(b); mapCtl(b); replayBtnSync(b, false);
   MM.map.on('unload', () => { if (RP.R && RP.R.map === MM.map) replayStop(true); });
 }
 function replayBtnSync(b, on) { if (!b) return; if (on) b.dataset.act = 'replay.close'; else b.dataset.act = 'replay.start'; const t = on ? 'סיום הניגון' : 'לנגן את הטיול יום אחר יום'; b.setAttribute('aria-label', t); b.title = t; }
 // the days, read at the tap: each day's places (a Timeline visit's day, else the plan's day), its path segments, its move and its stay
-function replayDays(M) {
+function replayDays(M, map) {
   const days = dayList(M.t.start, M.t.end), vis = new Set(M.td.visited || []), rate = M.td.rating || {}, tlv = ((M.td.tl || {}).v) || {}, at = new Map();
   Object.keys(tlv).forEach(k => { const v = tlv[k]; if (v && v.d && vis.has(Number(k))) at.set(Number(k), v.d); });
   days.forEach(d => { const it = (M.td.itinerary || {})[d.key] || {}; ['morning', 'afternoon', 'evening', 'unassigned'].flatMap(k => it[k] || []).forEach(id => { if (typeof id === 'number' && vis.has(id) && !at.has(id)) at.set(id, d.date); }); });
   (M.t.schedule || []).forEach(s => { const id = s.placeId != null ? Number(s.placeId) : null; if (id != null && vis.has(id) && !at.has(id) && s.date) at.set(id, s.date); });
-  const segs = tlPaths(M.t.id), st = memStops(M), legs = memLegs(M), nm = p => String(p.name || '').replace(/\s*\(.*$/, '');
+  const st = memStops(M), nm = p => String(p.name || '').replace(/\s*\(.*$/, ''), dctx = dayNameCtxMem(M);
   return days.map(d => {
     const places = [...at].filter(([, dd]) => dd === d.date).map(([id]) => M.pmap.get(id)).filter(p => p && snapCoord(p)).map(p => ({ id: p.id, c: snapCoord(p), color: rateColor((rate[p.id] || {}).r || ''), name: nm(p) }));
-    // replay-lines (G197): the day's moves always by the map's own line (memLegLines); the day's Timeline segments with them, but a ride
-    // that is one of those moves (a flight's two ends, nearly straight - Budapest's day 5 drew it in place of the map's arc) gives way to it
-    const mv = []; legs.forEach((l, i) => { if (st[i + 1] && st[i + 1].from === d.date) memLegLines(l).forEach(x => { if (x.pts && x.pts.length > 1) mv.push({ m: 'move', p: x.pts }); }); });
-    const paths = segs.filter(g => g.d === d.date && !(g.m === 'r' && mv.some(x => replaySameWay(g.p, x.p)))).map(g => ({ m: g.m, p: g.p })).concat(mv);
+    const paths = replayPaths(map, d.date);
     const stay = st.find(s => s.from <= d.date && d.date < s.to) || null;
     // round18-fixes (G194; decisions 2026-12-01 · Phone round 18's follow-up, Q3): the line under "יום N מתוך M" is the day alone - a hotel does
-    // not represent the day (Lisbon's one hotel on all six nights read as fixed); a day has no name of its own in the trip's data, so its weekday and date
-    return { date: d.date, title: tmFmt('day', d.date), places, paths, stay: stay ? stay.c : null };
+    // not represent the day (Lisbon's one hotel on all six nights read as fixed): its weekday and date, then the day's own name (day-name, Q2)
+    const name = dayName(M.t, dayIdx(d.key), dctx);
+    return { date: d.date, title: tmFmt('day', d.date) + (name ? SEP + name : ''), name, places, paths, stay: stay ? stay.c : null };
   });
 }
+// replay-lines-2 (G205-G206): a day's lines are the lines the memory map draws for it (map._rpLn, kept by initMemMap with each line's day): the
+// Timeline's segments as the filter shows them, the moves whose next stay starts that day (replay-lines: a ride that is a move's whole way gives
+// way to it, replaySameWay), an outing's loop; each { m, p, dash } - dash as the map's own line (a road solid, a flight's or a ride's dashed)
+function replayPaths(map, day) { map = map || (MAPS.memMap && MAPS.memMap.map); const K = (map && map._rpLn) || { tl: [], legs: [], outs: [] }, on = x => x.d === day && x.p && x.p.length > 1, mv = K.legs.concat(K.outs).filter(on);
+  return K.tl.filter(g => on(g) && !(g.m === 'r' && mv.some(x => replaySameWay(g.p, x.p)))).concat(mv).map(x => ({ m: x.m, p: x.p, dash: x.dash })); }
 // a Timeline ride is a move's way when it leaves near the move's start, arrives near its end and spans at least half of it
 function replaySameWay(p, q) { const ll = x => ({ lat: x[0], lng: x[1] }), a = ll(q[0]), b = ll(q[q.length - 1]), s = ll(p[0]), e = ll(p[p.length - 1]), km = distanceKm(a, b), tol = Math.max(30, km * .15);
   return km > 0 && distanceKm(s, a) <= tol && distanceKm(e, b) <= tol && distanceKm(s, e) >= km / 2; }
 act('replay.start', c => { const M = tripMemoryData(c.v), R = MAPS.memMap; if (!M || !R) return 'quiet'; replayStop(true);
-  const host = document.getElementById('memMap'), map = R.map, D = replayDays(M);
+  const host = document.getElementById('memMap'), map = R.map, D = replayDays(M, map);
   RP.R = { id: M.t.id, M, map, host, D, i: 0, f: 0, lit: false, speed: REPLAY_SPEEDS[0], playing: true, t: null, L: { past: [], now: [], pts: [] }, view: { c: map.getCenter(), z: map.getZoom() } };
   try { [['rpLines', 640], ['rpPts', 670]].forEach(([n, z]) => { if (!map.getPane(n)) { map.createPane(n); map.getPane(n).style.zIndex = z; } }); } catch (e) {}
   RP_DIM.forEach(([n, c]) => { const p = map.getPane(n); if (p) p.classList.add(c); }); host.classList.add('rp-on'); closeFloatCard('memMap'); replayBtnSync(host.querySelector(':scope > .rp-btn'), true);
@@ -178,12 +194,12 @@ act('replay.start', c => { const M = tripMemoryData(c.v), R = MAPS.memMap; if (!
 function replayBarHTML() { const R = RP.R, n = R.D.length, d = R.D[R.i], b = (a, ic, label, dis) => `<button type="button" class="rp-b" ${a} aria-label="${escH(label)}" title="${escH(label)}"${dis ? ' disabled' : ''}>${ic}</button>`;
   const end = !R.playing && R.i === n - 1 && R.f >= 1;
   return `${b('data-act="replay.toggle"', R.playing ? msi('pause') : end ? msi('replay') : msi('play_arrow'), R.playing ? 'השהיה' : end ? 'מההתחלה' : 'המשך')}${b('data-act="replay.prev"', msi('skip_previous', { cls: 'rp-sk' }), 'היום הקודם', R.i === 0)}
-    <span class="rp-day">${fmSelect({ cls: 'rp-pick', act: 'replay.jump', value: R.i, options: R.D.map((x, j) => [j, `יום ${j + 1} מתוך ${n}`]) })}<small class="rp-t">${escH(d.title)}</small></span>
+    <span class="rp-day">${fmSelect({ cls: 'rp-pick', act: 'replay.jump', value: R.i, options: R.D.map((x, j) => [j, `יום ${j + 1} מתוך ${n}${x.name ? `<small class="rp-dn">${escH(x.name)}</small>` : ''}`]) })}<small class="rp-t">${escH(d.title)}</small></span>
     ${b('data-act="replay.next"', msi('skip_next', { cls: 'rp-sk' }), 'היום הבא', R.i === n - 1)}<button type="button" class="rp-b rp-sp" data-act="replay.speed" aria-label="מהירות ×${R.speed}" title="מהירות">×${R.speed}</button>`; }
 function replayBar() { const R = RP.R; if (!R) return; const bar = R.host.querySelector(':scope > .rp-bar'); if (bar) bar.innerHTML = replayBarHTML(); }
 function replayClear(k) { const R = RP.R; R.L[k].forEach(x => { try { R.map.removeLayer(x); } catch (e) {} }); R.L[k] = []; }
 // brochure-round18 (phone round 18 G194: the route did not stand out over the map): each line over a dark casing, the day's own line wider
-function replayLine(pts, now, m) { const o = { pane: 'rpLines', interactive: false }, k = `${now ? 'rp-now' : 'rp-past'}${m === 'r' || m === 'move' ? ' rp-ride' : ''}`;
+function replayLine(pts, now, dash) { const o = { pane: 'rpLines', interactive: false }, k = `${now ? 'rp-now' : 'rp-past'}${dash ? ' rp-ride' : ''}`; // replay-lines-2: dashed only where the map's line is
   return L.layerGroup([L.polyline(pts, { ...o, weight: now ? 9 : 6, className: `rp-case ${k}` }), L.polyline(pts, { ...o, weight: now ? 6 : 3.5, className: `rp-line ${k}` })]).addTo(RP.R.map); }
 // day i: the days before it drawn whole and quiet, its own path from nothing, the map framed on it.
 // replay-lines (phone round 19, G198): the day's own line starts only once the map has settled on the day - its move's end (moveend; a
@@ -191,7 +207,8 @@ function replayLine(pts, now, m) { const o = { pane: 'rpLines', interactive: fal
 // still running is stopped first, so the days before are added on a still map and follow the zoom in map coordinates
 function replayDay(i) { const R = RP.R, map = R.map; R.i = i; R.f = 0; R.lit = false; replaySettleOff(R); ['past', 'now', 'pts'].forEach(replayClear);
   if (R.flying) { try { map.setView(map.getCenter(), map.getZoom(), { animate: false }); } catch (e) {} } // a move still running stops where it is
-  R.D.slice(0, i).forEach(d => d.paths.forEach(g => R.L.past.push(replayLine(g.p, false, g.m))));
+  R.D.forEach(d => { d.paths = replayPaths(map, d.date); }); // replay-lines-2: read again at each day - a road the map drew since is the day's line
+  R.D.slice(0, i).forEach(d => d.paths.forEach(g => R.L.past.push(replayLine(g.p, false, g.dash))));
   const d = R.D[i], b = d.places.map(x => [x.c.lat, x.c.lng]).concat(...d.paths.map(g => g.p)).concat(d.stay ? [[d.stay.lat, d.stay.lng]] : []), dur = Math.max(.4, 1 / R.speed);
   R.wait = true; const go = () => replaySettled(R, go); R.mv = go; map.on('moveend', go); replayBound(R, go, dur * 1000 + 600, performance.now() + 10000);
   if (b.length) { try { R.flying = true; map.flyToBounds(L.latLngBounds(b), { padding: [40, 40], maxZoom: 15, duration: dur }); } catch (e) { go(); } } else go();
@@ -202,7 +219,7 @@ function replayBound(R, go, ms, end) { R.mvT = setTimeout(() => { if (R.mv !== g
 function replaySettleOff(R) { if (R.mv) { try { R.map.off('moveend', R.mv); } catch (e) {} } clearTimeout(R.mvT); R.mv = null; R.mvT = null; }
 // the map settled on the day: its line starts at the day's first point (and a day shown whole - a jump while paused - is drawn now)
 function replaySettled(R, go) { if (RP.R !== R || R.mv !== go) { try { R.map.off('moveend', go); } catch (e) {} return; } replaySettleOff(R); R.wait = false; R.flying = false;
-  R.D[R.i].paths.forEach(g => R.L.now.push(replayLine([g.p[0]], true, g.m))); if (R.f > 0) replayDraw(); }
+  R.D[R.i].paths.forEach(g => R.L.now.push(replayLine([g.p[0]], true, g.dash))); if (R.f > 0) replayDraw(); }
 // f (0..1) of the day: its path drawn up to 60%, then its places and photos light up
 function replayDraw() { const R = RP.R; if (R.wait) return; const d = R.D[R.i], tot = d.paths.reduce((n, g) => n + g.p.length, 0); let left = Math.ceil(tot * Math.min(1, R.f / .6));
   d.paths.forEach((g, j) => { const k = Math.max(1, Math.min(g.p.length, left)); left -= g.p.length; try { R.L.now[j].eachLayer(l => l.setLatLngs(g.p.slice(0, k))); } catch (e) {} });

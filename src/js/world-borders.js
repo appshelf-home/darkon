@@ -39,7 +39,8 @@ function worldCountryAt(W, lat, lng) {
   return best;
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
-// the world map's projection (Mercator between WORLD_LAT), in the map's own units: x 0..WORLD_W, y 0..worldH()
+// the world map's projection (Mercator between WORLD_LAT), in the map's own units: x 0..WORLD_W, y 0..worldH() - its own, clamped: this part uses no
+// other part (t1198), so it does not read MERC (js/map-types.js); t1159's row "mercator" names it (zigzag-whatsnew, A2)
 const mercY = lat => Math.log(Math.tan(Math.PI / 4 + Math.max(WORLD_LAT[0], Math.min(WORLD_LAT[1], lat)) * Math.PI / 360));
 function worldXY(lng, lat) { return [(lng + 180) / 360 * WORLD_W, (mercY(WORLD_LAT[1]) - mercY(lat)) * WORLD_W / (2 * Math.PI)]; }
 function worldH() { return worldXY(0, WORLD_LAT[0])[1]; }

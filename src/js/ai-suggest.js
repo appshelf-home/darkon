@@ -15,7 +15,7 @@
 // draft's - the destination's own id, as the file and the trip place keep it.
 // The key point (`key`) and "רק לטיול הזה" (`scope`) stay out - the user's choice, not a fact.
 const SG_FIELDS = ['name', 'foreign', 'address', 'manualCoord', 'gid', 'description', 'transit', 'mapsUrl', 'status', 'reservation', 'price', 'layer', 'region'];
-const SG_LABEL = { name: 'שם', foreign: 'השם המקומי', address: 'כתובת', manualCoord: 'מיקום', gid: 'מזהה גוגל', description: 'תיאור', transit: 'איך מגיעים', mapsUrl: 'קישור', status: 'מצב', reservation: 'הזמנה', price: 'מחיר', layer: 'שכבה', region: 'אזור' };
+const SG_LABEL = { name: 'שם', foreign: 'השם המקומי', address: 'כתובת', manualCoord: 'מיקום', gid: 'מזהה גוגל', description: 'תיאור', transit: 'איך מגיעים', mapsUrl: 'קישור', status: 'מצב', reservation: 'הזמנה', price: 'מחיר', layer: 'שכבה', region: 'אזור', dayName: 'שם היום' };
 const SG_REF = ['layer', 'region']; // a reference: read by its name, checked to exist
 const SG_STATUS = ['active', 'closed', 'gone'], sgEmpty = v => v == null || v === '', sgSame = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
 const sgText = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '';
@@ -24,7 +24,7 @@ function sgValue(f, v) {
   if (f === 'status') return SG_STATUS.includes(v) ? v : undefined;
   if (f === 'manualCoord') { const ok = n => typeof n === 'number' && isFinite(n); return v && ok(v.lat) && ok(v.lng) && Math.abs(v.lat) <= 90 && Math.abs(v.lng) <= 180 ? { lat: +v.lat.toFixed(6), lng: +v.lng.toFixed(6) } : undefined; }
   if (f === 'gid') return gidClean(v) || undefined;
-  if (f === 'mapsUrl') return typeof v === 'string' && /^https:\/\/[^\s]{4,500}$/.test(v.trim()) ? v.trim() : undefined;
+  if (f === 'mapsUrl') return typeof v === 'string' && v.trim().length <= 500 && FILE_MAPS.test(v.trim()) ? v.trim() : undefined; // security-rest (S6)
   if (f === 'reservation') { if (typeof v === 'string') return resvConv(v) || undefined; // suggest-more (Q3): the whole booking, the booking door's form
     if (!v || typeof v !== 'object' || Array.isArray(v) || (v.need != null && !bpIn('need', v.need))) return undefined; return resvPack(v.need, v.note) || undefined; }
   if (f === 'price') { if (typeof v === 'string') return priceConv(v) || undefined; // the whole price, the price door's form (pricePack)
@@ -36,24 +36,31 @@ function sgValue(f, v) {
 function sgClean(list) { const out = [], seen = new Set(); (Array.isArray(list) ? list : []).forEach(s => { if (!s || typeof s !== 'object') return;
   const f = s.field, v = SG_FIELDS.includes(f) ? sgValue(f, s.value) : undefined, why = sgText(s.reason, 300);
   if (v === undefined || !why || seen.has(f)) return; seen.add(f); out.push({ field: f, value: v, reason: why, source: sgText(s.source, 200) }); }); return out; }
-// the stored form (`aiFix`, a backup's): the same sets; an entry with a decision keeps it
-function sgCleanStored(o) { const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
-  Object.keys(o).forEach(f => { const x = o[f], v = x && SG_FIELDS.includes(f) ? sgValue(f, x.v) : undefined; if (v === undefined) return;
+// the stored form (`aiFix`, a backup's): the same sets; an entry with a decision keeps it. day-name-kit (1b): a trip's own - { dayNames: { "<day>": entry } }
+function sgCleanStored(o, trip) { const out = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  if (trip === 1) { const n = o.dayNames, d = {}; if (n && typeof n === 'object') Object.keys(n).forEach(k => { if (/^[1-9]\d?$/.test(k) && Number(k) <= 60) Object.assign(d, sgCleanStored({ [k]: n[k] }, 'day')); });
+    return Object.keys(d).length ? { dayNames: d } : out; }
+  Object.keys(o).forEach(f => { const x = o[f], v = !x ? undefined : trip === 'day' ? dayNameClean(x.v) || undefined : SG_FIELDS.includes(f) ? sgValue(f, x.v) : undefined; if (v === undefined) return;
     const e = { v, why: sgText(x.why, 300), src: sgText(x.src, 200), at: typeof x.at === 'number' ? x.at : 0 };
-    if (x.d === 0 || x.d === 1) e.d = x.d; if (x.d === 1 && x.was !== undefined) { const w = sgValue(f, x.was); if (w !== undefined) e.was = w; } out[f] = e; }); return out; }
+    if (x.d === 0 || x.d === 1) e.d = x.d; if (x.d === 1 && x.was !== undefined) { const w = trip === 'day' ? dayNameClean(x.was) || undefined : sgValue(f, x.was); if (w !== undefined) e.was = w; } out[f] = e; }); return out; }
 // every place of a file (a destination's, a trip's own)
 function sgFilePlaces(data) { const out = [], put = a => (Array.isArray(a) ? a : []).forEach(p => { if (p && typeof p === 'object') out.push(p); });
   (data.kind === 'trip' ? data.destinations || [] : [data.destination]).forEach(dp => dp && put(dp.places)); if (data.trip && typeof data.trip === 'object') put(data.trip.places); return out; }
 // the door (openIncoming): an AI writes `suggest`, never the phone's `aiFix`; any other file's `suggest` is never read. From an AI: the one
 // rule, fileFromAI (ai-origin - until then the suggestions had a rule of their own, as the draft's asked for no `device`)
-function sgDoor(data) { const ai = fileFromAI(data); sgFilePlaces(data).forEach(p => { if (ai) delete p.aiFix; else delete p.suggest; }); }
+function sgDoor(data) { const ai = fileFromAI(data); sgFilePlaces(data).forEach(p => { if (ai) delete p.aiFix; else delete p.suggest; }); if (ai && data.trip) delete data.trip.aiFix; else if (data.trip) delete data.trip.dayNamesWhy; } // day-name-why: a day name's reason only from an AI
 function sgStrip(data) { sgFilePlaces(data).forEach(p => { delete p.suggest; }); }
 // what leaves the phone in a file to a friend or an AI carries no aiFix (a backup does)
 function sgDropAll(o, depth) { if (!o || typeof o !== 'object' || (depth || 0) > 8) return o;
   if (Array.isArray(o)) o.forEach(x => sgDropAll(x, (depth || 0) + 1)); else Object.keys(o).forEach(k => { if (k === 'aiFix') delete o[k]; else sgDropAll(o[k], (depth || 0) + 1); }); return o; }
-// ---- a row: { key, kind 'dest' | 'add' | 'trip' | 'draft', id, did, tid, dk (a draft's place key), f, v, why, src, mine, name, d } ----
-// the record that keeps a place's aiFix and the user's own value of a field
-function sgHome(r) { if (r.kind === 'trip') { const t = STATE.trips[r.tid]; return t && (t.places || []).find(p => p && p.id === r.id); }
+// ---- a row: { key, kind 'dest' | 'add' | 'trip' | 'draft' | 'day', id, did, tid, dk (a draft's place key), f, v, why, src, mine, name, d } ----
+// the record that keeps a place's aiFix and the user's own value of a field; a day (day-name-kit 1b): its trip's aiFix.dayNames[<day>], read and
+// written through the same aiFix as a place's, its field 'dayName'
+function sgDayHome(t, i) { return { get aiFix() { const e = ((t.aiFix || {}).dayNames || {})[i]; return e ? { dayName: e } : undefined; },
+  set aiFix(fx) { const n = { ...((t.aiFix || {}).dayNames || {}) }; if (fx && fx.dayName) n[i] = fx.dayName; else delete n[i]; const a = { ...(t.aiFix || {}) };
+    if (Object.keys(n).length) a.dayNames = n; else delete a.dayNames; if (Object.keys(a).length) t.aiFix = a; else delete t.aiFix; } }; }
+function sgHome(r) { if (r.kind === 'day') { const t = STATE.trips[r.tid]; return t ? sgDayHome(t, r.id) : null; }
+  if (r.kind === 'trip') { const t = STATE.trips[r.tid]; return t && (t.places || []).find(p => p && p.id === r.id); }
   if (r.kind === 'add') { const e = STATE.edits.places[r.id]; return e && e.op === 'add' ? e.data : null; }
   const d = DESTS[r.did]; return d && (d.places || []).find(p => p && (d.idBase || 0) + p.id === r.id); }
 function sgRow(o, s, mine) { return { ...o, key: o.kind + ':' + o.id + ':' + s.field, f: s.field, v: s.value, why: s.reason, src: s.source, mine }; }
@@ -80,13 +87,24 @@ function sgRowsOf(data) { const rows = [], t = data.kind === 'trip' ? data.trip 
         pick(p, { kind: 'add', id: Number(ak), did: d.id, name: e.data.name || p.name || '' }, f => f === 'status' ? !!hid(ak) : !sgEmpty(e.data[f]), f => f === 'status' ? hid(ak) : e.data[f], e.data.aiFix, dp); return; }
       const id = (d.idBase || 0) + p.id, e = E.places[id], ed = e && e.op === 'edit' ? e.data : null, b = (d.places || []).find(q => q && q.id === p.id);
       if (!b) return; pick(p, { kind: 'dest', id, did: d.id, name: (ed && ed.name) || b.name || '' }, f => f === 'status' ? !!hid(id) : !!(ed && f in ed), f => f === 'status' ? hid(id) : ed[f], b.aiFix, dp); }); });
+  if (t && here && fileFromAI(data)) rows.push(...sgDayRows(t, here));
   if (t && here) (t.places || []).forEach(p => { if (!p || !p.suggest || !addKeyOf(p.id)) return; const o = (here.places || []).find(q => q && q.id === p.id); if (!o) return;
     const did = o.dest || p.dest; // a trip's own place keeps the destination's own layer id, as the file
     pick(p, { kind: 'trip', id: p.id, tid: t.id, did, name: o.name || '' }, f => f !== 'status' && !sgEmpty(o[f]), f => o[f], o.aiFix,
       (data.destinations || []).find(x => x && x.id === did)); });
   return rows; }
+// day-name-kit (1b): an AI round's other name for a day whose name was written by hand - a row each, never the value "להשאיר שלי" kept;
+// day-name-why: its reason and source from the file's dayNamesWhy (an older kit's file has none - the row is still offered, with no reason)
+function sgDayRow(t, i, e) { return { kind: 'day', id: Number(i), tid: t.id, key: 'day:' + i + ':dayName', f: 'dayName', v: e.v, why: e.why || '', src: e.src || '', d: e.d, mine: e.d === 1 ? e.was : dayNameSet(t, i), name: 'יום ' + i }; }
+function sgDayRows(nt, here) { const rows = []; Object.keys(here.dayNamesHand || {}).forEach(i => { const v = dayNameSet(nt, i), k = ((here.aiFix || {}).dayNames || {})[i];
+  if (dayNameHand(here, i) && v && v !== dayNameSet(here, i) && !(k && k.d === 0 && k.v === v)) { const w = (nt.dayNamesWhy || {})[i] || {}; rows.push(sgDayRow(here, i, { v, why: w.reason, src: w.source })); } }); return rows; }
+// an update keeps the hand names (from an AI's file: the phone's names and marks, whatever it carries) and their suggestions
+function dayHandKeep(nt, was, ai) { delete nt.dayNamesWhy; if (ai) delete nt.dayNamesHand; if (!was) return; // day-name-why: the reasons were the rows' (dRows, the window's), never kept on the trip
+  if (ai) Object.keys(was.dayNamesHand || {}).forEach(i => { if (dayNameHand(was, i)) dayNameWrite(nt, i, dayNameSet(was, i), true); });
+  const fx = (was.aiFix || {}).dayNames || {}; Object.keys(fx).forEach(i => { const h = sgDayHome(nt, i); if (dayNameHand(nt, i) && !h.aiFix) h.aiFix = { dayName: fx[i] }; }); }
 // the user's own value set (v undefined: the field goes back to empty / the place's own)
 function sgSetMine(r, f, v) { const who = STATE.settings.deviceName || '', at = Date.now(), E = STATE.edits;
+  if (r.kind === 'day') { const t = STATE.trips[r.tid]; if (t) dayNameWrite(t, r.id, v || '', !!v && sgSame(v, r.mine)); return; } // taken: the AI's name, unmarked; taken back: mine, marked
   if (r.kind === 'trip') { const tp = sgHome(r); if (!tp) return; if (f === 'status') { if (v === undefined || v === 'active') { delete tp.status; delete tp.statusNote; } else tp.status = v; return; }
     if (v === undefined) delete tp[f]; else tp[f] = JSON.parse(JSON.stringify(v)); if (f === 'manualCoord' && v !== undefined) tp.coordSource = 'תיקון ידני'; return; }
   if (f === 'status') { if (v === undefined || v === 'active') delete E.status[r.id]; // the user's own hide taken back ("פתוח שוב" is written only by the way back, t840)
@@ -116,6 +134,8 @@ function sgStoreRows(L, only) { const rows = []; POINTS.forEach(q => { if (!q.ai
     const loc = o.kind === 'trip', mine = e.d === 1 ? e.was : f === 'status' ? q.status || 'active' : f === 'layer' && loc ? (sgHome(o) || {}).layer : q[f]; // a trip's place: its own layer id
     const r = sgRefRow({ ...o, did: q.dest, key, f, v: e.v, why: e.why, src: e.src, d: e.d, mine, name: placeLabel(q) }, sgRefs(q.dest, null, loc)); // suggest-more: a layer or area gone since - not shown
     if (r) rows.push(r); }); });
+  const t = only == null && !DEST_VIEW && STATE.trips[STATE.activeTrip], fx = t && (t.aiFix || {}).dayNames; // day-name-kit (1b): the open trip's days
+  if (fx) Object.keys(fx).forEach(i => { const r = sgDayRow(t, i, fx[i]); if (r.d == null || (L.ids || []).includes(r.key)) rows.push(r); });
   return rows; }
 // a draft's (D.conflict[key][field]): an older draft kept the AI's bare value there - read as a suggestion with no reason
 const sgDraftEntry = x => x && typeof x === 'object' && !Array.isArray(x) && 'why' in x ? x : { v: x === null ? '' : x, why: '', src: '' };
@@ -180,7 +200,8 @@ act('sg.all', c => { const ctx = sgCtxOf(c.el), val = c.v === '1' ? 1 : 0, L = S
 act('sg.view', c => { const ctx = sgCtxOf(c.el), L = SG_L[ctx]; if (!L) return 'quiet'; L.view = c.v; delete L.ids; sgRedraw(ctx); return 'quiet'; });
 // the place's mark (placeMarks: every card, the details window) and the "כללי" row open the list of what is still open
 function sgTagHTML(p) { return p && sgOpen(p.aiFix).length ? `<button type="button" class="tl-tag sg-tag" data-act="sg.place" data-v="${escH(String(p.id))}">${tagIc('edit_note')}הצעת תיקון</button>` : ''; }
-function sgOpenCount() { return POINTS.reduce((n, q) => n + sgOpen(q.aiFix).length, 0); }
+function sgOpenCount() { const t = !DEST_VIEW && STATE.trips[STATE.activeTrip], fx = (t && (t.aiFix || {}).dayNames) || {};
+  return POINTS.reduce((n, q) => n + sgOpen(q.aiFix).length, 0) + Object.keys(fx).filter(i => fx[i].d == null).length; }
 function sgRowHTML() { const n = sgOpenCount(); if (!n) return '';
   return `<div class="info-miss sg-miss"><button type="button" class="prop-row info-miss-go t-wrap" id="sgRow" data-act="sg.open">${claudeMark({ size: 24 })}<span class="prop-row-t"><b>${n === 1 ? 'הצעה אחת לתיקון מה-' + AI : `${n} הצעות לתיקון מה-${AI}`}</b><small>במה שקבעתם: לבדוק ולהחליט</small></span></button></div>`; }
 // suggest-more: the window's own redraw (winRedraw after a decision) keeps its list as drawn - a decided row stays, so a tap on its selected half

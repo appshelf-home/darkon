@@ -215,11 +215,13 @@
    },
    {
     "path": "content/whatsnew.js",
-    "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest last - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
-    "side": "management",
-    "whole": "one array of every version's user lines, read whole by its guard (t1220) and its screen - no natural seam; past the light by 11.74.4's open entry above 11.74.3's released one (decisions/2026-11-27-review-map-credit-line.md#Q1)",
-    "ceiling": 88300,
-    "ceilingWhy": "decisions/2026-12-02-review-quality-review-2.md#Q8 (quality-tools, D2): 75,614 bytes when the ceiling was set, plus about 10%; raised only by a decision - task zigzag-whatsnew cuts the file and drops the mark. Raised 83,000 -> 83,700 under the standing rule: decisions/2026-12-05-plan-check-fixes-room.md#Q1 (plan-check-fixes); 83,700 -> 84,200 under the standing rule: decisions/2026-12-05-replay-lines-room.md#Q1 (replay-lines); 84,200 -> 84,700 under the standing rule: decisions/2026-12-05-ai-update-door-room.md#Q1 (ai-update-door); 84,700 -> 85,000 under the standing rule: decisions/2026-12-05-mem-all-places-room.md#Q1 (mem-all-places); 85,000 -> 85,300 under the standing rule: decisions/2026-12-05-points-gate-room.md#Q1 (points-gate); 85,300 -> 85,700 by the owner's word: decisions/2026-12-05-release-11-91-0-room.md#Q1 (11.91.0's release record); 85,700 -> 86,100 under the standing rule: decisions/2026-12-05-points-candidates-room.md#Q2 (points-candidates); 86,100 -> 86,500 under the standing rule: decisions/2026-12-05-points-dest-area-room.md#Q1 (points-dest-area); 86,500 -> 86,900 under the standing rule: decisions/2026-12-05-points-memory-fix-room.md#Q2 (points-memory-fix); 86,900 -> 87,300 under the standing rule: decisions/2026-12-05-points-link-row-room.md#Q2 (points-link-row); 87,300 -> 87,800 under the standing rule: decisions/2026-12-05-points-none-kept-room.md#Q1 (points-none-kept); 87,800 -> 88,300 under the standing rule: decisions/2026-12-05-marks-fixes-room.md#Q1 (marks-fixes)"
+    "about": "\"מה חדש\" (CHANGELOG): every version's lines for the user, newest first - the text of the screen \"מה חדש\" (split from content/version.js in diet-groups: the version and its date stay there, in the main script)",
+    "side": "whatsnew"
+   },
+   {
+    "path": "js/whatsnew-screen.js",
+    "about": "The screen \"מה חדש\" and its list of versions (moved from tour.js by whatsnew-group): drawn from CHANGELOG, in the same group",
+    "side": "whatsnew"
    },
    {
     "path": "js/copyright-visibility.js",
@@ -887,12 +889,13 @@
   "ai": "The instructions for AI, their screen, the improvement round, the incoming draft (decisions 2026-11-23 · A diet for the main script, Q4); the schedule proposal is its own group since diet-room",
   "memories": "Closing, the memory screen and its maps, the trip picture, mementos, the Timeline, recommendations, pages for people, the countries and the passport book (Q4; moved by diet-groups)",
   "special-maps": "The offline maps' download screen, 3D, \"מפה בעברית\", the route's side view (Q4; moved by diet-groups); \"מפה עם תבליט\"'s drawing since diet-room; \"מה יש כאן\" left for its own group",
-  "management": "Files, import and sharing, backup, reports, settings and the ⋮ screens, the guide, the tour, the text of \"מה חדש\" (Q4; moved by diet-groups; the editors left for their own group in diet-room)",
+  "management": "Files, import and sharing, backup, reports, settings and the ⋮ screens, the guide, the tour (Q4; moved by diet-groups; the editors left for their own group in diet-room); \"מה חדש\" left for its own group in whatsnew-group",
   "proposal": "The plan's windows loaded on demand: the schedule proposal's window, preview and apply (split from the AI group in diet-room - decisions 2026-11-26 · Review of `big-dest-search`, Q1); the plan check's list since plan-check (decisions 2026-12-01 · A check of a trip's plan, Q9)",
   "discoveries": "\"מה יש כאן\" and \"לאורך הדרך\": the search, the pins, the cards, the list (split from special-maps in diet-room, Q1 there)",
   "pages": "Pages for people: the packed map (map-pack.js) and its icon subset, the recommendations' page and the summary's window (diet-room, Q1 there: from the main script and memories)",
   "editors": "The trip, place, layer and destination editors and the destination's country and clock pickers (split from management in diet-room, Q1 there; the trip and place editors from the main script in main-room - decisions 2026-12-03 · Review of `points-mark`, Q1)",
-  "door": "The file door's cleaning: ids, closed values with the time zones' list, references - at every file that comes in and once over the stored data when its rules change (diet-room: from the main script)"
+  "door": "The file door's cleaning: ids, closed values with the time zones' list, references - at every file that comes in and once over the stored data when its rules change (diet-room: from the main script)",
+  "whatsnew": "\"מה חדש\": its text (CHANGELOG) and its screen, loaded only when the screen opens - every version's lines no longer grow the management group (whatsnew-group; decisions 2026-12-05 · Review of `fold-choice`, Q1 (3))"
  },
  "loaderNotLiteral": {
   "js/place-search.js": "psFormBack loads a kept form's group from its PS_FORMS row (needGroup(P.group)); each row's `group: '...'` is a literal, checked as a group (quality-tools, A7; decisions/2026-12-02-review-quality-review-2.md#Q8)"
