@@ -20,10 +20,10 @@ const VT_SRC = 'https://tiles.openfreemap.org/planet';
 let VT_TPL = null;
 // 7.1.0: every OpenFreeMap request goes through the client - its one queue keeps 4 at once for the background, the picture's map and
 // the offline download together, and no query parameters (ש6); a tile that doesn't exist (404 / 204) is a real empty answer
-async function vtTemplate() { if (VT_TPL) return VT_TPL;
-  const r = await svcAsk('schem', { key: 'tilejson', build: prov => prov === 'openfreemap' ? { url: VT_SRC, ms: 15000 } : null, parse: j => { if (!j || !j.tiles || !j.tiles[0]) throw new Error('tilejson'); return j; } });
+async function vtTemplate(more) { if (VT_TPL) return VT_TPL; // more: the request's own options (the background's noWait, tiles-fail-picture)
+  const r = await svcAsk('schem', { ...more, key: 'tilejson', build: prov => prov === 'openfreemap' ? { url: VT_SRC, ms: 15000 } : null, parse: j => { if (!j || !j.tiles || !j.tiles[0]) throw new Error('tilejson'); return j; } });
   if (r.kind !== 'ok') throw new Error('tilejson ' + r.kind); const j = r.value; VT_TPL = { t: j.tiles[0], max: Math.min(j.maxzoom || 14, 14) }; return VT_TPL; }
-function vtTile(svc, u, ms) { return svcAsk(svc, { key: u, build: prov => prov === 'openfreemap' ? { url: u, as: 'bytes', empty404: true, ms: ms || 20000 } : null, parse: b => vtUnzip(b) }); }
+function vtTile(svc, u, ms, more) { return svcAsk(svc, { ...more, key: u, build: prov => prov === 'openfreemap' ? { url: u, as: 'bytes', empty404: true, ms: ms || 20000 } : null, parse: b => vtUnzip(b) }); }
 // a minimal protobuf / Mapbox Vector Tile reader (only what the background needs)
 function pbfReader(b) { let p = 0; const R = { pos: () => p, end: () => p >= b.length,
   varint() { let v = 0, s = 1, x; do { x = b[p++]; v += (x & 0x7f) * s; s *= 128; } while (x & 0x80 && p < b.length); return v; },
@@ -41,18 +41,20 @@ function mvtGeom(g) { const rings = []; let x = 0, y = 0, cur = null, i = 0;
       if (id === 1) { cur = [[x, y]]; rings.push(cur); } else if (cur) cur.push([x, y]); } }
   return rings; }
 // layers wanted -> {name: {extent, feats: [{type, props, rings}]}}
-function mvtLayers(buf, want) { const out = {}, r = pbfReader(buf);
+// keep (round23-freeze, G213): only these properties are read - a value is decoded when a kept key of a feature names it. A wide frame's tiles
+// (zoom 3: about 100 KB each) carry every place's name in a hundred languages; decoding them all was most of a phone's long tasks
+function mvtLayers(buf, want, keep) { const out = {}, r = pbfReader(buf);
   while (!r.end()) { const k = r.varint(), f = k >> 3, w = k & 7; if (f !== 3 || w !== 2) { r.skip(w); continue; }
     const lr = pbfReader(r.bytes()); let name = '', ext = 4096; const raw = [], keys = [], vals = [];
     while (!lr.end()) { const k2 = lr.varint(), f2 = k2 >> 3, w2 = k2 & 7;
       if (f2 === 1 && w2 === 2) name = VT_TD.decode(lr.bytes()); else if (f2 === 2 && w2 === 2) raw.push(lr.bytes()); else if (f2 === 3 && w2 === 2) keys.push(VT_TD.decode(lr.bytes()));
       else if (f2 === 4 && w2 === 2) vals.push(lr.bytes()); else if (f2 === 5 && w2 === 0) ext = lr.varint(); else lr.skip(w2); }
-    if (!want.includes(name)) continue; const V = vals.map(mvtValue);
+    if (!want.includes(name)) continue; const V = [], K = keep && keys.map(x => keep.has(x)), val = i => i in V ? V[i] : V[i] = mvtValue(vals[i]);
     out[name] = { extent: ext, feats: raw.map(fb => { const fr = pbfReader(fb), tags = [], geom = []; let type = 0;
       while (!fr.end()) { const k3 = fr.varint(), f3 = k3 >> 3, w3 = k3 & 7;
         if (f3 === 2 && w3 === 2) { const s = pbfReader(fr.bytes()); while (!s.end()) tags.push(s.varint()); } else if (f3 === 3 && w3 === 0) type = fr.varint();
         else if (f3 === 4 && w3 === 2) { const s = pbfReader(fr.bytes()); while (!s.end()) geom.push(s.varint()); } else fr.skip(w3); }
-      const props = {}; for (let i = 0; i + 1 < tags.length; i += 2) props[keys[tags[i]]] = V[tags[i + 1]]; return { type, props, rings: mvtGeom(geom) }; }) }; }
+      const props = {}; for (let i = 0; i + 1 < tags.length; i += 2) if (!K || K[tags[i]]) props[keys[tags[i]]] = val(tags[i + 1]); return { type, props, rings: mvtGeom(geom) }; }) }; }
   return out; }
 async function vtUnzip(b) {
   if (b.length && b[0] === 0x1f && b[1] === 0x8b && window.DecompressionStream) b = await gunzipBytes(b);

@@ -56,7 +56,7 @@ function svcPump(prov) {
     if (wait > 0) { P.timer = setTimeout(() => svcPump(prov), wait); return; }
     const job = P.q.shift(); if (job.o.alive && !job.o.alive()) { svcDone(job, { kind: 'error', why: 'not wanted' }); continue; } // limits-and-safety: o.alive - still wanted
     if (viaQ && bg) SVC_QBG.push(now);
-    P.active++; P.last = now; svcRun(prov, job).finally(() => { P.active--; svcPump(prov); });
+    P.active++; P.last = job.sent = now; svcRun(prov, job).finally(() => { P.active--; svcPump(prov); });
   }
 }
 // limits-and-safety (along-stuck Q2): { name, ms } of the soonest paused provider when all a service can ask are paused, else null
@@ -71,7 +71,7 @@ async function svcRun(prov, job) {
     const im = await new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; let done = false; const fin = ok => { if (done) return; done = true; res(ok ? im : ok === null ? null : false); };
       im.onload = () => fin(im.naturalWidth > 0); im.onerror = () => fin(null); setTimeout(() => fin(false), req.ms || 20000); im.src = req.url; });
     // an image gives no status: a failed load counts as "error" (or no network when the phone says so), a timeout as busy
-    if (im) { svcNetBack(prov); return svcDone(job, { kind: 'ok', value: im, prov }); }
+    if (im) { svcNetBack(prov); SVC.p[prov].step = 0; return svcDone(job, { kind: 'ok', value: im, prov }); } // svc-busy-burst: a provider that answers goes back to step 0 (as svcAnswer)
     if (!svcOnline()) { svcNetLost(prov); return svcDone(job, { kind: 'offline' }); }
     return svcRetry(job, prov, im === false ? 'busy' : 'error', im === false ? 'timeout' : 'image');
   }
@@ -102,15 +102,20 @@ async function svcAnswer(prov, job, req, r, via) { let value;
     value = await job.o.parse(data, prov); }
   catch (e) { return svcRetry(job, prov, 'error', (e && e.message) || 'parse'); }
   if (value === undefined) return svcRetry(job, prov, 'error', 'unusable answer');
-  const P = SVC.p[prov]; P.step = 0;
+  const P = SVC.p[prov]; P.step = 0; // a provider that answers: its pause step back to 0 (svc-busy-burst: and in svcRun for a picture)
   return svcDone(job, { kind: value === SVC_EMPTY ? 'empty' : 'ok', value, prov });
 }
 // the shared queue's client (svcViaQueue, the background's share of the edge's minute) is in js/services-queue.js, the next part (split at this seam in round6-behaviour, when this part reached its size light)
 // busy: the provider waits (as asked, or longer each time), the next provider answers meanwhile, the request goes back to the queue
 // error: the next provider at once, up to 3 tries, then until the next open; blocked: until tomorrow
+// svc-busy-burst (decisions 2026-12-10 · Review of tiles-fail-picture, Q1): busy answers of requests that were in flight together are one
+// burst and raise the step once - the window is a request's own flight: one sent before the step was last raised (job.sent <= P.busyAt,
+// svcPump) was already asked when the provider went busy, so its busy answer (four timeouts at once: 4 x 20 s) says nothing new. Before,
+// OpenFreeMap's four tiles in flight timing out together paused it 30 minutes. A Retry-After the server gives still sets the pause (ms)
 function svcRetry(job, prov, kind, why, ms) {
   const P = SVC.p[prov]; svcTrouble(prov, job.svc, why);
-  if (kind === 'busy') { const d = ms || [30e3, 120e3, 600e3, 1800e3][Math.min(P.step, 3)]; P.step++; P.pauseUntil = svcT() + d; }
+  if (kind === 'busy') { const now = svcT(), burst = job.sent != null && P.busyAt != null && job.sent <= P.busyAt;
+    if (!burst) { P.pauseUntil = now + (ms || [30e3, 120e3, 600e3, 1800e3][Math.min(P.step, 3)]); P.step++; P.busyAt = now; } else if (ms) P.pauseUntil = now + ms; }
   if (kind === 'busy' && job.o.noWait) return svcDone(job, { kind, why }); // points-lookup: a request that asked not to wait (the background lookup with another provider answering)
   if (job.tries >= 3 && kind !== 'busy') return svcGiveUp(job, kind, why);
   if (job.tries >= 6) return svcGiveUp(job, kind, why);

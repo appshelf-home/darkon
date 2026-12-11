@@ -50,7 +50,8 @@ function memorySectionCtl(M) { const ctl = ctlNS('memSec');
     else if (!PIC_GEO_LOADED.has(id)) readyArtCredits(id).then(() => { if (activeTab === 'memory' && memoryTrip === id && !(PIC_ED)) rr(); }); } // trip-picture-credits: the stamp's map credit // 4.44.0: Wikipedia's picture of each point, in the background
   
   if (!mementoBgReady(id) && !svcNetDown() && !_memBgAsked.has(id + '|' + mementoStyleOf(id) + '|' + SCHEM_FAILED.size)) { _memBgAsked.add(id + '|' + mementoStyleOf(id) + '|' + SCHEM_FAILED.size); // 4.46.5: per style - a style chosen in the editor loads its background too // 4.43.0: once per failure state, never a redraw loop
-    readyMementoBg(id).then(r => { if (r) memBgStatus(null); if (activeTab === 'memory' && memoryTrip === id && !(PIC_ED) && (r || SCHEM_FAILED.size)) rr(); }); }
+    readyMementoBg(id).then(r => { if (r) memBgStatus(null); if (activeTab === 'memory' && memoryTrip === id && !(PIC_ED) && (r || SCHEM_FAILED.size)) { // round23-freeze (G213): the
+      const el = document.getElementById('memPicImg'); if (!(r && el && el.dataset.bg === '1') && !picMemBlockSync(id)) rr(); } }); } // picture's block alone, once (memPicSync drew it when it came)
   { ctl.memBgRetry = () => { SCHEM_FAILED.clear(); SVC.gaveUp = {}; Object.keys(SVC.p).forEach(p => { SVC.p[p].pauseUntil = 0; }); _memBgAsked.clear(); memBgStatus(null); rr(); }; } // 4.36.1; 7.1.0: also lifts the providers' wait (not a block)
   
   const g = q => document.getElementById(q);

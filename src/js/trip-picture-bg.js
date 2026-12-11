@@ -20,6 +20,7 @@ function picSchemNow(id, fit) { if (!fit) return null; const kind = fit.kind, ne
   let best = null, bestA = Infinity; const pre = `schem:${id}:${kind}:`;
   GEO_MEM.forEach((v, k) => { if (!String(k).startsWith(pre) || !v) return; const bb = String(k).slice(pre.length).split(',').map(Number);
     if (bb.length !== 4 || bb[0] > need[0] || bb[1] > need[1] || bb[2] < need[2] || bb[3] < need[3]) return;
+    if (v.kind && v.kind !== schemKindFor(kind, bb)) return; // round23-freeze: a wide frame kept as a city's (empty) is not this picture's background
     const w = bb[3] - bb[1], h = bb[2] - bb[0]; if (w > Math.max(nw, 0.02) * 5 && h > Math.max(nh, 0.02) * 5) return; // too coarse for these points
     if (w * h < bestA) { bestA = w * h; best = v; } });
   return best; }

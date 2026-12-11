@@ -179,8 +179,14 @@ function bboxOfItems(items, padFrac) { items = items.filter(x => llOk(x.c)); if 
   const p = padFrac || 0.25, dy = Math.max(n - s, 0.01) * p, dx = Math.max(e - w, 0.01) * p; return [s - dy, w - dx, n + dy, e + dx]; }
 function heName(t) { return (t && (t['name:he'] || t.name || t['name:en'])) || ''; }
 // the same features fetchSchemData's Overpass path makes (water, park, river, road1-3, rail, metro, area / land is separate, country, city, np)
+const VT_SCHEM_KEYS = new Set(['class', 'subclass', 'brunnel', 'ramp', 'rank', 'iso_a2', 'name:he', 'name', 'name:en', 'name_en']); // round23-freeze: what vtSchemFeats and vtName read (mvtLayers' keep)
+// tiles-fail-picture (decisions 2026-12-10 · Review of round23-freeze, Q1): a tile that never answers within the client's own time (busy) ends
+// the tiles' way at once (noWait), and the rest still queued are dropped (alive) - the fallback below draws the picture (Natural Earth's land
+// in a wide frame). Before, four timeouts at once paused OpenFreeMap for 30 minutes and the background waited there, with no status at all
 async function vtSchemFeats(bb, kind, spanKm, push, feats, onProg, of) {
-  const tpl = await vtTemplate(); let city = kind === 'city';
+  let gone = false, quit; const stop = new Promise(r => { quit = r; }), more = { noWait: true, alive: () => !gone };
+  if (onProg && !VT_TPL) onProg(0, 1); // svc-busy-burst: the wait shows while the tile list (TileJSON) is asked too - up to its 15 s when it does not answer
+  const tpl = await vtTemplate(more); let city = kind === 'city';
   let z = city ? vtZoomFor(bb, Math.min(13, tpl.max), 10, 36) : vtZoomFor(bb, Math.min(8, tpl.max), 2, 16);
   // round22-fixes (phone round 22, G209-G210): a city's frame that a far point widened (a city on another continent in the trip picture) does not
   // fit a city's zooms - it is drawn as a wide frame (its countries and cities, zoom 8 down to 2, at most 16 tiles), never asked tile by tile at
@@ -189,7 +195,7 @@ async function vtSchemFeats(bb, kind, spanKm, push, feats, onProg, of) {
   const tiles = vtTilesFor(bb, z), detail = city || spanKm < 700, want = city ? ['water', 'waterway', 'park', 'landcover', 'landuse', 'transportation', 'place'] : detail ? ['water', 'waterway', 'park', 'transportation', 'place'] : ['place'];
   const seen = new Set(), errs = []; let done = 0, ok = 0;
   const one = async ([tz, tx, ty]) => { const u = tpl.t.replace('{z}', tz).replace('{x}', tx).replace('{y}', ty); let L = null;
-    const r = await vtTile('schem', u); if (r.kind === 'empty') L = {}; else if (r.kind === 'ok') { svcBudget(STATE.activeTrip, r.value.byteLength); try { L = mvtLayers(r.value, want); } catch (e) { errs.push(`${tz}/${tx}/${ty} pbf`); } } else errs.push(`${tz}/${tx}/${ty} ${r.kind}`);
+    const r = await vtTile('schem', u, 0, more); if (gone) return; if (r.kind === 'busy') { gone = true; quit(); return; } if (r.kind === 'empty') L = {}; else if (r.kind === 'ok') { svcBudget(STATE.activeTrip, r.value.byteLength); try { L = mvtLayers(r.value, want, VT_SCHEM_KEYS); } catch (e) { errs.push(`${tz}/${tx}/${ty} pbf`); } } else errs.push(`${tz}/${tx}/${ty} ${r.kind}`);
     if (onProg) onProg(++done, tiles.length); if (!L) return; ok++;
     const n2 = 2 ** tz, ll = (ext) => q => { const X = (tx + q[0] / ext) / n2, Y = (ty + q[1] / ext) / n2; return [MERC.lng(X), MERC.lat(Y)]; };
     const area = r => { let a = 0; for (let i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a; };
@@ -209,7 +215,8 @@ async function vtSchemFeats(bb, kind, spanKm, push, feats, onProg, of) {
       if (detail) { lines('transportation', p => /^(motorway|trunk)$/.test(p.class) ? 'road1' : ''); lines('waterway', p => p.class === 'river' ? 'river' : '');
         polys('water', p => p.class === 'lake' ? 'water' : ''); polys('park', p => p.class === 'national_park' ? 'np' : ''); }
     } };
-  await Promise.all(tiles.map(one)); // the client keeps OpenFreeMap's 4 at once
+  if (onProg) onProg(0, tiles.length); // the picture's wait shows from the first tile asked, not from the first answered
+  await Promise.race([Promise.all(tiles.map(one)), stop]); gone = true; // the client keeps OpenFreeMap's 4 at once
   if (!ok) throw new Error('tiles: ' + (errs.slice(0, 3).join(SEP) || 'none'));
   return { z, tiles: tiles.length, failed: tiles.length - ok, errs };
 }

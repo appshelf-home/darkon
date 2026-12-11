@@ -1,6 +1,11 @@
 // city: water, parks, main and secondary roads, rails and metro, neighbourhood names; route: borders and country names,
 // cities, and (when the frame is small enough) main roads, rivers, lakes and national parks; plus a relief picture
+// round23-freeze (phone round 23, G213): a city frame that a far point widened (round 20's Edinburgh memory with New York in its picture) is a
+// wide frame from the start - its data, its land, its fallback and its drawing. Only its tiles turned wide before (round22-fixes): the data kept
+// the city's kind with only countries and cities in it, which a city's drawing does not draw - an empty background after a long wait
+const schemKindFor = (kind, bb) => kind === 'city' && vtTileCount(bb, 10) > 36 ? 'route' : kind; // 10 and 36: a city's lowest zoom and its tiles (vtSchemFeats)
 async function fetchSchemData(bb, kind, onProg) {
+  kind = schemKindFor(kind, bb);
   const [s, w, n, e] = bb.map(v => +v.toFixed(4)), B = `${s},${w},${n},${e}`, spanKm = distanceKm({ lat: s, lng: w }, { lat: n, lng: e });
   const tol = Math.max(e - w, n - s) / 1600, feats = [];
   const push = (k, coords, extra) => { const g = simplifyLine(coords, tol); if (g.length > 1) feats.push({ k, g, ...extra }); };
@@ -61,14 +66,15 @@ function geoKey(id, kind, bb) { return `schem:${id}:${kind}:${bb.map(v => v.toFi
 const GEO_BUSY = new Map();
 async function ensureSchemData(id, kind, items, pad) { // pad: the margin around the items (the trip picture asks its map box's corners with a small one, P8)
   items = items.filter(x => x && llOk(x.c)); if (!items.length) return null; const bb = bboxOfItems(items, pad || (kind === 'city' ? 0.35 : 0.2)), key = geoKey(id, kind, bb);
-  const have = await GEO_DB.get(key);
+  let have = await GEO_DB.get(key);
+  if (have && have.kind && have.kind !== schemKindFor(kind, bb)) have = null; // round23-freeze: a wide frame kept as a city's (11.100.10-11.100.13, empty) is asked again
   if (have) { // 4.37.4: a background that arrived only in part is completed later, quietly (at most every 10 minutes)
     if ((have.partial || []).length && svcOnline() && !GEO_BUSY.has(key) && Date.now() - (have.tried || have.at) > 600000) {
       GEO_BUSY.set(key, (async () => { try { const d = await fetchSchemData(bb, kind, null); if (d.feats.length >= have.feats.length) await GEO_DB.put(key, { ...d, relief: have.relief }); else await GEO_DB.put(key, { ...have, tried: Date.now() }); } catch (e) { await GEO_DB.put(key, { ...have, tried: Date.now() }); } finally { GEO_BUSY.delete(key); } })()); }
     return have; }
   if (svcNetDown()) { memBgStatus({ svc: 'schem', n: 0, of: 1, what: 'רקע המפה' }); return null; } if (geoFailed(key)) return null; if (GEO_BUSY.has(key)) return GEO_BUSY.get(key);
   const p = (async () => { try { const d = await fetchSchemData(bb, kind, (a, b) => memBgStatus({ svc: 'schem', n: Math.max(0, a - 1), of: b }));
-      if (kind !== 'city') { const fit = mercFit([{ lat: bb[0], lng: bb[1] }, { lat: bb[2], lng: bb[3] }], 900, 900, 0, 9), hs = await renderTileImage(fit, 0, 0, 900, 900, 1, '__hs', null, { limit: 40, q: 0.7, svc: 'schem' }); if (hs) d.relief = { url: hs.url, bb, src: 'mh' }; }
+      if (d.kind !== 'city') { const fit = mercFit([{ lat: bb[0], lng: bb[1] }, { lat: bb[2], lng: bb[3] }], 900, 900, 0, 9), hs = await renderTileImage(fit, 0, 0, 900, 900, 1, '__hs', null, { limit: 40, q: 0.7, svc: 'schem' }); if (hs) d.relief = { url: hs.url, bb, src: 'mh' }; }
       await GEO_DB.put(key, d); memBgStatus(null); return d;
     } catch (e) { SCHEM_FAILED.set(key, String(e && e.message || e)); memBgStatus({ svc: 'schem', n: 0, of: 1, what: 'רקע המפה', fail: 1 }); svcTrouble('openfreemap', 'schem', 'רקע סכמטי לא נטען: ' + String(e && e.message || e).slice(0, 100)); return null; }
     finally { GEO_BUSY.delete(key); } })();

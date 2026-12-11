@@ -20,7 +20,7 @@ function picMemBlockHTML(M) {
 // background is ready, whatever brought it (the screen's own request, the full screen, the editor, a kept piece read from the phone) - on every
 // status change of the background (memStDraw) and when the full screen closes; once (the new drawing has it: data-bg="1")
 function memPicSync() { const el = document.getElementById('memPicImg'); if (!el || el.dataset.bg !== '0' || activeTab !== 'memory' || memoryTrip == null || PIC_ED || !mementoBgReady(memoryTrip)) return;
-  el.dataset.bg = '1'; renderMemoryScreen(); }
+  el.dataset.bg = '1'; if (!picMemBlockSync(memoryTrip)) renderMemoryScreen(); } // round23-freeze (G213): the picture's block alone - the whole screen rebuilt its live map too (twice, with memorySectionCtl's)
 // 4.46.5: 📤 ייצוא - every way out of the trip picture in one dialog
 function openMemExport(id) { const ctl = {};
   const sheet = document.getElementById('sheet'), style = mementoStyleOf(id);

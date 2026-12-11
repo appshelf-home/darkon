@@ -27,6 +27,9 @@ const CHANGELOG = [ // one entry per update a user receives, newest first; empty
   // 11.100.11 (rate-limit-rules; z): moves on unchanged - changelog/11.100.11.md
   // 11.100.12 (day-name-auto; z): moves on and gains the day's main sights line - changelog/11.100.12.md
   // 11.100.13 (day-name-home-travel; z): moves on; the main sights line gains the day of the flight from home - changelog/11.100.13.md
+  // 11.100.14 (round23-freeze; z): no entry - 11.100.13 is released and stays; its stuck memory's line now true on the phone - changelog/11.100.14.md
+  // 11.100.15 (tiles-fail-picture; z): no entry - 11.100.13 is released and stays; its wide background's line now true when no tile answers - changelog/11.100.15.md
+  // 11.100.16 (svc-busy-burst; z): no entry - 11.100.13 is released and stays; a shorter wait only, nothing a user does differently - changelog/11.100.16.md
   { version: '11.100.13', date: '9.12.2026', items: [
     'יום בלי שם משלו נקרא עכשיו לפי המקומות החשובים בו, כמו "מצודת הדייגים וגשר השלשלאות" ולא בית הקפה של הבוקר - גם יום הטיסה מהבית, כשיש בו אטרקציות.',
     'זיכרון שבתמונת הטיול שלו יש גם מקום רחוק, כמו עיר ביבשת אחרת, כבר לא נתקע כשפותחים אותו: הרקע של התמונה מצויר כמפה רחבה, והמפה והסינון עונים מיד.',
